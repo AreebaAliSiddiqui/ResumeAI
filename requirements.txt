@@ -4,3 +4,4 @@ google-genai
 pypdf
 python-docx
 Werkzeug
+gunicorn
