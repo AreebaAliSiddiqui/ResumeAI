@@ -1,179 +1,195 @@
 # 📄 ResumeAI
 
-An AI-powered resume optimization tool built with **Python, Flask, and Google's Gemini API** that rewrites resumes to better match a target job description while remaining truthful.
+**An AI-powered resume optimization tool built with Python, Flask, and Google's Gemini API.**
 
-ResumeAI allows users to upload an existing resume, provide a job description, and generate an ATS-friendly version that emphasizes relevant skills, improves formatting, and preserves factual information. The generated resume can then be downloaded as a Microsoft Word (.docx) document.
+ResumeAI helps users tailor their existing resumes to a target job description. It extracts text from PDF resumes, uses Gemini to rewrite and prioritize relevant information, and generates a downloadable Microsoft Word document—all while instructing the AI to preserve factual accuracy.
+
+🌐 **Live Demo:** [Try ResumeAI](https://areebaali.pythonanywhere.com)
+
+📂 **GitHub Repository:** [AreebaAliSiddiqui/ResumeAI](https://github.com/AreebaAliSiddiqui/ResumeAI)
 
 ---
 
 ## ✨ Features
 
-- 📄 Upload resume in PDF format
-- 🤖 AI-powered resume optimization using Gemini
-- 🎯 Prompt engineered for ATS-friendly output
-- 📝 Grammar and formatting improvements
-- ⚖️ Truth-preserving resume rewriting (no fabricated experience)
-- ❌ Graceful API error handling
-- 📥 Download generated resume as a DOCX file
+- 📄 Upload resumes in PDF format
+- 🤖 AI-powered resume optimization using Google Gemini
+- 🎯 Job-specific tailoring to emphasize relevant skills and experience
+- ✍️ Grammar improvements and clearer resume content
+- ⚖️ Truth-preserving rewriting instructions to discourage fabricated qualifications or achievements
+- 📑 Extract text from multi-page PDFs
+- ❌ Input validation and graceful handling of API and processing failures
+- 📥 Download the generated resume as a DOCX document
 - 🎨 Responsive user interface built with HTML, CSS, and JavaScript
-
----
 
 ## 🛠 Tech Stack
 
-### Backend
-
+**Backend**
 - Python
 - Flask
 - Google Gemini API
-- python-docx
 - PyPDF
+- python-docx
 - Werkzeug
+- python-dotenv
 
-### Frontend
-
+**Frontend**
 - HTML5
 - CSS3
 - JavaScript
+- Jinja2 templates
 
----
+**Deployment**
+- PythonAnywhere
+- WSGI
+- Environment-based secret configuration
 
 ## ⚙️ How It Works
 
-1. User uploads a PDF resume.
-2. PyPDF extracts the resume text.
+1. The user uploads a PDF resume.
+2. PyPDF extracts text from the document.
 3. The user provides a target job description.
-4. A carefully engineered prompt is sent to the Gemini API.
-5. Gemini rewrites the resume while:
-   - preserving factual information
-   - improving ATS compatibility
-   - prioritizing relevant skills
-   - improving grammar and formatting
+4. A structured prompt containing the resume and job description is sent to Gemini.
+5. Gemini rewrites the resume to emphasize relevant skills and experience while following instructions to preserve factual information.
 6. The generated resume is displayed in the browser.
-7. The result is saved as a DOCX document and can be downloaded.
-
----
-
-## 📂 Project Structure
-
-```
-ResumeAI/
-│
-├── static/
-│   ├── site.css
-│   └── script.js
-│
-├── templates/
-│   └── index.html
-│
-├── uploads/
-│
-├── app.py
-├── requirements.txt
-└── README.md
-```
-
----
+7. The user downloads the result as a DOCX file.
 
 ## 🧠 Prompt Engineering
 
-Instead of simply asking the AI to "improve the resume", ResumeAI uses structured prompting with clearly separated sections:
+ResumeAI uses structured prompting instead of a generic request to improve a resume.
 
-- **Role**
-- **Input**
-- **Task**
-- **Rules**
-- **Output**
+The prompt defines the AI's role, supplies the candidate's resume and target job description, specifies the rewriting task, and establishes constraints for the output.
 
-The prompt instructs Gemini to:
+The instructions aim to:
 
-- remain truthful
-- avoid inventing experience
-- improve ATS compatibility
-- preserve important qualifications
-- prioritize relevant skills based on the supplied job description
-- return plain text only
+- Avoid inventing experience, qualifications, or achievements
+- Improve grammar and ATS compatibility
+- Prioritize relevant skills and projects
+- Preserve important education, certifications, and experience
+- Return the result as plain text for document generation
 
-This produces more reliable and consistent outputs than a simple prompt.
+AI-generated content should still be reviewed by the user before being submitted to an employer.
 
----
+## 🛡 Error Handling and File Processing
 
-## 🛡 Error Handling
+The application includes safeguards for common processing failures:
 
-The application gracefully handles Gemini API failures using Python exception handling.
+- Validates uploaded file types and required form inputs
+- Handles PDFs with no extractable text
+- Catches Gemini API failures and empty responses
+- Displays user-friendly error messages
+- Generates a DOCX only after successful resume generation
+- Uses unique output filenames and session-specific download references
 
-Instead of crashing when the API is unavailable, the application:
+## 🚀 Live Deployment
 
-- logs the original exception for debugging
-- returns a user-friendly error message
-- keeps the web application responsive
+ResumeAI is deployed on PythonAnywhere.
 
----
+**Try it here:** [https://areebaali.pythonanywhere.com](https://areebaali.pythonanywhere.com)
 
-## 💡 What I Learned
+The deployment uses a Python virtual environment, a WSGI entry point, environment-based secrets, and a separate directory for uploaded and generated files.
 
-Building ResumeAI helped me gain practical experience with:
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the deployment configuration and verification steps.
 
-- Flask routing
-- File uploads
-- Reading PDF files
-- Calling external AI APIs
-- Prompt engineering
-- Exception handling
-- Dynamic HTML rendering with Jinja
-- JavaScript DOM manipulation
-- Responsive CSS layouts
-- DOCX generation
+## 📂 Project Structure
 
----
+```text
+ResumeAI/
+├── static/
+│   ├── site.css
+│   └── script.js
+├── templates/
+│   └── index.html
+├── app.py
+├── requirements.txt
+├── .gitignore
+├── DEPLOYMENT.md
+└── README.md
+```
 
-## 🚀 Future Improvements
-
-- Support for DOCX resume uploads
-- Export as PDF
-- Resume scoring
-- Dark mode
-- Authentication
-- Resume version history
-- Multiple resume templates
-
----
+Uploaded resumes and generated documents are stored separately from the source code and are not intended to be committed to the repository.
 
 ## ▶️ Running Locally
 
-Clone the repository:
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/yourusername/ResumeAI.git
+git clone https://github.com/AreebaAliSiddiqui/ResumeAI.git
+cd ResumeAI
 ```
 
-Install dependencies:
+### 2. Create and activate a virtual environment
+
+**Windows PowerShell**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**macOS/Linux**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Create a `.env` file:
+### 4. Configure environment variables
+
+Create a `.env` file in the project root:
 
 ```env
-GEMINI_API_KEY=your_api_key_here
+GEMINI_API_KEY=your_gemini_api_key
+FLASK_SECRET_KEY=your_random_secret_key
 ```
 
-Run the application:
+Never commit `.env` or expose your API key or Flask secret in public code.
+
+### 5. Run the application
 
 ```bash
 python app.py
 ```
 
-Open:
+Open the local application at:
 
-```
 http://127.0.0.1:5000
-```
 
----
+## 💡 What I Learned
+
+Building and deploying ResumeAI provided practical experience with:
+
+- Flask application routing and request handling
+- PDF uploads and text extraction
+- Integrating an external generative AI API
+- Structured prompt engineering
+- Exception handling and input validation
+- Dynamic HTML rendering with Jinja2
+- DOCX document generation
+- Environment variables and secret management
+- WSGI-based deployment on PythonAnywhere
+- Debugging and verifying a live web application
+
+## 🔮 Future Improvements
+
+Potential next steps include:
+
+- Support for DOCX resume uploads
+- Export to PDF
+- Resume scoring and improvement suggestions
+- Multiple resume templates
+- Resume version history
+- User authentication
+- Dark mode
 
 ## 📜 License
-MIT License
 
-Copyright (c) 2026 Areeba Ali Siddiqui
+MIT License.
+
+Copyright (c) 2026 Areeba Ali Siddiqui.
