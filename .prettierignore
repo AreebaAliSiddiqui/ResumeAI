@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+coverage/
+legacy/
+.venv/
+apps/api/openapi.json
+packages/api-client/src/schema.d.ts
+pnpm-lock.yaml
+uv.lock
+*.pdf
+*.docx
+AGENTS.md
+IMPLEMENTATION_PLAN.md

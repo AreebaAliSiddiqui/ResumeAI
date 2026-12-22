@@ -1,0 +1,12 @@
+title = "ResumeAI Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore example env templates and generated OpenAPI schema"
+paths = [
+  '''\.env\.example$''',
+  '''apps/api/openapi\.json$''',
+  '''packages/api-client/src/schema\.d\.ts$''',
+]

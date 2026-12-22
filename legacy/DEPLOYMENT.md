@@ -1,4 +1,6 @@
-﻿# ResumeAI Deployment Guide
+# ResumeAI Deployment Guide (Legacy Prototype)
+
+> This guide applies to the isolated Flask prototype relocated to `legacy/` (kept until P0.5 replaces it). Run commands from `legacy/` when operating or deploying the legacy app.
 
 ## Hosting
 - Platform: PythonAnywhere
