@@ -1,12 +1,12 @@
 """Alembic migration environment for ResumeAI API."""
 
+import os
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 import resumeai_api.models  # noqa: F401
-from resumeai_api.core.config import load_settings
 from resumeai_api.db.base import Base
 
 config = context.config
@@ -21,7 +21,13 @@ def _get_database_url() -> str:
     configured = config.get_main_option("sqlalchemy.url")
     if configured:
         return configured
-    return load_settings().database_url
+    env_url = os.getenv("DATABASE_URL", "").strip()
+    if not env_url:
+        raise RuntimeError(
+            "DATABASE_URL must be set (or sqlalchemy.url configured in alembic.ini) "
+            "to run migrations."
+        )
+    return env_url
 
 
 def run_migrations_offline() -> None:

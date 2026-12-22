@@ -17,5 +17,7 @@ class FileRecord(UUIDTimestampMixin, UserOwnedMixin, Base):
     original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
     content_type: Mapped[str] = mapped_column(String(128), nullable=False)
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    purpose: Mapped[str] = mapped_column(String(64), nullable=False, default="upload")
+    purpose: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="upload", server_default="upload"
+    )
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -67,7 +67,14 @@ cd apps/api
 uv run alembic upgrade head
 ```
 
-### 5. Export OpenAPI schema & regenerate API client
+### 5. Start the API server (`apps/api`)
+
+```bash
+cd apps/api
+uv run uvicorn resumeai_api.main:create_app --factory --reload
+```
+
+### 6. Export OpenAPI schema & regenerate API client
 
 ```bash
 cd apps/api

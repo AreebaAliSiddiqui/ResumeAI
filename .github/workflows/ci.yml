@@ -120,6 +120,11 @@ jobs:
       - name: TypeScript typecheck
         run: pnpm typecheck
 
+      - name: API client drift check
+        run: |
+          pnpm generate:api-client
+          git diff --exit-code packages/api-client/src/schema.d.ts
+
       - name: Vitest
         run: pnpm test
 

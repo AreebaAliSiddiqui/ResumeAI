@@ -36,13 +36,15 @@ def test_non_local_environment_rejects_short_auth_secret_and_sqlite(env: str) ->
     with pytest.raises(ValidationError) as exc_info:
         Settings(
             environment=env,
-            database_url="sqlite:///local.db",
+            database_url="  SQLITE:///local.db  ",
             auth_secret="too-short",
             better_auth_jwks_url="https://app.example.com/api/auth/jwks",
+            cors_origins="*",
         )
     message = str(exc_info.value)
     assert "AUTH_SECRET" in message
     assert "DATABASE_URL" in message
+    assert "CORS_ORIGINS" in message
 
 
 @pytest.mark.parametrize("env", ["staging", "production"])

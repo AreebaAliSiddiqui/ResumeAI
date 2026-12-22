@@ -5,12 +5,16 @@ Every read, update, and delete on user-owned entities MUST pass through a
 """
 
 import uuid
+from datetime import datetime
 from typing import Protocol, TypeVar
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 from sqlalchemy.orm import Mapped, Session
 
 from resumeai_api.db.base import Base
+
+IMMUTABLE_FIELDS = frozenset({"id", "user_id", "created_at"})
+MAX_LIST_LIMIT = 1000
 
 
 class UserOwnedModel(Protocol):
@@ -18,6 +22,7 @@ class UserOwnedModel(Protocol):
 
     id: Mapped[uuid.UUID]
     user_id: Mapped[uuid.UUID]
+    created_at: Mapped[datetime]
 
 
 ModelT = TypeVar("ModelT", bound=Base)
@@ -29,6 +34,9 @@ class UserScopedRepository[T: UserOwnedModel]:
     def __init__(self, session: Session, model: type[T]) -> None:
         self._session = session
         self._model = model
+        self._allowed_update_fields = frozenset(
+            set(inspect(model).column_attrs.keys()) - IMMUTABLE_FIELDS
+        )
 
     def get(self, *, user_id: uuid.UUID, record_id: uuid.UUID) -> T | None:
         stmt = select(self._model).where(
@@ -38,7 +46,17 @@ class UserScopedRepository[T: UserOwnedModel]:
         return self._session.execute(stmt).scalar_one_or_none()
 
     def list(self, *, user_id: uuid.UUID, limit: int = 100, offset: int = 0) -> list[T]:
-        stmt = select(self._model).where(self._model.user_id == user_id).offset(offset).limit(limit)
+        if limit < 1 or limit > MAX_LIST_LIMIT:
+            raise ValueError(f"limit must be between 1 and {MAX_LIST_LIMIT}.")
+        if offset < 0:
+            raise ValueError("offset must be greater than or equal to 0.")
+        stmt = (
+            select(self._model)
+            .where(self._model.user_id == user_id)
+            .order_by(self._model.created_at.desc(), self._model.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
         return list(self._session.execute(stmt).scalars().all())
 
     def create(self, *, user_id: uuid.UUID, record: T) -> T:
@@ -57,14 +75,20 @@ class UserScopedRepository[T: UserOwnedModel]:
         record_id: uuid.UUID,
         values: dict[str, object],
     ) -> T | None:
-        if "user_id" in values or "id" in values:
-            raise ValueError("Updating immutable ownership or identity fields is forbidden.")
+        immutable_requested = IMMUTABLE_FIELDS.intersection(values)
+        if immutable_requested:
+            fields = ", ".join(sorted(immutable_requested))
+            raise ValueError(f"Updating immutable fields is forbidden: {fields}.")
+        invalid_fields = set(values) - self._allowed_update_fields
+        if invalid_fields:
+            fields = ", ".join(sorted(invalid_fields))
+            raise ValueError(
+                f"Unknown or non-writable field(s) for {self._model.__name__}: {fields}."
+            )
         record = self.get(user_id=user_id, record_id=record_id)
         if record is None:
             return None
         for key, value in values.items():
-            if not hasattr(record, key):
-                raise ValueError(f"Unknown field '{key}' for {self._model.__name__}.")
             setattr(record, key, value)
         self._session.flush()
         self._session.refresh(record)

@@ -12,7 +12,13 @@ class Account(UUIDTimestampMixin, UserOwnedMixin, Base):
     """Credential or OAuth provider account linked to a user."""
 
     __tablename__ = "accounts"
-    __table_args__ = (UniqueConstraint("provider_id", "account_id", name="provider_account"),)
+    __table_args__ = (
+        UniqueConstraint(
+            "provider_id",
+            "account_id",
+            name="uq_accounts_provider_id_account_id",
+        ),
+    )
 
     account_id: Mapped[str] = mapped_column(String(255), nullable=False)
     provider_id: Mapped[str] = mapped_column(String(100), nullable=False)

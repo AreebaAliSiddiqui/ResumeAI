@@ -77,17 +77,48 @@ def test_file_repository_prevents_cross_user_access(tmp_path: Path) -> None:
             )
             is None
         )
-        # Ownership tampering rejected
+        # Ownership tampering and immutable/non-column attributes rejected
         with pytest.raises(ValueError, match="immutable"):
             repo.update(
                 user_id=alice.id,
                 record_id=alice_file.id,
                 values={"user_id": bob.id},
             )
+        with pytest.raises(ValueError, match="immutable"):
+            repo.update(
+                user_id=alice.id,
+                record_id=alice_file.id,
+                values={"created_at": datetime.now(UTC)},
+            )
+        with pytest.raises(ValueError, match="non-writable"):
+            repo.update(
+                user_id=alice.id,
+                record_id=alice_file.id,
+                values={"_sa_instance_state": "invalid"},
+            )
+
+        # Valid update works for the owning user
+        updated = repo.update(
+            user_id=alice.id,
+            record_id=alice_file.id,
+            values={"original_filename": "updated.pdf"},
+        )
+        assert updated is not None
+        assert updated.original_filename == "updated.pdf"
+
+        # Pagination bounds validated
+        with pytest.raises(ValueError, match="limit"):
+            repo.list(user_id=alice.id, limit=0)
+        with pytest.raises(ValueError, match="limit"):
+            repo.list(user_id=alice.id, limit=1001)
+        with pytest.raises(ValueError, match="offset"):
+            repo.list(user_id=alice.id, offset=-1)
 
         # Delete isolation
         assert repo.delete(user_id=alice.id, record_id=bob_file.id) is False
         assert repo.get(user_id=bob.id, record_id=bob_file.id) is not None
+        assert repo.delete(user_id=alice.id, record_id=alice_file.id) is True
+        assert repo.get(user_id=alice.id, record_id=alice_file.id) is None
 
         # Cross-user create rejected
         with pytest.raises(ValueError, match="another user"):

@@ -48,8 +48,10 @@ class Settings(BaseSettings):
                 )
             if not self.better_auth_jwks_url or not self.better_auth_jwks_url.strip():
                 missing.append("BETTER_AUTH_JWKS_URL")
-            if self.database_url.startswith("sqlite"):
+            if self.database_url.strip().lower().startswith("sqlite"):
                 missing.append("DATABASE_URL (must be PostgreSQL in staging/production)")
+            if "*" in self.cors_origin_list:
+                missing.append("CORS_ORIGINS (wildcard '*' is not allowed in staging/production)")
             if missing:
                 joined = ", ".join(missing)
                 raise ValueError(
