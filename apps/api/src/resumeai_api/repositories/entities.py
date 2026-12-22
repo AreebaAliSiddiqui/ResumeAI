@@ -1,0 +1,35 @@
+"""Concrete user-scoped repositories for core tables."""
+
+from sqlalchemy.orm import Session
+
+from resumeai_api.models.account import Account
+from resumeai_api.models.audit_event import AuditEvent
+from resumeai_api.models.file import FileRecord
+from resumeai_api.models.job import JobRecord
+from resumeai_api.models.session import AuthSession
+from resumeai_api.repositories.base import UserScopedRepository
+
+
+class FileRepository(UserScopedRepository[FileRecord]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, FileRecord)
+
+
+class JobRepository(UserScopedRepository[JobRecord]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, JobRecord)
+
+
+class AuditEventRepository(UserScopedRepository[AuditEvent]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, AuditEvent)
+
+
+class AuthSessionRepository(UserScopedRepository[AuthSession]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, AuthSession)
+
+
+class AccountRepository(UserScopedRepository[Account]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, Account)
