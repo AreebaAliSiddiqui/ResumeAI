@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1.7
+FROM node:22.14.0-alpine AS builder
+
+RUN corepack enable && corepack prepare pnpm@10.6.5 --activate
+WORKDIR /app
+
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
+COPY apps/web/package.json ./apps/web/package.json
+COPY packages/ui/package.json ./packages/ui/package.json
+COPY packages/api-client/package.json ./packages/api-client/package.json
+
+RUN pnpm install --frozen-lockfile
+
+COPY apps/web ./apps/web
+COPY packages ./packages
+RUN pnpm --filter @resumeai/web typecheck
+
+FROM node:22.14.0-alpine AS runtime
+
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+WORKDIR /app
+
+COPY --from=builder --chown=appuser:appgroup /app ./
+ENV NODE_ENV=production PORT=3000
+USER appuser
+
+EXPOSE 3000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/api/healthz || exit 1
+
+CMD ["node", "apps/web/server.mjs"]

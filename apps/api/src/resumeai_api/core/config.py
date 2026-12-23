@@ -1,6 +1,7 @@
 """Environment-validated configuration for the ResumeAI API."""
 
 from typing import Literal
+from urllib.parse import urlparse
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -8,6 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 Environment = Literal["local", "staging", "production"]
 
 MIN_AUTH_SECRET_LENGTH = 32
+LOCAL_REDIS_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 class Settings(BaseSettings):
@@ -28,11 +30,22 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
     database_url: str = Field(..., min_length=1, description="SQLAlchemy database connection URL.")
+    redis_url: str = Field(
+        default="redis://localhost:6379/0",
+        description="Valkey / Redis connection URL for rate limiting and queues.",
+    )
+    r2_endpoint_url: str | None = Field(
+        default=None, description="Cloudflare R2 S3-compatible endpoint URL."
+    )
+    r2_bucket_name: str | None = Field(default=None, description="Cloudflare R2 bucket name.")
     auth_secret: str | None = Field(default=None, description="Signing secret for authentication.")
     better_auth_jwks_url: str | None = Field(
         default=None, description="JWKS URL for verifying Better Auth JWTs."
     )
     cors_origins: str = "http://localhost:3000"
+    sentry_dsn: str | None = Field(default=None, description="Sentry DSN for error tracking.")
+    release_version: str = Field(default="0.1.0", description="Release tag for observability.")
+    rate_limit_requests_per_minute: int = Field(default=120, ge=1)
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -50,6 +63,9 @@ class Settings(BaseSettings):
                 missing.append("BETTER_AUTH_JWKS_URL")
             if self.database_url.strip().lower().startswith("sqlite"):
                 missing.append("DATABASE_URL (must be PostgreSQL in staging/production)")
+            parsed_redis = urlparse(self.redis_url.strip())
+            if not self.redis_url.strip() or parsed_redis.hostname in LOCAL_REDIS_HOSTS:
+                missing.append("REDIS_URL (must be non-local Valkey/Redis in staging/production)")
             if "*" in self.cors_origin_list:
                 missing.append("CORS_ORIGINS (wildcard '*' is not allowed in staging/production)")
             if missing:

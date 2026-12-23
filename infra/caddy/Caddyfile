@@ -1,0 +1,38 @@
+{$APP_DOMAIN} {
+  encode zstd gzip
+
+  header {
+    Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    X-Frame-Options "DENY"
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://{$ANALYTICS_DOMAIN:analytics.resumeai.app}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.sentry.io https://{$ANALYTICS_DOMAIN:analytics.resumeai.app}; frame-src https://challenges.cloudflare.com; frame-ancestors 'none';"
+    -Server
+  }
+
+  handle /v1/* {
+    reverse_proxy api:8000 {
+      header_up X-Client-IP {remote_host}
+    }
+  }
+
+  handle_path /api/v1/* {
+    rewrite * /v1{path}
+    reverse_proxy api:8000 {
+      header_up X-Client-IP {remote_host}
+    }
+  }
+
+  handle /healthz {
+    reverse_proxy api:8000
+  }
+
+  handle /readyz {
+    reverse_proxy api:8000
+  }
+
+  handle {
+    reverse_proxy web:3000
+  }
+}

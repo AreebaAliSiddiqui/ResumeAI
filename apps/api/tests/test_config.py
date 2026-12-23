@@ -52,6 +52,7 @@ def test_non_local_environment_accepts_complete_valid_config(env: str) -> None:
     settings = Settings(
         environment=env,
         database_url="postgresql+psycopg://user:pass@db:5432/resumeai",
+        redis_url="rediss://valkey.internal:6379/0",
         auth_secret="a" * 32,
         better_auth_jwks_url="https://app.example.com/api/auth/jwks",
         cors_origins="https://app.example.com, https://admin.example.com",

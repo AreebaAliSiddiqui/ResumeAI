@@ -26,6 +26,11 @@ class WorkerSettings(BaseSettings):
     environment: Literal["local", "staging", "production"] = "local"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     redis_url: str | None = None
+    database_url: str | None = None
+    r2_endpoint_url: str | None = None
+    sentry_dsn: str | None = None
+    release_version: str = "0.1.0"
+    health_port: int = 8001
 
     @model_validator(mode="after")
     def validate_required_settings(self) -> "WorkerSettings":

@@ -1,0 +1,180 @@
+services:
+  web:
+    image: ${GHCR_REGISTRY:-ghcr.io}/${IMAGE_OWNER:-areebaalisiddiqui}/resumeai-web:${IMAGE_TAG:-latest}
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      NEXT_PUBLIC_API_URL: https://${STAGING_DOMAIN}
+      NEXT_PUBLIC_APP_URL: https://${STAGING_DOMAIN}
+      NEXT_PUBLIC_SENTRY_DSN: ${WEB_SENTRY_DSN:-}
+      NEXT_PUBLIC_RELEASE_VERSION: ${IMAGE_TAG:-0.1.0}
+      NEXT_PUBLIC_UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
+      NEXT_PUBLIC_UMAMI_SCRIPT_URL: https://${ANALYTICS_DOMAIN:-analytics-staging.resumeai.app}/script.js
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/healthz']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    image: ${GHCR_REGISTRY:-ghcr.io}/${IMAGE_OWNER:-areebaalisiddiqui}/resumeai-api:${IMAGE_TAG:-latest}
+    build:
+      context: ../apps/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    environment:
+      ENVIRONMENT: staging
+      # Isolated Neon staging branch and dedicated staging R2 bucket
+      DATABASE_URL: ${STAGING_DATABASE_URL}
+      REDIS_URL: redis://valkey:6379/0
+      AUTH_SECRET: ${AUTH_SECRET}
+      BETTER_AUTH_JWKS_URL: https://${STAGING_DOMAIN}/api/auth/jwks
+      R2_ENDPOINT_URL: ${STAGING_R2_ENDPOINT_URL:-}
+      R2_BUCKET_NAME: ${STAGING_R2_BUCKET_NAME:-resumeai-staging}
+      CORS_ORIGINS: https://${STAGING_DOMAIN}
+      SENTRY_DSN: ${API_SENTRY_DSN:-}
+      RELEASE_VERSION: ${IMAGE_TAG:-0.1.0}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz')",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      valkey:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    image: ${GHCR_REGISTRY:-ghcr.io}/${IMAGE_OWNER:-areebaalisiddiqui}/resumeai-worker:${IMAGE_TAG:-latest}
+    build:
+      context: ../apps/worker
+      dockerfile: ../../infra/docker/worker.Dockerfile
+    environment:
+      ENVIRONMENT: staging
+      REDIS_URL: redis://valkey:6379/0
+      DATABASE_URL: ${STAGING_DATABASE_URL}
+      R2_ENDPOINT_URL: ${STAGING_R2_ENDPOINT_URL:-}
+      SENTRY_DSN: ${WORKER_SENTRY_DSN:-}
+      RELEASE_VERSION: ${IMAGE_TAG:-0.1.0}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/readyz')",
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      valkey:
+        condition: service_healthy
+      gotenberg:
+        condition: service_healthy
+    restart: unless-stopped
+
+  valkey:
+    image: valkey/valkey:8.0.2-alpine
+    command: ['valkey-server', '--appendonly', 'yes']
+    volumes:
+      - valkey_staging_data:/data
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  gotenberg:
+    image: gotenberg/gotenberg:8.17.1
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3000/health']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.9.1-alpine
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      APP_DOMAIN: ${STAGING_DOMAIN}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_staging_data:/data
+      - caddy_staging_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'caddy', 'validate', '--config', '/etc/caddy/Caddyfile']
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1.23.16
+    volumes:
+      - uptime_kuma_staging_data:/app/data
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  umami:
+    image: ghcr.io/umami-software/umami:postgresql-v2.16.0
+    environment:
+      DATABASE_URL: ${STAGING_UMAMI_DATABASE_URL}
+      APP_SECRET: ${UMAMI_APP_SECRET}
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/heartbeat']
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.7.1
+    command: ['run', '/etc/alloy/config.river']
+    environment:
+      GRAFANA_LOKI_URL: ${GRAFANA_LOKI_URL}
+      GRAFANA_LOKI_USER: ${GRAFANA_LOKI_USER}
+      GRAFANA_PROM_URL: ${GRAFANA_PROM_URL}
+      GRAFANA_PROM_USER: ${GRAFANA_PROM_USER}
+      GRAFANA_API_KEY: ${GRAFANA_API_KEY}
+    volumes:
+      - ./observability/alloy.river:/etc/alloy/config.river:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
+volumes:
+  valkey_staging_data:
+  caddy_staging_data:
+  caddy_staging_config:
+  uptime_kuma_staging_data:
