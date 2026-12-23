@@ -1,0 +1,71 @@
+"""Prometheus metrics endpoint scraped by Grafana Alloy."""
+
+import time
+from collections import Counter
+
+from fastapi import APIRouter, Response
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.requests import Request
+from starlette.types import ASGIApp
+
+router = APIRouter(tags=["observability"])
+
+
+class MetricsCollector:
+    """In-process HTTP request and latency metrics collector."""
+
+    def __init__(self) -> None:
+        self.requests_total: Counter[tuple[str, str, int]] = Counter()
+        self.duration_seconds_sum: float = 0.0
+        self.duration_seconds_count: int = 0
+
+    def record(self, method: str, path: str, status_code: int, duration: float) -> None:
+        self.requests_total[(method, path, status_code)] += 1
+        self.duration_seconds_sum += duration
+        self.duration_seconds_count += 1
+
+    def render_prometheus(self) -> str:
+        lines = [
+            "# HELP resumeai_http_requests_total Total HTTP requests processed.",
+            "# TYPE resumeai_http_requests_total counter",
+        ]
+        for (method, path, status), count in sorted(self.requests_total.items()):
+            safe_path = path.replace('"', "")
+            labels = f'method="{method}",path="{safe_path}",status="{status}"'
+            lines.append(f"resumeai_http_requests_total{{{labels}}} {count}")
+        lines.extend(
+            [
+                "# HELP resumeai_http_request_duration_seconds_sum Total HTTP request latency.",
+                "# TYPE resumeai_http_request_duration_seconds_sum counter",
+                f"resumeai_http_request_duration_seconds_sum {self.duration_seconds_sum:.6f}",
+                "# HELP resumeai_http_request_duration_seconds_count Total timed HTTP requests.",
+                "# TYPE resumeai_http_request_duration_seconds_count counter",
+                f"resumeai_http_request_duration_seconds_count {self.duration_seconds_count}",
+                "",
+            ]
+        )
+        return "\n".join(lines)
+
+
+class MetricsMiddleware(BaseHTTPMiddleware):
+    """Records HTTP request count and duration for Prometheus scraping."""
+
+    def __init__(self, app: ASGIApp, collector: MetricsCollector) -> None:
+        super().__init__(app)
+        self._collector = collector
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        start = time.perf_counter()
+        response = await call_next(request)
+        duration = max(0.0, time.perf_counter() - start)
+        self._collector.record(request.method, request.url.path, response.status_code, duration)
+        return response
+
+
+@router.get("/metrics", include_in_schema=False)
+def metrics(request: Request) -> Response:
+    collector: MetricsCollector = request.app.state.metrics
+    return Response(
+        content=collector.render_prometheus(),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )

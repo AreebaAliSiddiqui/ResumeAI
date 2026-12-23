@@ -22,7 +22,11 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['eslint.config.mjs', 'packages/api-client/scripts/*.mjs'],
+          allowDefaultProject: [
+            'eslint.config.mjs',
+            'packages/api-client/scripts/*.mjs',
+            'apps/web/server.mjs',
+          ],
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -36,7 +40,9 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {
       globals: {
+        Buffer: 'readonly',
         console: 'readonly',
+        process: 'readonly',
       },
     },
   },

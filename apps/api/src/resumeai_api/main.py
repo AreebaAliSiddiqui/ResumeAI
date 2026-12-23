@@ -1,5 +1,8 @@
 """FastAPI application factory for ResumeAI API."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -17,7 +20,9 @@ from resumeai_api.core.rate_limit import (
 from resumeai_api.db.session import create_db_engine, create_session_factory
 from resumeai_api.routers.feature_flags import router as feature_flags_router
 from resumeai_api.routers.health import router as health_router
-from resumeai_api.services.health import check_database, check_valkey
+from resumeai_api.routers.metrics import MetricsCollector, MetricsMiddleware
+from resumeai_api.routers.metrics import router as metrics_router
+from resumeai_api.services.health import check_database_engine, check_r2_endpoint, check_valkey
 
 
 def create_app(
@@ -31,17 +36,29 @@ def create_app(
     configure_logging(level=resolved.log_level, environment=resolved.environment)
     init_sentry(resolved)
 
+    engine = create_db_engine(resolved.database_url)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            engine.dispose()
+
     app = FastAPI(
         title="ResumeAI API",
         version=resolved.release_version,
         description="Backend API for ResumeAI.",
+        lifespan=lifespan,
     )
     app.state.settings = resolved
-    engine = create_db_engine(resolved.database_url)
     app.state.db_engine = engine
     app.state.session_factory = create_session_factory(engine)
-    app.state.db_check = check_database
+    app.state.db_check = check_database_engine
     app.state.valkey_check = check_valkey
+    app.state.r2_check = check_r2_endpoint
+    metrics_collector = MetricsCollector()
+    app.state.metrics = metrics_collector
 
     if rate_limit_store is not None:
         store: RateLimitStore = rate_limit_store
@@ -64,8 +81,10 @@ def create_app(
         config=RateLimitConfig(limit=resolved.rate_limit_requests_per_minute, window_seconds=60),
     )
     app.add_middleware(CsrfMiddleware)
+    app.add_middleware(MetricsMiddleware, collector=metrics_collector)
     app.add_middleware(RequestIdMiddleware)
 
     app.include_router(health_router)
+    app.include_router(metrics_router)
     app.include_router(feature_flags_router)
     return app

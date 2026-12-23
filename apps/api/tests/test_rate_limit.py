@@ -36,6 +36,10 @@ def _make_rate_limited_app(limit: int = 2) -> tuple[TestClient, _WindowResetting
     def healthz() -> dict[str, bool]:
         return {"ok": True}
 
+    @app.get("/metrics")
+    def metrics() -> dict[str, bool]:
+        return {"ok": True}
+
     return TestClient(app), store
 
 
@@ -49,17 +53,20 @@ def test_rate_limit_returns_429_with_retry_after_and_recovers() -> None:
     assert blocked.status_code == 429
     assert int(blocked.headers["Retry-After"]) >= 1
 
-    # Recovers after window expires
     store.reset()
     assert client.get("/v1/ping").status_code == 200
 
 
-def test_rate_limit_isolates_per_user_and_exempts_healthz() -> None:
+def test_rate_limit_isolates_per_user_and_forwarded_ip_and_exempts_probes() -> None:
     client, _ = _make_rate_limited_app(limit=1)
 
     assert client.get("/v1/ping", headers={"X-Test-User": "user-a"}).status_code == 200
     assert client.get("/v1/ping", headers={"X-Test-User": "user-a"}).status_code == 429
-    # Different user has an independent bucket
     assert client.get("/v1/ping", headers={"X-Test-User": "user-b"}).status_code == 200
-    # Health checks are exempt
+
+    assert client.get("/v1/ping", headers={"X-Forwarded-For": "198.51.100.10"}).status_code == 200
+    assert client.get("/v1/ping", headers={"X-Forwarded-For": "198.51.100.10"}).status_code == 429
+    assert client.get("/v1/ping", headers={"X-Forwarded-For": "198.51.100.11"}).status_code == 200
+
     assert client.get("/healthz").status_code == 200
+    assert client.get("/metrics").status_code == 200

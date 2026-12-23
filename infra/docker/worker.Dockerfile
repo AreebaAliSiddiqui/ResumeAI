@@ -21,7 +21,8 @@ COPY --from=builder --chown=appuser:appgroup /app/src /app/src
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER appuser
 
+EXPOSE 8001
 HEALTHCHECK --interval=20s --timeout=5s --start-period=15s --retries=3 \
-  CMD python -c "from resumeai_worker.settings import WorkerSettings; from resumeai_worker.health import get_worker_readiness; r = get_worker_readiness(WorkerSettings()); raise SystemExit(0 if r.status == 'ready' else 1)"
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/readyz')"
 
 CMD ["python", "-m", "resumeai_worker"]

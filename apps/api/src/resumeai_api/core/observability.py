@@ -8,6 +8,7 @@ import sentry_sdk
 from resumeai_api.core.config import Settings
 
 EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+PHONE_PATTERN = re.compile(r"(?<!\w)(?:\+?\d[\d\s().-]{7,}\d)(?!\w)")
 SENSITIVE_KEYS = frozenset(
     {
         "email",
@@ -17,6 +18,8 @@ SENSITIVE_KEYS = frozenset(
         "authorization",
         "cookie",
         "resume_text",
+        "resume",
+        "cover_letter",
         "raw_text",
         "phone",
         "address",
@@ -26,9 +29,12 @@ REDACTED = "[REDACTED]"
 
 
 def scrub_pii(value: Any) -> Any:
-    """Recursively scrub emails, resume text, and secret fields from event payloads."""
+    """Recursively scrub emails, phones, resume text, and secret fields from event payloads."""
     if isinstance(value, str):
-        return EMAIL_PATTERN.sub(REDACTED, value)
+        scrubbed_str = EMAIL_PATTERN.sub(REDACTED, value)
+        return PHONE_PATTERN.sub(REDACTED, scrubbed_str)
+    if isinstance(value, tuple):
+        return tuple(scrub_pii(item) for item in value)
     if isinstance(value, list):
         return [scrub_pii(item) for item in value]
     if isinstance(value, dict):

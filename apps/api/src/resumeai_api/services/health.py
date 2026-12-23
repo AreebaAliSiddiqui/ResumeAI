@@ -1,14 +1,16 @@
 """Health and readiness check services."""
 
+import urllib.error
+import urllib.request
 from collections.abc import Callable
 from typing import Literal
+from urllib.parse import urlparse
 
 import redis
 from pydantic import BaseModel
-from sqlalchemy import text
+from sqlalchemy import Engine, text
 
 from resumeai_api.core.config import Settings
-from resumeai_api.db.session import create_db_engine
 
 
 class HealthStatus(BaseModel):
@@ -38,45 +40,57 @@ def get_health_status(settings: Settings) -> HealthStatus:
     return HealthStatus(status="ok", environment=settings.environment)
 
 
-def check_database(database_url: str) -> bool:
-    """Verify database connectivity with SELECT 1."""
-    engine = create_db_engine(database_url)
+def check_database_engine(engine: Engine) -> bool:
+    """Verify database connectivity on the shared SQLAlchemy engine."""
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return True
     except Exception:
         return False
-    finally:
-        engine.dispose()
 
 
 def check_valkey(redis_url: str) -> bool:
     """Verify Valkey/Redis connectivity with PING."""
     try:
         client = redis.Redis.from_url(redis_url, socket_timeout=1.0)
-        return bool(client.ping())
+        try:
+            return bool(client.ping())
+        finally:
+            client.close()
     except Exception:
         return False
 
 
-def check_r2(r2_endpoint_url: str | None) -> Literal["ok", "skipped", "error"]:
-    """Verify R2 endpoint reachability when configured."""
+def check_r2_endpoint(r2_endpoint_url: str | None) -> Literal["ok", "skipped", "error"]:
+    """Verify R2 endpoint reachability when configured (4xx auth response counts as reachable)."""
     if not r2_endpoint_url or not r2_endpoint_url.strip():
         return "skipped"
-    return "ok"
+    parsed = urlparse(r2_endpoint_url.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return "error"
+    req = urllib.request.Request(r2_endpoint_url.strip(), method="HEAD")
+    try:
+        with urllib.request.urlopen(req, timeout=2.0) as resp:
+            return "ok" if resp.status < 500 else "error"
+    except urllib.error.HTTPError as exc:
+        return "ok" if exc.code < 500 else "error"
+    except Exception:
+        return "error"
 
 
 def get_readiness_status(
     settings: Settings,
     *,
-    db_check: Callable[[str], bool] = check_database,
+    engine: Engine,
+    db_check: Callable[[Engine], bool] = check_database_engine,
     valkey_check: Callable[[str], bool] = check_valkey,
+    r2_check: Callable[[str | None], Literal["ok", "skipped", "error"]] = check_r2_endpoint,
 ) -> ReadinessStatus:
     """Evaluate database, Valkey, and R2 readiness."""
-    db_ok = db_check(settings.database_url)
+    db_ok = db_check(engine)
     valkey_ok = valkey_check(settings.redis_url)
-    r2_state = check_r2(settings.r2_endpoint_url)
+    r2_state = r2_check(settings.r2_endpoint_url)
 
     all_ok = db_ok and valkey_ok and r2_state != "error"
     return ReadinessStatus(

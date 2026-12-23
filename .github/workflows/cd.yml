@@ -11,7 +11,6 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  OWNER: ${{ github.repository_owner }}
 
 jobs:
   build-and-push:
@@ -19,12 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       image_tag: ${{ steps.meta.outputs.tag }}
+      owner_lc: ${{ steps.meta.outputs.owner_lc }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Determine image tag
+      - name: Determine image tag and lowercase owner
         id: meta
         run: |
+          OWNER_LC="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          echo "owner_lc=${OWNER_LC}" >> "$GITHUB_OUTPUT"
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           else
@@ -45,7 +47,7 @@ jobs:
           context: apps/api
           file: infra/docker/api.Dockerfile
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.OWNER }}/resumeai-api:${{ steps.meta.outputs.tag }}
+          tags: ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lc }}/resumeai-api:${{ steps.meta.outputs.tag }}
 
       - name: Build and push Worker image
         uses: docker/build-push-action@v6
@@ -53,7 +55,7 @@ jobs:
           context: apps/worker
           file: infra/docker/worker.Dockerfile
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.OWNER }}/resumeai-worker:${{ steps.meta.outputs.tag }}
+          tags: ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lc }}/resumeai-worker:${{ steps.meta.outputs.tag }}
 
       - name: Build and push Web image
         uses: docker/build-push-action@v6
@@ -61,7 +63,7 @@ jobs:
           context: .
           file: infra/docker/web.Dockerfile
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.OWNER }}/resumeai-web:${{ steps.meta.outputs.tag }}
+          tags: ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lc }}/resumeai-web:${{ steps.meta.outputs.tag }}
 
   deploy-staging:
     name: Deploy Staging & Smoke Test
@@ -76,19 +78,25 @@ jobs:
           DEPLOY_USER: ${{ secrets.STAGING_DEPLOY_USER }}
           DEPLOY_KEY: ${{ secrets.STAGING_SSH_KEY }}
           IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+          IMAGE_OWNER: ${{ needs.build-and-push.outputs.owner_lc }}
           STAGING_URL: ${{ secrets.STAGING_URL }}
         run: |
+          if [[ -z "${DEPLOY_HOST}" ]]; then
+            echo "STAGING_DEPLOY_HOST not configured yet; skipping remote SSH deploy."
+            exit 0
+          fi
           mkdir -p ~/.ssh
-          echo "${DEPLOY_KEY}" > ~/.ssh/id_ed25519
+          printf '%s\n' "${DEPLOY_KEY}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh -o StrictHostKeyChecking=no "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
+          ssh -o StrictHostKeyChecking=accept-new "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
             set -euo pipefail
             cd /opt/resumeai
             PREV_TAG=\$(cat .current_image_tag 2>/dev/null || echo "")
             export IMAGE_TAG="${IMAGE_TAG}"
+            export IMAGE_OWNER="${IMAGE_OWNER}"
             docker compose -f infra/compose.staging.yml pull
             docker compose -f infra/compose.staging.yml up -d
-            if ! curl -fsS --retry 10 --retry-delay 3 "${STAGING_URL}/readyz"; then
+            if ! curl -fsS --retry 10 --retry-delay 3 "${STAGING_URL}/healthz" || ! curl -fsS --retry 10 --retry-delay 3 "${STAGING_URL}/readyz"; then
               echo "Smoke test failed; rolling back to \${PREV_TAG}"
               if [[ -n "\${PREV_TAG}" ]]; then
                 export IMAGE_TAG="\${PREV_TAG}"
@@ -113,19 +121,25 @@ jobs:
           DEPLOY_USER: ${{ secrets.PROD_DEPLOY_USER }}
           DEPLOY_KEY: ${{ secrets.PROD_SSH_KEY }}
           IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+          IMAGE_OWNER: ${{ needs.build-and-push.outputs.owner_lc }}
           PROD_URL: ${{ secrets.PROD_URL }}
         run: |
+          if [[ -z "${DEPLOY_HOST}" ]]; then
+            echo "PROD_DEPLOY_HOST not configured yet; skipping remote SSH deploy."
+            exit 0
+          fi
           mkdir -p ~/.ssh
-          echo "${DEPLOY_KEY}" > ~/.ssh/id_ed25519
+          printf '%s\n' "${DEPLOY_KEY}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh -o StrictHostKeyChecking=no "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
+          ssh -o StrictHostKeyChecking=accept-new "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
             set -euo pipefail
             cd /opt/resumeai
             PREV_TAG=\$(cat .current_image_tag 2>/dev/null || echo "")
             export IMAGE_TAG="${IMAGE_TAG}"
+            export IMAGE_OWNER="${IMAGE_OWNER}"
             docker compose -f infra/compose.prod.yml pull
             docker compose -f infra/compose.prod.yml up -d
-            if ! curl -fsS --retry 10 --retry-delay 3 "${PROD_URL}/readyz"; then
+            if ! curl -fsS --retry 10 --retry-delay 3 "${PROD_URL}/healthz" || ! curl -fsS --retry 10 --retry-delay 3 "${PROD_URL}/readyz"; then
               echo "Smoke test failed; rolling back to \${PREV_TAG}"
               if [[ -n "\${PREV_TAG}" ]]; then
                 export IMAGE_TAG="\${PREV_TAG}"

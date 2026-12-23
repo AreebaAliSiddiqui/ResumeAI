@@ -29,8 +29,10 @@ def readyz(request: Request, response: Response) -> ReadinessStatus:
     settings: Settings = request.app.state.settings
     result = get_readiness_status(
         settings,
+        engine=request.app.state.db_engine,
         db_check=request.app.state.db_check,
         valkey_check=request.app.state.valkey_check,
+        r2_check=request.app.state.r2_check,
     )
     if result.status != "ready":
         response.status_code = 503

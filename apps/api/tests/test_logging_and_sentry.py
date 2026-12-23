@@ -40,18 +40,21 @@ def test_request_id_header_is_propagated_and_logged_as_json() -> None:
     assert parsed["message"] == "hello world"
 
 
-def test_sentry_pii_scrubbing_removes_emails_and_resume_text() -> None:
+def test_sentry_pii_scrubbing_removes_emails_phones_tuples_and_resume_text() -> None:
     event = {
-        "message": "Error processing alex.mercer@example.com",
+        "message": "Error processing alex.mercer@example.com or +1 (415) 555-0199",
         "extra": {
             "resume_text": "Confidential resume content for Alex Mercer",
             "email": "alex.mercer@example.com",
+            "breadcrumbs": ("called alex.mercer@example.com",),
             "job_id": "job_42",
         },
         "tags": {"release": "0.1.0"},
     }
     cleaned = before_send_scrub(event, {})
-    assert "alex.mercer@example.com" not in json.dumps(cleaned)
-    assert "Confidential resume content" not in json.dumps(cleaned)
+    serialized = json.dumps(cleaned)
+    assert "alex.mercer@example.com" not in serialized
+    assert "555-0199" not in serialized
+    assert "Confidential resume content" not in serialized
     assert cleaned["extra"]["job_id"] == "job_42"
-    assert scrub_pii(["a@b.com"]) == ["[REDACTED]"]
+    assert scrub_pii(("a@b.com",)) == ("[REDACTED]",)

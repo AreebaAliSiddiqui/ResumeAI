@@ -21,7 +21,7 @@ class RateLimitStore(Protocol):
 
 
 class InMemoryRateLimitStore:
-    """Thread-safe-enough local fallback store for unit tests and local dev."""
+    """Local fallback store for unit tests and local dev."""
 
     def __init__(self) -> None:
         self._buckets: dict[str, tuple[int, float]] = defaultdict(lambda: (0, 0.0))
@@ -68,10 +68,22 @@ class RateLimitConfig:
     window_seconds: int = 60
 
 
+def _extract_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("X-Forwarded-For", "").strip()
+    if forwarded:
+        first_hop = forwarded.split(",")[0].strip()
+        if first_hop:
+            return first_hop
+    real_ip = request.headers.get("X-Real-IP", "").strip()
+    if real_ip:
+        return real_ip
+    return request.client.host if request.client else "unknown"
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Enforces per-user and per-IP rate limits, returning 429 with Retry-After."""
 
-    EXEMPT_PATHS = frozenset({"/healthz", "/readyz"})
+    EXEMPT_PATHS = frozenset({"/healthz", "/readyz", "/metrics"})
 
     def __init__(self, app: ASGIApp, store: RateLimitStore, config: RateLimitConfig) -> None:
         super().__init__(app)
@@ -83,8 +95,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         user_id = getattr(request.state, "user_id", None)
-        client_host = request.client.host if request.client else "unknown"
-        subject = f"rl:user:{user_id}" if user_id else f"rl:ip:{client_host}"
+        subject = f"rl:user:{user_id}" if user_id else f"rl:ip:{_extract_client_ip(request)}"
 
         count, retry_after = self._store.increment(subject, self._config.window_seconds)
         if count > self._config.limit:
