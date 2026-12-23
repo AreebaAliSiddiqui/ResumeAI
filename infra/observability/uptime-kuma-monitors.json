@@ -1,0 +1,28 @@
+{
+  "monitors": [
+    {
+      "name": "ResumeAI API Liveness (/healthz)",
+      "type": "http",
+      "url": "https://${APP_DOMAIN}/healthz",
+      "interval": 60,
+      "maxretries": 3,
+      "accepted_statuscodes": ["200"]
+    },
+    {
+      "name": "ResumeAI API Readiness (/readyz)",
+      "type": "http",
+      "url": "https://${APP_DOMAIN}/readyz",
+      "interval": 60,
+      "maxretries": 2,
+      "accepted_statuscodes": ["200"]
+    },
+    {
+      "name": "ResumeAI Web App",
+      "type": "http",
+      "url": "https://${APP_DOMAIN}/",
+      "interval": 60,
+      "maxretries": 3,
+      "accepted_statuscodes": ["200"]
+    }
+  ]
+}

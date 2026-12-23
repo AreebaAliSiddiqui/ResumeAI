@@ -1,9 +1,14 @@
-"""Health and liveness routes."""
+"""Health and readiness routes."""
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 
 from resumeai_api.core.config import Settings
-from resumeai_api.services.health import HealthStatus, get_health_status
+from resumeai_api.services.health import (
+    HealthStatus,
+    ReadinessStatus,
+    get_health_status,
+    get_readiness_status,
+)
 
 router = APIRouter(tags=["health"])
 
@@ -12,3 +17,21 @@ router = APIRouter(tags=["health"])
 def healthz(request: Request) -> HealthStatus:
     settings: Settings = request.app.state.settings
     return get_health_status(settings)
+
+
+@router.get(
+    "/readyz",
+    response_model=ReadinessStatus,
+    summary="Readiness check",
+    responses={503: {"model": ReadinessStatus, "description": "Dependency unreachable"}},
+)
+def readyz(request: Request, response: Response) -> ReadinessStatus:
+    settings: Settings = request.app.state.settings
+    result = get_readiness_status(
+        settings,
+        db_check=request.app.state.db_check,
+        valkey_check=request.app.state.valkey_check,
+    )
+    if result.status != "ready":
+        response.status_code = 503
+    return result

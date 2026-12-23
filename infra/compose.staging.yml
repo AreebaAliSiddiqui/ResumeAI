@@ -1,0 +1,69 @@
+services:
+  web:
+    extends:
+      file: compose.prod.yml
+      service: web
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: https://${STAGING_DOMAIN}
+      NEXT_PUBLIC_APP_URL: https://${STAGING_DOMAIN}
+
+  api:
+    extends:
+      file: compose.prod.yml
+      service: api
+    environment:
+      ENVIRONMENT: staging
+      # Isolated Neon staging branch and dedicated staging R2 bucket
+      DATABASE_URL: ${STAGING_DATABASE_URL}
+      R2_ENDPOINT_URL: ${STAGING_R2_ENDPOINT_URL}
+      R2_BUCKET_NAME: ${STAGING_R2_BUCKET_NAME:-resumeai-staging}
+      BETTER_AUTH_JWKS_URL: https://${STAGING_DOMAIN}/api/auth/jwks
+      CORS_ORIGINS: https://${STAGING_DOMAIN}
+
+  worker:
+    extends:
+      file: compose.prod.yml
+      service: worker
+    environment:
+      ENVIRONMENT: staging
+      DATABASE_URL: ${STAGING_DATABASE_URL}
+      R2_ENDPOINT_URL: ${STAGING_R2_ENDPOINT_URL}
+
+  valkey:
+    extends:
+      file: compose.prod.yml
+      service: valkey
+
+  gotenberg:
+    extends:
+      file: compose.prod.yml
+      service: gotenberg
+
+  caddy:
+    extends:
+      file: compose.prod.yml
+      service: caddy
+    environment:
+      APP_DOMAIN: ${STAGING_DOMAIN}
+
+  uptime-kuma:
+    extends:
+      file: compose.prod.yml
+      service: uptime-kuma
+
+  umami:
+    extends:
+      file: compose.prod.yml
+      service: umami
+
+  alloy:
+    extends:
+      file: compose.prod.yml
+      service: alloy
+
+volumes:
+  valkey_data:
+  caddy_data:
+  caddy_config:
+  uptime_kuma_data:
