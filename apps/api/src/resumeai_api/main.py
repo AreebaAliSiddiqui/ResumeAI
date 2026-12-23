@@ -68,6 +68,15 @@ def create_app(
         store = InMemoryRateLimitStore()
 
     origins = resolved.cors_origin_list
+    # Starlette executes add_middleware in LIFO order (last added runs outermost).
+    # Order from outer -> inner:
+    # RequestId -> Metrics -> CORS -> RateLimit -> Csrf -> routes
+    app.add_middleware(CsrfMiddleware)
+    app.add_middleware(
+        RateLimitMiddleware,
+        store=store,
+        config=RateLimitConfig(limit=resolved.rate_limit_requests_per_minute, window_seconds=60),
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
@@ -75,12 +84,6 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    app.add_middleware(
-        RateLimitMiddleware,
-        store=store,
-        config=RateLimitConfig(limit=resolved.rate_limit_requests_per_minute, window_seconds=60),
-    )
-    app.add_middleware(CsrfMiddleware)
     app.add_middleware(MetricsMiddleware, collector=metrics_collector)
     app.add_middleware(RequestIdMiddleware)
 

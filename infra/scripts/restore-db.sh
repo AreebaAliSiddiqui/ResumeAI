@@ -26,6 +26,9 @@ pg_restore --clean --if-exists --no-owner --no-acl --dbname="${TARGET_DATABASE_U
 echo "[restore] Verifying row counts..."
 psql "${TARGET_DATABASE_URL}" -c "
   SELECT 'users' AS table_name, count(*) FROM users
+  UNION ALL SELECT 'sessions', count(*) FROM sessions
+  UNION ALL SELECT 'accounts', count(*) FROM accounts
+  UNION ALL SELECT 'verifications', count(*) FROM verifications
   UNION ALL SELECT 'files', count(*) FROM files
   UNION ALL SELECT 'jobs', count(*) FROM jobs
   UNION ALL SELECT 'audit_events', count(*) FROM audit_events

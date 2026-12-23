@@ -161,6 +161,12 @@ services:
   alloy:
     image: grafana/alloy:v1.7.1
     command: ['run', '/etc/alloy/config.river']
+    environment:
+      GRAFANA_LOKI_URL: ${GRAFANA_LOKI_URL}
+      GRAFANA_LOKI_USER: ${GRAFANA_LOKI_USER}
+      GRAFANA_PROM_URL: ${GRAFANA_PROM_URL}
+      GRAFANA_PROM_USER: ${GRAFANA_PROM_USER}
+      GRAFANA_API_KEY: ${GRAFANA_API_KEY}
     volumes:
       - ./observability/alloy.river:/etc/alloy/config.river:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro

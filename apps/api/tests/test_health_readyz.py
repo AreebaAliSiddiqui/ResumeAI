@@ -22,16 +22,21 @@ def _make_client(
     return TestClient(app)
 
 
-def test_healthz_returns_ok_and_records_prometheus_metrics() -> None:
+def test_healthz_returns_ok_and_records_bounded_prometheus_metrics() -> None:
     client = _make_client()
     response = client.get("/healthz")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "environment": "local"}
 
+    # Unmatched 404 path should collapse to path="unmatched" rather than unbounded cardinality
+    assert client.get("/does-not-exist-scan-123").status_code == 404
+
     metrics_res = client.get("/metrics")
     assert metrics_res.status_code == 200
     assert "resumeai_http_requests_total" in metrics_res.text
     assert 'path="/healthz"' in metrics_res.text
+    assert 'path="unmatched"' in metrics_res.text
+    assert "/does-not-exist-scan-123" not in metrics_res.text
 
 
 def test_readyz_returns_200_when_dependencies_healthy() -> None:

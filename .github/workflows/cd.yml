@@ -88,18 +88,18 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "${DEPLOY_KEY}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh -o StrictHostKeyChecking=accept-new "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
+          ssh -o StrictHostKeyChecking=accept-new "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "IMAGE_TAG='${IMAGE_TAG}' IMAGE_OWNER='${IMAGE_OWNER}' DEPLOY_URL='${STAGING_URL%/}' bash -s" <<'EOF'
             set -euo pipefail
             cd /opt/resumeai
-            PREV_TAG=\$(cat .current_image_tag 2>/dev/null || echo "")
-            export IMAGE_TAG="${IMAGE_TAG}"
-            export IMAGE_OWNER="${IMAGE_OWNER}"
+            PREV_TAG=$(cat .current_image_tag 2>/dev/null || echo "")
+            export IMAGE_TAG IMAGE_OWNER
             docker compose -f infra/compose.staging.yml pull
             docker compose -f infra/compose.staging.yml up -d
-            if ! curl -fsS --retry 10 --retry-delay 3 "${STAGING_URL}/healthz" || ! curl -fsS --retry 10 --retry-delay 3 "${STAGING_URL}/readyz"; then
-              echo "Smoke test failed; rolling back to \${PREV_TAG}"
-              if [[ -n "\${PREV_TAG}" ]]; then
-                export IMAGE_TAG="\${PREV_TAG}"
+            if ! curl -fsS --retry 10 --retry-delay 3 "${DEPLOY_URL}/healthz" || ! curl -fsS --retry 10 --retry-delay 3 "${DEPLOY_URL}/readyz"; then
+              echo "Smoke test failed; rolling back to ${PREV_TAG}"
+              if [[ -n "${PREV_TAG}" ]]; then
+                export IMAGE_TAG="${PREV_TAG}"
                 docker compose -f infra/compose.staging.yml pull
                 docker compose -f infra/compose.staging.yml up -d
               fi
@@ -131,18 +131,18 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "${DEPLOY_KEY}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh -o StrictHostKeyChecking=accept-new "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<EOF
+          ssh -o StrictHostKeyChecking=accept-new "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "IMAGE_TAG='${IMAGE_TAG}' IMAGE_OWNER='${IMAGE_OWNER}' DEPLOY_URL='${PROD_URL%/}' bash -s" <<'EOF'
             set -euo pipefail
             cd /opt/resumeai
-            PREV_TAG=\$(cat .current_image_tag 2>/dev/null || echo "")
-            export IMAGE_TAG="${IMAGE_TAG}"
-            export IMAGE_OWNER="${IMAGE_OWNER}"
+            PREV_TAG=$(cat .current_image_tag 2>/dev/null || echo "")
+            export IMAGE_TAG IMAGE_OWNER
             docker compose -f infra/compose.prod.yml pull
             docker compose -f infra/compose.prod.yml up -d
-            if ! curl -fsS --retry 10 --retry-delay 3 "${PROD_URL}/healthz" || ! curl -fsS --retry 10 --retry-delay 3 "${PROD_URL}/readyz"; then
-              echo "Smoke test failed; rolling back to \${PREV_TAG}"
-              if [[ -n "\${PREV_TAG}" ]]; then
-                export IMAGE_TAG="\${PREV_TAG}"
+            if ! curl -fsS --retry 10 --retry-delay 3 "${DEPLOY_URL}/healthz" || ! curl -fsS --retry 10 --retry-delay 3 "${DEPLOY_URL}/readyz"; then
+              echo "Smoke test failed; rolling back to ${PREV_TAG}"
+              if [[ -n "${PREV_TAG}" ]]; then
+                export IMAGE_TAG="${PREV_TAG}"
                 docker compose -f infra/compose.prod.yml pull
                 docker compose -f infra/compose.prod.yml up -d
               fi

@@ -3,12 +3,15 @@
 import time
 from collections import Counter
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.requests import Request
 from starlette.types import ASGIApp
 
 router = APIRouter(tags=["observability"])
+
+
+def _escape_label_value(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace('"', '\\"')
 
 
 class MetricsCollector:
@@ -30,8 +33,9 @@ class MetricsCollector:
             "# TYPE resumeai_http_requests_total counter",
         ]
         for (method, path, status), count in sorted(self.requests_total.items()):
-            safe_path = path.replace('"', "")
-            labels = f'method="{method}",path="{safe_path}",status="{status}"'
+            safe_method = _escape_label_value(method)
+            safe_path = _escape_label_value(path)
+            labels = f'method="{safe_method}",path="{safe_path}",status="{status}"'
             lines.append(f"resumeai_http_requests_total{{{labels}}} {count}")
         lines.extend(
             [
@@ -48,7 +52,7 @@ class MetricsCollector:
 
 
 class MetricsMiddleware(BaseHTTPMiddleware):
-    """Records HTTP request count and duration for Prometheus scraping."""
+    """Records HTTP request count and duration using matched route templates."""
 
     def __init__(self, app: ASGIApp, collector: MetricsCollector) -> None:
         super().__init__(app)
@@ -58,7 +62,10 @@ class MetricsMiddleware(BaseHTTPMiddleware):
         start = time.perf_counter()
         response = await call_next(request)
         duration = max(0.0, time.perf_counter() - start)
-        self._collector.record(request.method, request.url.path, response.status_code, duration)
+        route = request.scope.get("route")
+        route_path = getattr(route, "path", None)
+        path_label = route_path if isinstance(route_path, str) else "unmatched"
+        self._collector.record(request.method, path_label, response.status_code, duration)
         return response
 
 
