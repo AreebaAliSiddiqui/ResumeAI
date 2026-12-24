@@ -6,12 +6,13 @@ import uuid
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
 from resumeai_api.core.auth import get_current_user
 from resumeai_api.models.user import User
-from resumeai_api.services.storage import StorageService, build_storage_service
+from resumeai_api.services.storage import StorageService, get_optional_storage_service
 from resumeai_api.services.tailor import (
     CreateTailorJobRequest,
     TailorJobResponse,
@@ -24,11 +25,11 @@ from resumeai_api.services.tailor import (
 router = APIRouter(prefix="/v1/tailor/jobs", tags=["tailor"])
 
 
-def _resolve_optional_storage(request: Request) -> StorageService | None:
-    injected: StorageService | None = getattr(request.app.state, "storage_service", None)
-    if injected is not None:
-        return injected
-    return build_storage_service(request.app.state.settings)
+OptionalStorage = Annotated[StorageService | None, Depends(get_optional_storage_service)]
+
+STREAM_POLL_SECONDS = 1.0
+STREAM_MAX_POLLS = 600
+KEEPALIVE_EVERY_POLLS = 15
 
 
 @router.post(
@@ -54,8 +55,8 @@ def start_tailor_job(
 def get_tailor_jobs(
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
+    storage: OptionalStorage,
 ) -> list[TailorJobResponse]:
-    storage = _resolve_optional_storage(request)
     with request.app.state.session_factory() as session:
         return list_tailor_jobs(session, user.id, storage)
 
@@ -69,8 +70,8 @@ def read_tailor_job(
     job_id: uuid.UUID,
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
+    storage: OptionalStorage,
 ) -> TailorJobResponse:
-    storage = _resolve_optional_storage(request)
     with request.app.state.session_factory() as session:
         return get_tailor_job(session, user.id, job_id, storage)
 
@@ -98,27 +99,36 @@ async def stream_tailor_job_events(
     job_id: uuid.UUID,
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
+    storage: OptionalStorage,
 ) -> StreamingResponse:
-    storage = _resolve_optional_storage(request)
-    session_factory = request.app.state.session_factory
+    def load_snapshot() -> TailorJobResponse:
+        with request.app.state.session_factory() as session:
+            return get_tailor_job(session, user.id, job_id, storage)
+
+    # Loaded before the response starts, so an unknown job is a normal 404.
+    first = await run_in_threadpool(load_snapshot)
 
     async def event_stream() -> AsyncGenerator[str, None]:
+        snapshot = first
         last_signature = ""
-        for _ in range(300):
-            if await request.is_disconnected():
-                break
-            with session_factory() as session:
-                snapshot = get_tailor_job(session, user.id, job_id, storage)
-            payload_json = snapshot.model_dump_json()
+        for poll in range(STREAM_MAX_POLLS):
             signature = f"{snapshot.status}:{snapshot.stage}:{snapshot.progress}"
             if signature != last_signature:
                 last_signature = signature
-                yield f"event: progress\ndata: {payload_json}\n\n"
+                yield f"event: progress\ndata: {snapshot.model_dump_json()}\n\n"
+            elif poll % KEEPALIVE_EVERY_POLLS == 0:
+                yield ": keep-alive\n\n"
             if snapshot.status in ("done", "failed"):
-                break
-            await asyncio.sleep(0.4)
-        else:
-            yield f"event: timeout\ndata: {json.dumps({'id': str(job_id)})}\n\n"
+                return
+            await asyncio.sleep(STREAM_POLL_SECONDS)
+            if await request.is_disconnected():
+                return
+            try:
+                snapshot = await run_in_threadpool(load_snapshot)
+            except HTTPException:
+                # The job was deleted, for example with its account.
+                return
+        yield f"event: timeout\ndata: {json.dumps({'id': str(job_id)})}\n\n"
 
     return StreamingResponse(
         event_stream(),

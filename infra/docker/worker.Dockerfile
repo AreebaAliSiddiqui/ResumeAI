@@ -12,6 +12,10 @@ RUN uv sync --frozen --no-dev
 
 FROM python:3.12.9-slim AS runtime
 
+# Unicode font for generated PDF resumes.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core \
+  && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system appgroup && useradd --system --gid appgroup --create-home appuser
 WORKDIR /app
 

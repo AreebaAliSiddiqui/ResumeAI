@@ -24,6 +24,7 @@ export function FileDropzone({
   className,
 }: FileDropzoneProps): React.ReactElement {
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const errorId = React.useId();
   const [dragging, setDragging] = React.useState(false);
 
   const handleFiles = (files: FileList | null): void => {
@@ -39,17 +40,22 @@ export function FileDropzone({
       <input
         ref={inputRef}
         type="file"
-        aria-label="Choose resume file"
+        // The visible button below opens this input, so it must not be a second tab stop.
+        tabIndex={-1}
+        aria-hidden="true"
         accept={accept}
         disabled={disabled || loading}
         className="sr-only"
         onChange={(e) => {
           handleFiles(e.target.files);
+          // Lets the same file be chosen again, for example after an error.
+          e.target.value = '';
         }}
       />
       <div
         role="button"
         tabIndex={disabled ? -1 : 0}
+        aria-describedby={error ? errorId : undefined}
         aria-disabled={disabled || loading || undefined}
         onClick={() => {
           if (!disabled && !loading) inputRef.current?.click();
@@ -96,7 +102,7 @@ export function FileDropzone({
             <UploadCloud className="h-6 w-6" aria-hidden="true" />
           )}
         </div>
-        <p className="text-sm font-medium text-[var(--color-text)]">
+        <p className="max-w-full text-sm font-medium break-words text-[var(--color-text)]">
           {loading
             ? 'Uploading document...'
             : fileName
@@ -104,11 +110,15 @@ export function FileDropzone({
               : 'Drop your resume here, or click to browse'}
         </p>
         <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-          PDF or DOCX up to {maxMb} MB
+          {fileName && !loading ? 'Click to replace. ' : ''}PDF or DOCX up to {maxMb} MB
         </p>
       </div>
       {error ? (
-        <p role="alert" className="mt-2 text-xs font-medium text-[var(--color-danger)]">
+        <p
+          id={errorId}
+          role="alert"
+          className="mt-2 text-xs font-medium text-[var(--color-danger)]"
+        >
           {error}
         </p>
       ) : null}

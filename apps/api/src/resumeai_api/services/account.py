@@ -165,7 +165,8 @@ def delete_user_account(
 ) -> None:
     """Remove all R2/S3 objects for the user and cascade-delete the user row."""
     if delete_storage_prefix is not None:
-        delete_storage_prefix(f"{user_id}/")
+        for prefix in (f"{user_id}/", f"uploads/{user_id}/", f"outputs/{user_id}/"):
+            delete_storage_prefix(prefix)
     db_user = session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
     if db_user is not None:
         # Verification rows have no foreign key, so remove this user's tokens explicitly.

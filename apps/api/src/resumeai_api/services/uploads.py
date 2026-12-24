@@ -6,7 +6,8 @@ from pathlib import Path
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from resumeai_api.core.config import Settings
@@ -59,6 +60,31 @@ class UploadedFileSummary(BaseModel):
     purpose: str
     created_at: datetime
     expires_at: datetime | None
+
+
+def _clean_filename(filename: str) -> str:
+    """Drop directories and control characters from a client-supplied filename."""
+    name = filename.replace("\\", "/").rsplit("/", 1)[-1]
+    return "".join(c for c in name if c.isprintable()).strip()
+
+
+def _to_summary(record: FileRecord) -> UploadedFileSummary:
+    return UploadedFileSummary(
+        id=record.id,
+        original_filename=record.original_filename,
+        content_type=record.content_type,
+        size_bytes=record.size_bytes,
+        purpose=record.purpose,
+        created_at=record.created_at,
+        expires_at=record.expires_at,
+    )
+
+
+def _find_upload(session: Session, user_id: uuid.UUID, object_key: str) -> FileRecord | None:
+    record: FileRecord | None = session.scalar(
+        select(FileRecord).where(FileRecord.user_id == user_id, FileRecord.object_key == object_key)
+    )
+    return record
 
 
 def _resolve_extension(filename: str, content_type: str) -> str:
@@ -120,7 +146,9 @@ def create_presigned_upload(
     upload_id = uuid.uuid4()
     object_key = f"uploads/{user_id}/{upload_id}{ext}"
     canonical_ct = ALLOWED_EXTENSIONS[ext]
-    upload_url = storage.create_presigned_upload_url(object_key, canonical_ct, expires_in=900)
+    upload_url = storage.create_presigned_upload_url(
+        object_key, canonical_ct, payload.size_bytes, expires_in=900
+    )
     return PresignUploadResponse(
         upload_id=upload_id,
         object_key=object_key,
@@ -151,6 +179,11 @@ def confirm_upload(
             detail="Object key extension does not match filename.",
         )
 
+    # A repeated confirmation, such as a retried request, returns the existing record.
+    existing = _find_upload(session, user_id, payload.object_key)
+    if existing is not None:
+        return _to_summary(existing)
+
     size_bytes = storage.get_object_size(payload.object_key)
     if size_bytes is None:
         raise HTTPException(
@@ -180,44 +213,35 @@ def confirm_upload(
     record = FileRecord(
         user_id=user_id,
         object_key=payload.object_key,
-        original_filename=payload.original_filename.strip(),
+        original_filename=_clean_filename(payload.original_filename),
         content_type=ALLOWED_EXTENSIONS[ext],
         size_bytes=size_bytes,
         purpose="upload",
         expires_at=datetime.now(UTC) + timedelta(hours=settings.upload_ttl_hours),
     )
     session.add(record)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        existing = _find_upload(session, user_id, payload.object_key)
+        if existing is None:
+            raise
+        return _to_summary(existing)
     session.refresh(record)
-
-    return UploadedFileSummary(
-        id=record.id,
-        original_filename=record.original_filename,
-        content_type=record.content_type,
-        size_bytes=record.size_bytes,
-        purpose=record.purpose,
-        created_at=record.created_at,
-        expires_at=record.expires_at,
-    )
+    return _to_summary(record)
 
 
 def list_user_uploads(session: Session, user_id: uuid.UUID) -> list[UploadedFileSummary]:
     """Return confirmed uploads scoped strictly to the authenticated user."""
     stmt = (
         select(FileRecord)
-        .where(FileRecord.user_id == user_id, FileRecord.purpose == "upload")
+        .where(
+            FileRecord.user_id == user_id,
+            FileRecord.purpose == "upload",
+            or_(FileRecord.expires_at.is_(None), FileRecord.expires_at > datetime.now(UTC)),
+        )
         .order_by(FileRecord.created_at.desc())
     )
     rows = list(session.scalars(stmt).all())
-    return [
-        UploadedFileSummary(
-            id=row.id,
-            original_filename=row.original_filename,
-            content_type=row.content_type,
-            size_bytes=row.size_bytes,
-            purpose=row.purpose,
-            created_at=row.created_at,
-            expires_at=row.expires_at,
-        )
-        for row in rows
-    ]
+    return [_to_summary(row) for row in rows]

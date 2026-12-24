@@ -1,0 +1,484 @@
+'use client';
+
+import {
+  Badge,
+  Button,
+  FileDropzone,
+  Progress,
+  Stepper,
+  Textarea,
+  type StepItem,
+} from '@resumeai/ui';
+import { Download, Loader2, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
+
+import { authClient } from '@/lib/auth-client';
+import {
+  callTailorApi,
+  isFinished,
+  streamJob,
+  TailorApiError,
+  uploadToStorage,
+  type TailorJob,
+} from '@/lib/tailor-api';
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_JD_CHARS = 15000;
+const MIN_JD_CHARS = 20;
+const ACTIVE_JOB_STORAGE_KEY = 'tailor_active_job_id';
+/** Download links work for an hour; older ones are renewed when they are clicked. */
+const LINK_REFRESH_MS = 50 * 60 * 1000;
+const MAX_RECONNECT_DELAY_MS = 10_000;
+
+const CONTENT_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
+const STAGE_TEXT: Record<string, string> = {
+  reading: 'Reading your resume...',
+  tailoring: 'Tailoring it to the job description. This can take a minute...',
+  rendering: 'Creating your PDF and DOCX files...',
+};
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+function getFileError(file: File): string | null {
+  const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+  if (!(extension in CONTENT_TYPES)) {
+    return 'Unsupported file type. Please upload a PDF or DOCX file.';
+  }
+  if (file.size === 0) {
+    return 'This file is empty. Please choose another one.';
+  }
+  return file.size > MAX_UPLOAD_BYTES ? 'File exceeds the 10 MB upload limit.' : null;
+}
+
+function getSteps(job: TailorJob | null, upload: StepItem['status']): StepItem[] {
+  const order = ['reading', 'tailoring', 'done'];
+  const position =
+    job?.status === 'done'
+      ? order.length
+      : order.indexOf(job?.stage === 'reading' ? 'reading' : 'tailoring');
+  const statusOf = (index: number): StepItem['status'] => {
+    if (!job || index > position) return 'upcoming';
+    if (index < position) return 'complete';
+    return job.status === 'failed' ? 'error' : 'current';
+  };
+  return [
+    { id: 'uploading', label: 'Uploading', status: job ? 'complete' : upload },
+    { id: 'reading', label: 'Reading', status: statusOf(0) },
+    { id: 'tailoring', label: 'Tailoring', status: statusOf(1) },
+    { id: 'done', label: 'Done', status: statusOf(2) },
+  ];
+}
+
+/** Keeps the job in the address, so a reload or a bookmark opens it again. */
+function showJobInAddress(jobId: string | null) {
+  window.history.replaceState(null, '', jobId ? `/app/tailor?job=${jobId}` : '/app/tailor');
+}
+
+export function QuickTailor() {
+  const jobParam = useSearchParams().get('job');
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+
+  const [file, setFile] = useState<File | null>(null);
+  const [fileId, setFileId] = useState<string | null>(null);
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const [jobDescription, setJobDescription] = useState('');
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [job, setJob] = useState<TailorJob | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const linksSignedAt = useRef(0);
+
+  // Opens the job in the address, or one still running from an earlier visit.
+  useEffect(() => {
+    const id = jobParam ?? sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY);
+    setJobId(id);
+    setJob((current) => (current?.id === id ? current : null));
+  }, [jobParam]);
+
+  // Follows the job until it finishes, reconnecting whenever the stream ends early.
+  useEffect(() => {
+    if (!jobId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    const follow = async () => {
+      let failures = 0;
+      for (;;) {
+        try {
+          const finished = await streamJob(jobId, signal, (update) => {
+            failures = 0;
+            linksSignedAt.current = Date.now();
+            setReconnecting(false);
+            setJob(update);
+          });
+          if (finished) {
+            sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+            return;
+          }
+        } catch (error) {
+          if (signal.aborted) return;
+          const status = error instanceof TailorApiError ? error.status : 0;
+          if (status === 404 || status === 422 || status === 401) {
+            sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+            setReconnecting(false);
+            setJobId(null);
+            setJob(null);
+            if (status !== 401) showJobInAddress(null);
+            setActionError(
+              status === 401 ? getErrorMessage(error) : 'That tailoring job could not be found.',
+            );
+            return;
+          }
+          setReconnecting(true);
+        }
+        const delay = Math.min(1000 * 2 ** failures, MAX_RECONNECT_DELAY_MS);
+        failures += 1;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        if (signal.aborted) return;
+      }
+    };
+
+    void follow();
+    return () => {
+      controller.abort();
+      setReconnecting(false);
+    };
+  }, [jobId, attempt]);
+
+  const running = Boolean(jobId) && !(job && isFinished(job));
+  const uploading = uploadPercent !== null && !fileId;
+  const failed = job?.status === 'failed';
+  const errorMessage =
+    actionError ?? (failed ? (job.error_message ?? 'Tailoring failed. Please retry.') : null);
+  const jdLength = jobDescription.trim().length;
+
+  function clearJob() {
+    sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+    setJobId(null);
+    setJob(null);
+    setActionError(null);
+    showJobInAddress(null);
+  }
+
+  function openJob(next: TailorJob) {
+    sessionStorage.setItem(ACTIVE_JOB_STORAGE_KEY, next.id);
+    setJob(next);
+    setJobId(next.id);
+    setAttempt((count) => count + 1);
+    showJobInAddress(next.id);
+  }
+
+  async function handleFileSelect(selected: File) {
+    clearJob();
+    setFile(null);
+    setFileId(null);
+    setUploadPercent(null);
+    const fileError = getFileError(selected);
+    setUploadError(fileError);
+    if (fileError) return;
+
+    const contentType = CONTENT_TYPES[selected.name.split('.').pop()?.toLowerCase() ?? ''] ?? '';
+    setFile(selected);
+    setUploadPercent(0);
+    try {
+      const presign = (await (
+        await callTailorApi('/uploads/presign', {
+          method: 'POST',
+          body: { filename: selected.name, content_type: contentType, size_bytes: selected.size },
+        })
+      ).json()) as { object_key: string; upload_url: string };
+      await uploadToStorage(presign.upload_url, selected, contentType, setUploadPercent);
+      const confirmed = (await (
+        await callTailorApi('/uploads/confirm', {
+          method: 'POST',
+          body: {
+            object_key: presign.object_key,
+            original_filename: selected.name,
+            content_type: contentType,
+          },
+        })
+      ).json()) as { id: string };
+      setUploadPercent(100);
+      setFileId(confirmed.id);
+    } catch (error) {
+      setFile(null);
+      setUploadPercent(null);
+      setUploadError(getErrorMessage(error));
+    }
+  }
+
+  async function handleStart(event: FormEvent) {
+    event.preventDefault();
+    if (!fileId || jdLength < MIN_JD_CHARS || running || submitting) return;
+    setActionError(null);
+    setSubmitting(true);
+    try {
+      const response = await callTailorApi('/tailor/jobs', {
+        method: 'POST',
+        body: { file_id: fileId, job_description: jobDescription.trim() },
+      });
+      openJob((await response.json()) as TailorJob);
+    } catch (error) {
+      setActionError(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleRetry(failedJobId: string) {
+    setActionError(null);
+    setSubmitting(true);
+    try {
+      const response = await callTailorApi(`/tailor/jobs/${failedJobId}/retry`, { method: 'POST' });
+      openJob((await response.json()) as TailorJob);
+    } catch (error) {
+      setActionError(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleDownload(event: MouseEvent, format: string) {
+    if (!job || Date.now() - linksSignedAt.current < LINK_REFRESH_MS) return;
+    event.preventDefault();
+    try {
+      const response = await callTailorApi(`/tailor/jobs/${job.id}`);
+      const fresh = (await response.json()) as TailorJob;
+      linksSignedAt.current = Date.now();
+      setJob(fresh);
+      const output = fresh.outputs.find((item) => item.format === format);
+      if (output) window.location.assign(output.download_url);
+    } catch (error) {
+      setActionError(getErrorMessage(error));
+    }
+  }
+
+  const uploadStatus = uploadError
+    ? 'error'
+    : fileId
+      ? 'complete'
+      : uploading
+        ? 'current'
+        : 'upcoming';
+
+  const statusText = reconnecting
+    ? 'Connection lost. Reconnecting...'
+    : !job
+      ? 'Loading your job...'
+      : job.status === 'queued'
+        ? 'Waiting to start...'
+        : (STAGE_TEXT[job.stage] ?? 'Working on your resume...');
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text)] sm:text-3xl">
+            Quick Tailor
+          </h1>
+          <Badge variant="gold">PDF &amp; DOCX</Badge>
+        </div>
+        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+          Upload your resume, paste the target job description, and download tailored PDF and DOCX
+          versions.
+        </p>
+      </div>
+
+      {!sessionPending && !session ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] px-4 py-3 text-sm text-[var(--color-text)]">
+          <span>Sign in to upload and tailor your resume.</span>
+          <Button asChild size="sm">
+            <Link href="/sign-in">Sign In</Link>
+          </Button>
+        </div>
+      ) : null}
+
+      <section
+        aria-label="Progress"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-xs)]"
+      >
+        <Stepper steps={getSteps(job, uploadStatus)} />
+        <div role="status">
+          {running ? (
+            <p className="mt-4 flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+              {statusText}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      {errorMessage ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] px-4 py-3 text-sm text-[var(--color-danger)]"
+        >
+          <span>{errorMessage}</span>
+          {failed ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={submitting}
+              onClick={() => {
+                void handleRetry(job.id);
+              }}
+              className="gap-1.5"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {job?.status === 'done' ? (
+        <section
+          aria-label="Tailored result"
+          className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xs)]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-[var(--color-text)]">
+                Your Tailored Resume is Ready
+              </h2>
+              <p className="text-xs text-[var(--color-text-secondary)]">
+                Check it before you send it. AI can make mistakes.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {job.outputs.map((output) => (
+                <Button key={output.format} asChild variant="outline" size="sm" className="gap-1.5">
+                  <a
+                    href={output.download_url}
+                    download={output.filename}
+                    onClick={(event) => {
+                      void handleDownload(event, output.format);
+                    }}
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    Download {output.format.toUpperCase()}
+                  </a>
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          {job.tailored_preview ? (
+            <div
+              role="region"
+              aria-label="Resume preview"
+              tabIndex={0}
+              className="max-h-[32rem] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-sm leading-relaxed break-words whitespace-pre-wrap text-[var(--color-text)]"
+            >
+              {job.tailored_preview}
+            </div>
+          ) : null}
+
+          <Button type="button" onClick={clearJob} className="gap-2">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tailor for Another Job
+          </Button>
+        </section>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            void handleStart(event);
+          }}
+          className="space-y-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xs)]"
+        >
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-[var(--color-text)]">
+              1. Upload Resume (PDF or DOCX, max 10 MB)
+            </p>
+            <FileDropzone
+              accept=".pdf,.docx"
+              maxSizeBytes={MAX_UPLOAD_BYTES}
+              disabled={running}
+              loading={uploading}
+              error={uploadError ?? undefined}
+              fileName={file?.name}
+              onFileSelect={(selected) => {
+                void handleFileSelect(selected);
+              }}
+            />
+            {uploadPercent !== null ? (
+              <div className="space-y-1 pt-1">
+                <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
+                  <span>
+                    {fileId
+                      ? 'Upload confirmed'
+                      : uploadPercent === 100
+                        ? 'Checking your file...'
+                        : 'Uploading...'}
+                  </span>
+                  <span>{uploadPercent}%</span>
+                </div>
+                <Progress value={uploadPercent} aria-label="Upload progress" />
+              </div>
+            ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <label
+                htmlFor="tailor-jd"
+                className="block text-sm font-medium text-[var(--color-text)]"
+              >
+                2. Target Job Description
+              </label>
+              <span className="text-xs text-[var(--color-text-secondary)]">
+                {jobDescription.length.toLocaleString('en-US')} /{' '}
+                {MAX_JD_CHARS.toLocaleString('en-US')} characters
+              </span>
+            </div>
+            <Textarea
+              id="tailor-jd"
+              rows={6}
+              maxLength={MAX_JD_CHARS}
+              disabled={running}
+              aria-describedby="tailor-hint"
+              placeholder="Paste the job description, required skills, and responsibilities..."
+              value={jobDescription}
+              onChange={(event) => {
+                setJobDescription(event.target.value);
+              }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="submit"
+              disabled={!fileId || jdLength < MIN_JD_CHARS || submitting || running}
+              className="gap-2"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              {submitting ? 'Starting...' : running ? 'Tailoring...' : 'Tailor Resume'}
+            </Button>
+            <p id="tailor-hint" className="text-xs text-[var(--color-text-secondary)]">
+              {running
+                ? 'You can leave this page. Your job keeps running.'
+                : !fileId
+                  ? 'Upload a resume to continue.'
+                  : jdLength < MIN_JD_CHARS
+                    ? `Add a job description of at least ${String(MIN_JD_CHARS)} characters.`
+                    : ''}
+            </p>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

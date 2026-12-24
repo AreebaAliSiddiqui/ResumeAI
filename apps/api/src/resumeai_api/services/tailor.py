@@ -1,13 +1,15 @@
 """Quick Tailor job creation, status inspection, retry, and signed outputs."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Annotated
 
 from fastapi import HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from resumeai_api.models.file import FileRecord
 from resumeai_api.models.job import JobRecord
 from resumeai_api.repositories.entities import FileRepository, JobRepository
 from resumeai_api.services.storage import StorageService
@@ -19,7 +21,9 @@ class CreateTailorJobRequest(BaseModel):
     """Request to queue a Quick Tailor job for an uploaded resume."""
 
     file_id: uuid.UUID
-    job_description: str = Field(..., min_length=20, max_length=15000)
+    job_description: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=20, max_length=15000)
+    ]
 
 
 class TailorOutputFile(BaseModel):
@@ -44,14 +48,21 @@ class TailorJobResponse(BaseModel):
     updated_at: datetime
 
 
+def _is_expired(record: FileRecord) -> bool:
+    if record.expires_at is None:
+        return False
+    # SQLite returns naive datetimes.
+    expires_at = record.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    return expires_at <= datetime.now(UTC)
+
+
 def _extract_stage_and_progress(job: JobRecord) -> tuple[str, int]:
     payload = job.payload or {}
     result = job.result or {}
     if job.status == "done":
         return ("done", 100)
-    if job.status == "failed":
-        stage = str(payload.get("stage", "failed"))
-        return (stage, int(str(payload.get("progress", 0))))
     raw_stage = result.get("stage") or payload.get("stage") or job.status
     raw_progress = result.get("progress") or payload.get("progress") or 10
     return (str(raw_stage), int(str(raw_progress)))
@@ -103,10 +114,10 @@ def create_tailor_job(
     """Verify user owns the uploaded file and queue a Quick Tailor job."""
     file_repo = FileRepository(session)
     file_record = file_repo.get(user_id=user_id, record_id=payload.file_id)
-    if file_record is None or file_record.purpose != "upload":
+    if file_record is None or file_record.purpose != "upload" or _is_expired(file_record):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Uploaded resume file not found.",
+            detail="Your uploaded resume was not found or has expired. Please upload it again.",
         )
 
     job = JobRecord(
@@ -117,7 +128,7 @@ def create_tailor_job(
             "file_id": str(file_record.id),
             "object_key": file_record.object_key,
             "original_filename": file_record.original_filename,
-            "job_description": payload.job_description.strip(),
+            "job_description": payload.job_description,
             "stage": "reading",
             "progress": 25,
         },
@@ -174,16 +185,28 @@ def retry_tailor_job(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Quick Tailor job not found.",
         )
-    if job.status not in ("failed", "queued"):
+    if job.status == "queued":
+        return to_tailor_job_response(job, None)
+    if job.status != "failed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Only failed jobs can be retried.",
         )
     payload = dict(job.payload or {})
+    file_record = FileRepository(session).get(
+        user_id=user_id, record_id=uuid.UUID(str(payload["file_id"]))
+    )
+    if file_record is None or _is_expired(file_record):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Your uploaded resume has expired. Please upload it again.",
+        )
     payload["stage"] = "reading"
     payload["progress"] = 25
     job.status = "queued"
     job.error_message = None
+    # Otherwise the stage reached by the failed attempt would still be shown.
+    job.result = None
     job.payload = payload
     session.commit()
     session.refresh(job)

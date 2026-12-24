@@ -12,6 +12,43 @@ test('/app/tailor renders stepper, dropzone, JD counter, and passes axe', async 
   expect(results.violations).toEqual([]);
 });
 
+test('failed job shows the failed step and keeps Retry after a retry error', async ({ page }) => {
+  const id = '00000000-0000-0000-0000-000000000004';
+  const failed = {
+    id,
+    status: 'failed',
+    stage: 'tailoring',
+    progress: 60,
+    error_message: 'AI tailoring timed out. Please retry.',
+    tailored_preview: null,
+    outputs: [],
+  };
+  await page.route('**/api/auth/token', (route) => route.fulfill({ json: { token: 'mock-jwt' } }));
+  let streams = 0;
+  await page.route('**/v1/tailor/jobs/*/events', (route) => {
+    streams += 1;
+    // The first stream ends early, as it does when a connection drops.
+    const job = streams === 1 ? { ...failed, status: 'processing', error_message: null } : failed;
+    return route.fulfill({
+      contentType: 'text/event-stream',
+      body: `event: progress\ndata: ${JSON.stringify(job)}\n\nevent: timeout\ndata: {"id":"${id}"}\n\n`,
+    });
+  });
+  await page.route('**/v1/tailor/jobs/*/retry', (route) =>
+    route.fulfill({
+      status: 409,
+      json: { detail: 'Your uploaded resume has expired. Please upload it again.' },
+    }),
+  );
+
+  await page.goto(`/app/tailor?job=${id}`);
+  await expect(page.getByText('Tailoring it to the job description')).toBeVisible();
+  await expect(page.getByText('AI tailoring timed out. Please retry.')).toBeVisible();
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByText('Your uploaded resume has expired')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeEnabled();
+});
+
 test('/app/tailor rejects wrong file type and completes upload, tailor, download, and retry', async ({
   page,
 }) => {
@@ -123,4 +160,8 @@ test('/app/tailor rejects wrong file type and completes upload, tailor, download
   await expect(page.getByRole('heading', { name: 'Your Tailored Resume is Ready' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download PDF' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download DOCX' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Tailor for Another Job' }).click();
+  await expect(page.getByRole('button', { name: 'Tailor Resume' })).toBeEnabled();
+  await expect(page).toHaveURL(/\/app\/tailor$/);
 });

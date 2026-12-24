@@ -46,7 +46,8 @@ class WorkerSettings(BaseSettings):
     llm_api_base_url: str = "https://api.openai.com/v1"
     llm_api_key: str | None = None
     llm_model: str = "gpt-4o-mini"
-    llm_timeout_seconds: float = 30.0
+    llm_timeout_seconds: float = 90.0
+    max_upload_bytes: int = 10 * 1024 * 1024
 
     @model_validator(mode="after")
     def validate_required_settings(self) -> "WorkerSettings":

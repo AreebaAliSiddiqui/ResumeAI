@@ -32,10 +32,9 @@ repos:
         entry: pnpm exec prettier --write --ignore-unknown
         language: system
         types_or: [javascript, jsx, ts, tsx, json, yaml, markdown, css]
-        exclude: ^legacy/
       - id: eslint
         name: eslint
         entry: pnpm exec eslint --max-warnings=0
         language: system
         types_or: [javascript, jsx, ts, tsx]
-        exclude: ^(legacy/|packages/api-client/src/schema\.d\.ts$)
+        exclude: ^packages/api-client/src/schema\.d\.ts$

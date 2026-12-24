@@ -9,10 +9,15 @@ from typing import Any, Protocol
 import boto3  # type: ignore[import-untyped]
 import psycopg
 from botocore.config import Config  # type: ignore[import-untyped]
+from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 from psycopg.rows import DictRow, dict_row
 from psycopg.types.json import Jsonb
 
-from resumeai_worker.extract import ResumeExtractionError, extract_resume_text
+from resumeai_worker.extract import (
+    ResumeExtractionError,
+    extract_resume_text,
+    strip_control_chars,
+)
 from resumeai_worker.llm import TailorLlmError, tailor_resume_text
 from resumeai_worker.render import render_docx, render_pdf
 from resumeai_worker.settings import WorkerSettings
@@ -21,6 +26,7 @@ logger = logging.getLogger("resumeai_worker.tailor")
 
 QUICK_TAILOR_JOB_TYPE = "quick_tailor"
 STALE_JOB_MINUTES = 15
+UNEXPECTED_ERROR = "Something went wrong while tailoring your resume. Please retry."
 
 CLAIM_TAILOR_SQL = """
 UPDATE jobs SET status = 'processing', updated_at = now()
@@ -45,12 +51,15 @@ class TailorStorage(Protocol):
 
     def upload_bytes(self, object_key: str, data: bytes, content_type: str) -> None: ...
 
+    def delete_object(self, object_key: str) -> None: ...
+
 
 class S3TailorStorage:
     """Boto3 S3/R2 storage adapter for Quick Tailor."""
 
     def __init__(self, settings: WorkerSettings) -> None:
         self._bucket = settings.r2_bucket_name or ""
+        self._max_bytes = settings.max_upload_bytes
         self._client = boto3.client(
             "s3",
             endpoint_url=settings.r2_endpoint_url,
@@ -66,9 +75,18 @@ class S3TailorStorage:
         )
 
     def download_bytes(self, object_key: str) -> bytes:
-        resp = self._client.get_object(Bucket=self._bucket, Key=object_key)
+        try:
+            resp = self._client.get_object(Bucket=self._bucket, Key=object_key)
+        except ClientError as exc:
+            if exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404:
+                raise ResumeExtractionError(
+                    "Your uploaded resume has expired. Please upload it again."
+                ) from exc
+            raise
         body = resp["Body"]
         try:
+            if resp["ContentLength"] > self._max_bytes:
+                raise ResumeExtractionError("The uploaded resume is too large.")
             return bytes(body.read())
         finally:
             body.close()
@@ -80,6 +98,19 @@ class S3TailorStorage:
             Body=data,
             ContentType=content_type,
         )
+
+    def delete_object(self, object_key: str) -> None:
+        self._client.delete_object(Bucket=self._bucket, Key=object_key)
+
+
+def _mark_failed(conn: psycopg.Connection[DictRow], job_id: uuid.UUID, message: str) -> None:
+    # Clears a transaction left broken by a failed statement; the update would fail otherwise.
+    conn.rollback()
+    conn.execute(
+        "UPDATE jobs SET status = 'failed', error_message = %s, updated_at = now() WHERE id = %s",
+        (message, job_id),
+    )
+    conn.commit()
 
 
 def _update_stage(
@@ -135,16 +166,13 @@ def process_next_tailor_job(
             and settings.r2_access_key_id
             and settings.r2_secret_access_key
         ):
-            conn.execute(
-                "UPDATE jobs SET status = 'failed', error_message = %s, "
-                "updated_at = now() WHERE id = %s",
-                ("Object storage is not configured.", job_id),
-            )
-            conn.commit()
+            logger.error("Object storage is not configured; Quick Tailor cannot run")
+            _mark_failed(conn, job_id, UNEXPECTED_ERROR)
             return True
         resolved_storage = S3TailorStorage(settings)
 
     tailor_fn = llm_fn if llm_fn is not None else tailor_resume_text
+    uploaded: list[str] = []
 
     try:
         _update_stage(conn, job_id, "reading", 30)
@@ -152,22 +180,25 @@ def process_next_tailor_job(
         resume_text = extract_resume_text(raw_bytes, original_filename)
 
         _update_stage(conn, job_id, "tailoring", 60)
-        tailored_text = tailor_fn(resume_text, job_description, settings)
+        tailored_text = strip_control_chars(tailor_fn(resume_text, job_description, settings))
 
         _update_stage(conn, job_id, "rendering", 85)
-        stem = original_filename.rsplit(".", 1)[0] or "resume"
+        # Leaves room for the suffix in the 255-character filename column.
+        stem = original_filename.rsplit(".", 1)[0][:200] or "resume"
         pdf_name = f"{stem}-tailored.pdf"
         docx_name = f"{stem}-tailored.docx"
-        pdf_key = f"outputs/{user_id}/{job_id}/{pdf_name}"
-        docx_key = f"outputs/{user_id}/{job_id}/{docx_name}"
+        # Fixed names: some storage providers reject accents and symbols in object keys.
+        pdf_key = f"outputs/{user_id}/{job_id}/tailored.pdf"
+        docx_key = f"outputs/{user_id}/{job_id}/tailored.docx"
 
         pdf_bytes = render_pdf(tailored_text, title=f"{stem} — Tailored")
         docx_bytes = render_docx(tailored_text, title=f"{stem} — Tailored")
 
         pdf_ct = "application/pdf"
         docx_ct = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        resolved_storage.upload_bytes(pdf_key, pdf_bytes, pdf_ct)
-        resolved_storage.upload_bytes(docx_key, docx_bytes, docx_ct)
+        for key, data, ct in ((pdf_key, pdf_bytes, pdf_ct), (docx_key, docx_bytes, docx_ct)):
+            uploaded.append(key)
+            resolved_storage.upload_bytes(key, data, ct)
 
         for key, fname, ct, size in (
             (pdf_key, pdf_name, pdf_ct, len(pdf_bytes)),
@@ -176,7 +207,8 @@ def process_next_tailor_job(
             conn.execute(
                 "INSERT INTO files "
                 "(id, user_id, object_key, original_filename, content_type, size_bytes, purpose) "
-                "VALUES (%s, %s, %s, %s, %s, %s, 'tailor_output')",
+                "VALUES (%s, %s, %s, %s, %s, %s, 'tailor_output') "
+                "ON CONFLICT (object_key) DO UPDATE SET size_bytes = EXCLUDED.size_bytes",
                 (uuid.uuid4(), user_id, key, fname, ct, size),
             )
 
@@ -197,20 +229,16 @@ def process_next_tailor_job(
         conn.commit()
     except (ResumeExtractionError, TailorLlmError) as exc:
         logger.warning("Quick Tailor job %s failed cleanly: %s", job_id, exc)
-        conn.execute(
-            "UPDATE jobs SET status = 'failed', error_message = %s, "
-            "updated_at = now() WHERE id = %s",
-            (str(exc), job_id),
-        )
-        conn.commit()
-    except Exception as exc:  # pragma: no cover - defensive fallback
+        _mark_failed(conn, job_id, str(exc))
+    except Exception:
         logger.exception("Quick Tailor job %s failed unexpectedly", job_id)
-        conn.execute(
-            "UPDATE jobs SET status = 'failed', error_message = %s, "
-            "updated_at = now() WHERE id = %s",
-            (f"Processing failed: {exc}", job_id),
-        )
-        conn.commit()
+        _mark_failed(conn, job_id, UNEXPECTED_ERROR)
+        # Also covers an account deleted mid-job, whose outputs must not be left behind.
+        for key in uploaded:
+            try:
+                resolved_storage.delete_object(key)
+            except Exception:
+                logger.exception("Could not delete unused output %s", key)
 
     return True
 

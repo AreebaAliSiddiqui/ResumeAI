@@ -2,6 +2,8 @@
 
 import json
 import uuid
+from datetime import UTC, datetime, timedelta
+from urllib.parse import parse_qs, urlparse
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -13,8 +15,10 @@ from resumeai_api.core.config import Settings
 from resumeai_api.db.base import Base
 from resumeai_api.db.session import create_session_factory
 from resumeai_api.main import create_app
+from resumeai_api.models.file import FileRecord
 from resumeai_api.models.job import JobRecord
 from resumeai_api.models.user import User
+from resumeai_api.services.storage import S3StorageService
 
 
 class _StubStorage:
@@ -23,8 +27,9 @@ class _StubStorage:
         self.deleted: list[str] = []
 
     def create_presigned_upload_url(
-        self, object_key: str, content_type: str, expires_in: int = 900
+        self, object_key: str, content_type: str, size_bytes: int, expires_in: int = 900
     ) -> str:
+        _ = size_bytes
         return f"https://storage.test/upload/{object_key}?ct={content_type}&exp={expires_in}"
 
     def create_presigned_download_url(
@@ -252,11 +257,15 @@ def test_quick_tailor_job_lifecycle_sse_and_retry() -> None:
         assert job is not None
         job.status = "failed"
         job.error_message = "AI tailoring timed out."
+        job.result = {"stage": "tailoring", "progress": 60}
         session.commit()
+    failed = client.get(f"/v1/tailor/jobs/{job_id}", headers=headers_a).json()
+    assert failed["stage"] == "tailoring"
 
     retried = client.post(f"/v1/tailor/jobs/{job_id}/retry", headers=headers_a)
     assert retried.status_code == 202
     assert retried.json()["status"] == "queued"
+    assert retried.json()["stage"] == "reading"
 
     # Simulate worker completing job with PDF + DOCX outputs
     with session_factory() as session:
@@ -292,3 +301,71 @@ def test_quick_tailor_job_lifecycle_sse_and_retry() -> None:
     assert payload["status"] == "done"
     assert len(payload["outputs"]) == 2
     assert {o["format"] for o in payload["outputs"]} == {"pdf", "docx"}
+
+
+def _confirmed_upload(client: TestClient, storage: _StubStorage, user: User) -> dict[str, str]:
+    headers = {"Authorization": f"Bearer {user.id}"}
+    body = {"filename": "cv.pdf", "content_type": "application/pdf", "size_bytes": 13}
+    key = client.post("/v1/uploads/presign", headers=headers, json=body).json()["object_key"]
+    storage.objects[key] = b"%PDF-1.4\nbody"
+    confirm = {
+        "object_key": key,
+        "original_filename": "C:\\docs\\cv.pdf",
+        "content_type": "application/pdf",
+    }
+    first = client.post("/v1/uploads/confirm", headers=headers, json=confirm)
+    repeated = client.post("/v1/uploads/confirm", headers=headers, json=confirm)
+    assert first.status_code == repeated.status_code == 201
+    assert first.json()["id"] == repeated.json()["id"]
+    assert first.json()["original_filename"] == "cv.pdf"
+    return {"id": first.json()["id"], "key": key}
+
+
+def test_expired_uploads_cannot_be_used_or_retried() -> None:
+    client, storage, session_factory, user, _other = _setup()
+    headers = {"Authorization": f"Bearer {user.id}"}
+    file_id = _confirmed_upload(client, storage, user)["id"]
+    body = {"file_id": file_id, "job_description": "Staff Python engineer with FastAPI."}
+    job_id = client.post("/v1/tailor/jobs", headers=headers, json=body).json()["id"]
+
+    with session_factory() as session:
+        record = session.get(FileRecord, uuid.UUID(file_id))
+        job = session.get(JobRecord, uuid.UUID(job_id))
+        assert record is not None and job is not None
+        record.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        job.status = "failed"
+        session.commit()
+
+    assert client.get("/v1/uploads", headers=headers).json() == []
+    assert client.post("/v1/tailor/jobs", headers=headers, json=body).status_code == 404
+    assert client.post(f"/v1/tailor/jobs/{job_id}/retry", headers=headers).status_code == 409
+
+
+def test_blank_job_description_and_unknown_stream_are_rejected() -> None:
+    client, storage, _sf, user, _other = _setup()
+    headers = {"Authorization": f"Bearer {user.id}"}
+    file_id = _confirmed_upload(client, storage, user)["id"]
+    blank = {"file_id": file_id, "job_description": " " * 40}
+    assert client.post("/v1/tailor/jobs", headers=headers, json=blank).status_code == 422
+    unknown = client.get(f"/v1/tailor/jobs/{uuid.uuid4()}/events", headers=headers)
+    assert unknown.status_code == 404
+
+
+def test_signed_urls_fix_the_size_and_keep_unicode_filenames() -> None:
+    settings = Settings(
+        environment="local",
+        database_url="sqlite:///:memory:",
+        r2_endpoint_url="https://storage.test",
+        r2_region="us-east-1",
+        r2_bucket_name="bucket",
+        r2_access_key_id="id",
+        r2_secret_access_key="secret",
+    )
+    storage = S3StorageService(settings)
+    upload = storage.create_presigned_upload_url("uploads/a.pdf", "application/pdf", 42)
+    signed = parse_qs(urlparse(upload).query)["X-Amz-SignedHeaders"][0]
+    assert "content-length" in signed
+    download = storage.create_presigned_download_url("outputs/a.pdf", 'Résumé "1".pdf')
+    disposition = parse_qs(urlparse(download).query)["response-content-disposition"][0]
+    assert 'filename="R_sum_ _1_.pdf"' in disposition
+    assert "filename*=UTF-8''R%C3%A9sum%C3%A9%20%221%22.pdf" in disposition

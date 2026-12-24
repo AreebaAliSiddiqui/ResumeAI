@@ -1,24 +1,58 @@
 """DOCX and PDF resume rendering helpers."""
 
 import io
+from functools import lru_cache
+from pathlib import Path
 
 from docx import Document
 from reportlab.lib.pagesizes import LETTER  # type: ignore[import-untyped]
 from reportlab.lib.styles import getSampleStyleSheet  # type: ignore[import-untyped]
 from reportlab.lib.units import inch  # type: ignore[import-untyped]
+from reportlab.pdfbase import pdfmetrics  # type: ignore[import-untyped]
+from reportlab.pdfbase.ttfonts import TTFont  # type: ignore[import-untyped]
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer  # type: ignore[import-untyped]
+
+MAX_HEADING_CHARS = 64
+
+# (regular, bold). The built-in PDF fonts turn letters such as "Ł" or "ą" into black boxes.
+UNICODE_FONT_FILES = (
+    (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ),
+    ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"),
+    (
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    ),
+)
+
+
+@lru_cache(maxsize=1)
+def resolve_fonts() -> tuple[str, str]:
+    """Register the first available Unicode font and return its (regular, bold) names."""
+    for regular, bold in UNICODE_FONT_FILES:
+        if Path(regular).is_file() and Path(bold).is_file():
+            pdfmetrics.registerFont(TTFont("Resume", regular))
+            pdfmetrics.registerFont(TTFont("Resume-Bold", bold))
+            return ("Resume", "Resume-Bold")
+    return ("Helvetica", "Helvetica-Bold")
+
+
+def _is_heading(line: str) -> bool:
+    return line.isupper() and len(line) <= MAX_HEADING_CHARS
 
 
 def render_docx(tailored_text: str, title: str = "Tailored Resume") -> bytes:
     """Render tailored resume text into a clean DOCX document."""
     doc = Document()
-    doc.add_heading(title, level=1)
+    doc.core_properties.title = title[:255]
     for block in tailored_text.splitlines():
         line = block.strip()
         if not line:
             continue
-        if line.isupper() and len(line) <= 64:
-            doc.add_heading(line.title(), level=2)
+        if _is_heading(line):
+            doc.add_heading(line, level=2)
         else:
             doc.add_paragraph(line)
     buf = io.BytesIO()
@@ -38,20 +72,19 @@ def render_pdf(tailored_text: str, title: str = "Tailored Resume") -> bytes:
         bottomMargin=0.75 * inch,
         title=title,
     )
+    regular, bold = resolve_fonts()
     styles = getSampleStyleSheet()
-    story = [
-        Paragraph(_escape_xml(title), styles["Heading1"]),
-        Spacer(1, 8),
-    ]
+    styles["Normal"].fontName = regular
+    styles["Normal"].leading = 14
+    styles["Heading2"].fontName = bold
+    story = []
     for block in tailored_text.splitlines():
         line = block.strip()
         if not line:
             story.append(Spacer(1, 6))
             continue
-        if line.isupper() and len(line) <= 64:
-            story.append(Paragraph(_escape_xml(line.title()), styles["Heading2"]))
-        else:
-            story.append(Paragraph(_escape_xml(line), styles["Normal"]))
+        style = styles["Heading2"] if _is_heading(line) else styles["Normal"]
+        story.append(Paragraph(_escape_xml(line), style))
     doc.build(story)
     return buf.getvalue()
 

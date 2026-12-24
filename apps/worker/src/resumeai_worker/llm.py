@@ -1,8 +1,15 @@
 """Minimal OpenAI-compatible LLM gateway for Quick Tailor."""
 
+import logging
+import re
+
 import httpx
 
 from resumeai_worker.settings import WorkerSettings
+
+logger = logging.getLogger("resumeai_worker.llm")
+
+MAX_RESUME_CHARS = 60_000
 
 
 class TailorLlmError(Exception):
@@ -16,10 +23,13 @@ def tailor_resume_text(
     client: httpx.Client | None = None,
 ) -> str:
     """Tailor resume text to the target job description via LLM gateway."""
+    if len(resume_text) > MAX_RESUME_CHARS:
+        raise TailorLlmError("This resume is too long to tailor. Please upload a shorter version.")
     if not settings.llm_api_key:
         if settings.environment == "local":
             return _local_fallback_tailor(resume_text, job_description)
-        raise TailorLlmError("LLM API key is not configured.")
+        logger.error("LLM_API_KEY is not set; Quick Tailor cannot run")
+        raise TailorLlmError("AI tailoring is temporarily unavailable. Please try again later.")
 
     endpoint = f"{settings.llm_api_base_url.rstrip('/')}/chat/completions"
     headers = {
@@ -35,7 +45,9 @@ def tailor_resume_text(
                 "content": (
                     "You are Tailor, an expert resume editor. Rewrite and structure the "
                     "candidate's resume so it aligns clearly with the target job description "
-                    "without inventing facts, employers, metrics, or credentials."
+                    "without inventing facts, employers, metrics, or credentials. Reply with the "
+                    "resume only, as plain text without Markdown. Put section headings on their "
+                    "own line in capital letters and start list items with '• '."
                 ),
             },
             {
@@ -57,6 +69,7 @@ def tailor_resume_text(
     except httpx.TimeoutException as exc:
         raise TailorLlmError("AI tailoring timed out. Please retry.") from exc
     except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("LLM request failed: %s", exc)
         raise TailorLlmError("AI tailoring service failed. Please retry.") from exc
     finally:
         if owns_client:
@@ -70,14 +83,32 @@ def tailor_resume_text(
     content = message.get("content") if isinstance(message, dict) else None
     if not isinstance(content, str) or not content.strip():
         raise TailorLlmError("AI returned an empty response. Please retry.")
-    return content.strip()
+    if first.get("finish_reason") == "length":
+        raise TailorLlmError("The AI response was cut off. Please retry or shorten your resume.")
+    return _to_plain_text(content)
+
+
+def _to_plain_text(content: str) -> str:
+    """Remove Markdown that some models add, so symbols do not end up in the resume."""
+    lines: list[str] = []
+    for raw in content.strip().splitlines():
+        line = raw.strip()
+        if line.startswith("```") or re.fullmatch(r"[-*_]{3,}", line):
+            continue
+        line = re.sub(r"\*\*(.+?)\*\*", r"\1", line)
+        heading = re.fullmatch(r"#{1,6}\s+(.+)", line)
+        if heading:
+            line = heading[1].upper()
+        lines.append(re.sub(r"^[-*]\s+", "• ", line))
+    return "\n".join(lines).strip()
 
 
 def _local_fallback_tailor(resume_text: str, job_description: str) -> str:
     jd_preview = " ".join(job_description.strip().split())[:220]
     return (
-        "TAILORED SUMMARY\n"
-        f"Aligned for role focus: {jd_preview}\n\n"
-        "EXPERIENCE & QUALIFICATIONS\n"
+        "LOCAL PREVIEW, NOT TAILORED\n"
+        "No AI was used, because LLM_API_KEY is not set for the worker. "
+        f"Target role: {jd_preview}\n\n"
+        "ORIGINAL RESUME\n"
         f"{resume_text.strip()}"
     )
