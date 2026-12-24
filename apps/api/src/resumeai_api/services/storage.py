@@ -1,11 +1,148 @@
 """S3-compatible object storage helpers (Cloudflare R2 / Supabase Storage)."""
 
 from collections.abc import Callable
+from typing import Protocol
 
 import boto3  # type: ignore[import-untyped]
 from botocore.config import Config  # type: ignore[import-untyped]
+from botocore.exceptions import ClientError  # type: ignore[import-untyped]
+from fastapi import HTTPException, Request, status
 
 from resumeai_api.core.config import Settings
+
+
+class StorageService(Protocol):
+    """Protocol for S3-compatible presigned URLs, object inspection, and deletion."""
+
+    def create_presigned_upload_url(
+        self, object_key: str, content_type: str, expires_in: int = 900
+    ) -> str: ...
+
+    def create_presigned_download_url(
+        self, object_key: str, filename: str, expires_in: int = 3600
+    ) -> str: ...
+
+    def get_object_size(self, object_key: str) -> int | None: ...
+
+    def read_object_header(self, object_key: str, byte_count: int = 64) -> bytes: ...
+
+    def delete_object(self, object_key: str) -> None: ...
+
+    def ensure_24h_upload_lifecycle(self, prefix: str = "uploads/") -> None: ...
+
+
+class S3StorageService:
+    """Boto3-backed S3/R2 storage service."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._bucket = settings.r2_bucket_name or ""
+        self._client = boto3.client(
+            "s3",
+            endpoint_url=settings.r2_endpoint_url,
+            region_name=settings.r2_region,
+            aws_access_key_id=settings.r2_access_key_id,
+            aws_secret_access_key=settings.r2_secret_access_key,
+            config=Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+                connect_timeout=5,
+                read_timeout=20,
+            ),
+        )
+
+    def create_presigned_upload_url(
+        self, object_key: str, content_type: str, expires_in: int = 900
+    ) -> str:
+        url: str = self._client.generate_presigned_url(
+            "put_object",
+            Params={
+                "Bucket": self._bucket,
+                "Key": object_key,
+                "ContentType": content_type,
+            },
+            ExpiresIn=expires_in,
+        )
+        return url
+
+    def create_presigned_download_url(
+        self, object_key: str, filename: str, expires_in: int = 3600
+    ) -> str:
+        safe_name = filename.replace('"', "")
+        url: str = self._client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": self._bucket,
+                "Key": object_key,
+                "ResponseContentDisposition": f'attachment; filename="{safe_name}"',
+            },
+            ExpiresIn=expires_in,
+        )
+        return url
+
+    def get_object_size(self, object_key: str) -> int | None:
+        try:
+            head = self._client.head_object(Bucket=self._bucket, Key=object_key)
+            return int(head["ContentLength"])
+        except ClientError:
+            return None
+
+    def read_object_header(self, object_key: str, byte_count: int = 64) -> bytes:
+        resp = self._client.get_object(
+            Bucket=self._bucket,
+            Key=object_key,
+            Range=f"bytes=0-{max(byte_count - 1, 0)}",
+        )
+        body = resp["Body"]
+        try:
+            return bytes(body.read())
+        finally:
+            body.close()
+
+    def delete_object(self, object_key: str) -> None:
+        self._client.delete_object(Bucket=self._bucket, Key=object_key)
+
+    def ensure_24h_upload_lifecycle(self, prefix: str = "uploads/") -> None:
+        """Configure a 24-hour (1-day) expiration rule on raw uploads."""
+        self._client.put_bucket_lifecycle_configuration(
+            Bucket=self._bucket,
+            LifecycleConfiguration={
+                "Rules": [
+                    {
+                        "ID": "expire-raw-uploads-24h",
+                        "Filter": {"Prefix": prefix},
+                        "Status": "Enabled",
+                        "Expiration": {"Days": 1},
+                    }
+                ]
+            },
+        )
+
+
+def build_storage_service(settings: Settings) -> StorageService | None:
+    """Create an S3StorageService when R2/S3 credentials are configured."""
+    if not (
+        settings.r2_endpoint_url
+        and settings.r2_bucket_name
+        and settings.r2_access_key_id
+        and settings.r2_secret_access_key
+    ):
+        return None
+    return S3StorageService(settings)
+
+
+def get_storage_service(request: Request) -> StorageService:
+    """FastAPI dependency returning the configured StorageService or 503."""
+    injected: StorageService | None = getattr(request.app.state, "storage_service", None)
+    if injected is not None:
+        return injected
+    built = build_storage_service(request.app.state.settings)
+    if built is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Object storage is not configured.",
+        )
+    request.app.state.storage_service = built
+    return built
 
 
 def create_storage_prefix_deleter(settings: Settings) -> Callable[[str], None] | None:

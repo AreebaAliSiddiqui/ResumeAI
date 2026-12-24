@@ -14,6 +14,7 @@ import {
   Plug,
   Search,
   Settings,
+  Sparkles,
   Sun,
 } from 'lucide-react';
 import {
@@ -33,6 +34,7 @@ import { authClient } from '@/lib/auth-client';
 
 const sidebarItems = [
   { href: '/app', label: 'Dashboard', icon: Home },
+  { href: '/app/tailor', label: 'Quick Tailor', icon: Sparkles },
   { href: '/app#recent', label: 'Documents', icon: FileText },
   { href: '/app#activity', label: 'Templates', icon: LayoutTemplate },
   { href: '/app#stats', label: 'Analytics', icon: BarChart3 },

@@ -51,7 +51,6 @@ export function FileDropzone({
         role="button"
         tabIndex={disabled ? -1 : 0}
         aria-disabled={disabled || loading || undefined}
-        aria-label="Upload resume file"
         onClick={() => {
           if (!disabled && !loading) inputRef.current?.click();
         }}

@@ -66,11 +66,10 @@ export function PrivacyContent(): React.ReactElement {
             1. Third-Party AI Processing
           </h2>
           <p className="mt-2">
-            In the current legacy prototype (<code className="font-mono">legacy/app.py</code>),
-            resume text and job descriptions are sent to <strong>Google Gemini</strong> via the{' '}
-            <code className="font-mono">google-genai</code> SDK (
-            <code className="font-mono">gemini-3.6-flash</code>) to generate tailored content. We do
-            not log resume text, job descriptions, or personal data in application logs.
+            When you run Quick Tailor, extracted resume text and your target job description are
+            processed by our configured AI model gateway solely to generate your tailored resume. We
+            do not log resume text, job descriptions, or personal data in application logs, and raw
+            uploaded files are automatically expired after 24 hours.
           </p>
         </section>
 

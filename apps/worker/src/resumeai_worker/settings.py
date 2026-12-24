@@ -41,6 +41,12 @@ class WorkerSettings(BaseSettings):
     release_version: str = "0.1.0"
     health_port: int = 8001
     export_poll_seconds: float = 5.0
+    tailor_poll_seconds: float = 2.0
+    upload_retention_hours: int = 24
+    llm_api_base_url: str = "https://api.openai.com/v1"
+    llm_api_key: str | None = None
+    llm_model: str = "gpt-4o-mini"
+    llm_timeout_seconds: float = 30.0
 
     @model_validator(mode="after")
     def validate_required_settings(self) -> "WorkerSettings":

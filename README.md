@@ -1,6 +1,6 @@
 # ResumeAI
 
-**ResumeAI** is an AI-powered resume tailoring platform. This repository is being transitioned from the legacy Flask prototype (preserved in `legacy/`) into a production monorepo following [Issue #1 (P0.1)](https://github.com/AreebaAliSiddiqui/ResumeAI/issues/1).
+**ResumeAI** is an AI-powered resume tailoring platform built as a production monorepo.
 
 ## Repository Layout
 
@@ -16,7 +16,6 @@ ResumeAI/
 ├── infra/                # Compose files, Caddyfile, operational scripts
 ├── evals/                # Golden sets and LLM evaluation harness
 ├── docs/                 # Architecture docs and runbooks
-├── legacy/               # Isolated Flask prototype (kept until P0.5)
 └── .github/workflows/    # CI pipelines
 ```
 
@@ -109,21 +108,6 @@ pnpm test
 pre-commit install
 pre-commit run --all-files
 ```
-
-## Running the Legacy Flask Prototype
-
-The original Flask prototype is isolated in `legacy/` and will remain until P0.5 replaces it. New code must not import from or depend on `legacy/`.
-
-```bash
-cd legacy
-python -m venv .venv
-# Windows: .\.venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
-```
-
-See [legacy/DEPLOYMENT.md](legacy/DEPLOYMENT.md) for the legacy PythonAnywhere deployment guide.
 
 ## License
 
