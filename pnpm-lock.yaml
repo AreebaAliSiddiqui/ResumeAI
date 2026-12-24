@@ -40,7 +40,7 @@ importers:
         version: 8.77.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
       vitest:
         specifier: ^3.0.8
-        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(jsdom@31.3.0)(lightningcss@1.33.0)
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@2.5.1))(lightningcss@1.33.0)
 
   apps/web:
     dependencies:
@@ -113,7 +113,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^3.0.8
-        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(jsdom@31.3.0)(lightningcss@1.33.0)
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@2.5.1))(lightningcss@1.33.0)
 
   packages/ui:
     dependencies:
@@ -989,6 +989,10 @@ packages:
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
+
+  '@noble/hashes@2.5.1':
+    resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
+    engines: {node: '>= 20.19.0'}
 
   '@paulirish/trace_engine@0.0.53':
     resolution: {integrity: sha512-PUl/vlfo08Oj804VI5nDPeSk9vyslnBlVzDDwFt8SUVxY8+KdGMkra/vrXjEEHe8gb7+RqVTfOIlGw0nyrEelA==}
@@ -4780,7 +4784,9 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@exodus/bytes@1.16.0':
+  '@exodus/bytes@1.16.0(@noble/hashes@2.5.1)':
+    optionalDependencies:
+      '@noble/hashes': 2.5.1
     optional: true
 
   '@floating-ui/core@1.8.1':
@@ -5046,6 +5052,9 @@ snapshots:
     optional: true
 
   '@next/swc-win32-x64-msvc@15.3.1':
+    optional: true
+
+  '@noble/hashes@2.5.1':
     optional: true
 
   '@paulirish/trace_engine@0.0.53':
@@ -6514,10 +6523,10 @@ snapshots:
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
 
-  data-urls@8.0.0:
+  data-urls@8.0.0(@noble/hashes@2.5.1):
     dependencies:
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2
+      whatwg-url: 17.3.2(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - '@noble/hashes'
     optional: true
@@ -7022,9 +7031,9 @@ snapshots:
     dependencies:
       whatwg-encoding: 3.1.1
 
-  html-encoding-sniffer@7.0.0:
+  html-encoding-sniffer@7.0.0(@noble/hashes@2.5.1):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - '@noble/hashes'
     optional: true
@@ -7243,15 +7252,15 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  jsdom@31.3.0:
+  jsdom@31.3.0(@noble/hashes@2.5.1):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
       bcp-47: 3.0.1
       bcp-47-match: 3.0.0
       character-entities: 2.0.2
-      data-urls: 8.0.0
+      data-urls: 8.0.0(@noble/hashes@2.5.1)
       decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0
+      html-encoding-sniffer: 7.0.0(@noble/hashes@2.5.1)
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.6.6
       parse5: 8.1.1
@@ -7262,7 +7271,7 @@ snapshots:
       w3c-xmlserializer: 6.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2
+      whatwg-url: 17.3.2(@noble/hashes@2.5.1)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
@@ -8501,7 +8510,7 @@ snapshots:
       - tsx
       - yaml
 
-  vitest@3.2.7(@types/node@22.20.8)(jiti@2.7.0)(jsdom@31.3.0)(lightningcss@1.33.0):
+  vitest@3.2.7(@types/node@22.20.8)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@2.5.1))(lightningcss@1.33.0):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/expect': 3.2.7
@@ -8528,7 +8537,7 @@ snapshots:
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 22.20.8
-      jsdom: 31.3.0
+      jsdom: 31.3.0(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - jiti
       - less
@@ -8579,9 +8588,9 @@ snapshots:
       tr46: 5.1.1
       webidl-conversions: 7.0.0
 
-  whatwg-url@17.3.2:
+  whatwg-url@17.3.2(@noble/hashes@2.5.1):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
       tr46: 7.0.0
       webidl-conversions: 8.0.1
     transitivePeerDependencies:

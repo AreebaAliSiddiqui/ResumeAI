@@ -28,6 +28,15 @@ class WorkerSettings(BaseSettings):
     redis_url: str | None = None
     database_url: str | None = None
     r2_endpoint_url: str | None = None
+    r2_region: str = "us-east-1"
+    r2_bucket_name: str | None = None
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    email_from: str = "noreply@tailor.example.com"
     sentry_dsn: str | None = None
     release_version: str = "0.1.0"
     health_port: int = 8001

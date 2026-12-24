@@ -42,7 +42,7 @@ const sidebarItems = [
   { href: '/app#activity', label: 'Templates', icon: LayoutTemplate },
   { href: '/app#stats', label: 'Analytics', icon: BarChart3 },
   { href: '/privacy', label: 'Integrations', icon: Plug },
-  { href: '/terms', label: 'Settings', icon: Settings },
+  { href: '/app/settings', label: 'Settings', icon: Settings },
 ];
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.ReactElement {
