@@ -128,6 +128,29 @@ jobs:
       - name: Vitest
         run: pnpm test
 
+      - name: Build Storybook
+        run: pnpm --filter @resumeai/ui build-storybook
+
+      - name: Build Web
+        run: pnpm --filter @resumeai/web build
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Playwright E2E, Storybook axe sweep, and visual snapshots
+        run: pnpm exec playwright test
+
+      - name: Upload visual snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-snapshots
+          path: test-results/visual-snapshots/
+          if-no-files-found: ignore
+
+      - name: Lighthouse CI
+        run: pnpm exec lhci autorun
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest

@@ -2,6 +2,9 @@ node_modules/
 dist/
 .next/
 coverage/
+storybook-static/
+playwright-report/
+test-results/
 legacy/
 .venv/
 apps/api/openapi.json

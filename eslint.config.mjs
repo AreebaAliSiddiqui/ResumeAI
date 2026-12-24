@@ -9,6 +9,12 @@ export default tseslint.config(
       '**/dist/**',
       '**/.next/**',
       '**/coverage/**',
+      '**/storybook-static/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
+      'lighthouserc.cjs',
+      'playwright.config.ts',
+      'e2e/**',
       'legacy/**',
       'packages/api-client/src/schema.d.ts',
       '.venv/**',
@@ -24,8 +30,10 @@ export default tseslint.config(
         projectService: {
           allowDefaultProject: [
             'eslint.config.mjs',
+            'playwright.config.ts',
             'packages/api-client/scripts/*.mjs',
             'apps/web/server.mjs',
+            'apps/web/postcss.config.mjs',
           ],
         },
         tsconfigRootDir: import.meta.dirname,
