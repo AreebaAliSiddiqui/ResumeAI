@@ -379,11 +379,7 @@
           "end": "2020"
         }
       ],
-      "skills": [
-        "Python",
-        "SQL",
-        "Communication"
-      ]
+      "skills": ["Python", "SQL", "Communication"]
     },
     "expected": {
       "name": "Amna Farooq",
@@ -423,11 +419,7 @@
           "end": "2020"
         }
       ],
-      "skills": [
-        "Python",
-        "SQL",
-        "Communication"
-      ]
+      "skills": ["Python", "SQL", "Communication"]
     },
     "expected": {
       "name": "Carlos Mendez",
@@ -467,11 +459,7 @@
           "end": "2020"
         }
       ],
-      "skills": [
-        "Python",
-        "SQL",
-        "Communication"
-      ]
+      "skills": ["Python", "SQL", "Communication"]
     },
     "expected": {
       "name": "Zara Qureshi",

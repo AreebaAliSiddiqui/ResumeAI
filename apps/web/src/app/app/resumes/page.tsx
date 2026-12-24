@@ -158,7 +158,10 @@ export default function ResumesPage(): React.ReactElement {
               }}
             />
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border-2 border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)] px-6 py-8 text-center transition-colors hover:border-[var(--color-primary)]">
-              <UploadCloud className="mb-2 h-7 w-7 text-[var(--color-primary)]" aria-hidden="true" />
+              <UploadCloud
+                className="mb-2 h-7 w-7 text-[var(--color-primary)]"
+                aria-hidden="true"
+              />
               <span className="text-sm font-medium text-[var(--color-text)]">
                 {busy ? 'Importing…' : 'Choose PDF, DOCX, LinkedIn ZIP, or TXT'}
               </span>
