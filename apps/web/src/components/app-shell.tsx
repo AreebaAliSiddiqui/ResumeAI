@@ -30,6 +30,7 @@ import {
   SheetDescription,
   SheetTitle,
   SheetTrigger,
+  TooltipProvider,
   cn,
 } from '@resumeai/ui';
 import { useTheme } from './providers';
@@ -165,7 +166,8 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
   }, []);
 
   return (
-    <div className="flex min-h-screen bg-[var(--color-bg)]">
+    <TooltipProvider>
+      <div className="flex min-h-screen bg-[var(--color-bg)]">
       {/* Persistent dark green sidebar on desktop */}
       <aside className="hidden w-64 shrink-0 border-r border-[var(--color-sidebar-border)] lg:block">
         <div className="sticky top-0 h-screen">
@@ -262,5 +264,6 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
         </main>
       </div>
     </div>
+    </TooltipProvider>
   );
 }

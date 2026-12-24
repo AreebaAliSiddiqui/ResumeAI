@@ -1,7 +1,8 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Download, ShieldCheck, Sparkles, Upload } from 'lucide-react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Button } from '@resumeai/ui';
+import { Button } from '@resumeai/ui/button';
+import { FaqAccordion } from '@/components/faq-accordion';
 import { HeroVisual } from '@/components/hero-visual';
 import { RobotIllustration } from '@/components/illustrations';
 import { LandingFooter } from '@/components/landing-footer';
@@ -197,14 +198,7 @@ export default function LandingPage(): React.ReactElement {
             </div>
 
             <div className="mt-10 grid grid-cols-1 items-end gap-8 lg:grid-cols-[1fr_240px]">
-              <Accordion type="single" collapsible defaultValue="security" className="space-y-3">
-                {faqs.map((item) => (
-                  <AccordionItem key={item.id} value={item.id}>
-                    <AccordionTrigger>{item.question}</AccordionTrigger>
-                    <AccordionContent>{item.answer}</AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
+              <FaqAccordion items={faqs} />
 
               <div className="mx-auto hidden w-[210px] lg:block">
                 <RobotIllustration mood="happy" className="h-auto w-full" />

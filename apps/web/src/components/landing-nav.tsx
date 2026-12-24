@@ -2,16 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Menu } from 'lucide-react';
-import {
-  BrandLogo,
-  Button,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from '@resumeai/ui';
+import { Menu, X } from 'lucide-react';
+import { BrandLogo } from '@resumeai/ui/brand-logo';
+import { Button } from '@resumeai/ui/button';
 import { ThemeToggle } from './theme-toggle';
 
 const navLinks = [
@@ -21,6 +14,19 @@ const navLinks = [
 ];
 
 export function LandingNav(): React.ReactElement {
+  const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-border)]/70 bg-[var(--color-bg)]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -49,40 +55,51 @@ export function LandingNav(): React.ReactElement {
             <Link href="/app">Get Started Free</Link>
           </Button>
 
-          {/* Mobile menu */}
-          <Sheet>
-            <SheetTrigger asChild>
-              <button
-                type="button"
-                aria-label="Open navigation menu"
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] md:hidden"
-              >
-                <Menu className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </SheetTrigger>
-            <SheetContent side="right">
-              <SheetTitle>
-                <BrandLogo />
-              </SheetTitle>
-              <SheetDescription className="sr-only">Site navigation links</SheetDescription>
-              <nav aria-label="Mobile" className="mt-8 flex flex-col gap-3">
-                {navLinks.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    className="rounded-[var(--radius-sm)] px-2 py-2 text-base font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-2)]"
-                  >
-                    {link.label}
-                  </a>
-                ))}
-                <Button asChild className="mt-4 w-full">
-                  <Link href="/app">Get Started Free</Link>
-                </Button>
-              </nav>
-            </SheetContent>
-          </Sheet>
+          {/* Lightweight accessible mobile drawer (no Radix Dialog bundle on landing page) */}
+          <button
+            type="button"
+            aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={open}
+            aria-controls="mobile-nav-drawer"
+            onClick={() => {
+              setOpen((prev) => !prev);
+            }}
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] md:hidden"
+          >
+            {open ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
         </div>
       </div>
+
+      {open ? (
+        <nav
+          id="mobile-nav-drawer"
+          aria-label="Mobile"
+          className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-4 shadow-[var(--shadow-md)] md:hidden"
+        >
+          <div className="flex flex-col gap-2">
+            {navLinks.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => {
+                  setOpen(false);
+                }}
+                className="rounded-[var(--radius-sm)] px-3 py-2 text-base font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-2)]"
+              >
+                {link.label}
+              </a>
+            ))}
+            <Button asChild className="mt-2 w-full">
+              <Link href="/app">Get Started Free</Link>
+            </Button>
+          </div>
+        </nav>
+      ) : null}
     </header>
   );
 }

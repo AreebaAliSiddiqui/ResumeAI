@@ -1,40 +1,15 @@
-'use client';
-
 import * as React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { SparkleIcon } from './illustrations';
 
 const PLAIN_BULLET = 'Worked on API performance for checkout.';
 const TAILORED_BULLET = 'Cut checkout API p95 latency 38% via Redis caching & SQL indexing.';
 
+/**
+ * Pure CSS-animated Hero Before/After visual (Server Component — zero JS hydration).
+ * Under prefers-reduced-motion, tokens.css collapses animations so the static After state shows immediately.
+ */
 export function HeroVisual(): React.ReactElement {
-  const prefersReduced = useReducedMotion();
-  const [stage, setStage] = React.useState<'before' | 'tailoring' | 'after'>(
-    prefersReduced ? 'after' : 'before',
-  );
-
-  React.useEffect(() => {
-    if (prefersReduced) {
-      setStage('after');
-      return;
-    }
-
-    const t1 = window.setTimeout(() => {
-      setStage('tailoring');
-    }, 900);
-    const t2 = window.setTimeout(() => {
-      setStage('after');
-    }, 1700);
-
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, [prefersReduced]);
-
-  const showAfter = stage === 'after' || Boolean(prefersReduced);
-
   return (
     <div
       className="relative mx-auto flex min-h-[340px] w-full max-w-[540px] items-center justify-center sm:min-h-[400px]"
@@ -66,14 +41,9 @@ export function HeroVisual(): React.ReactElement {
       </svg>
 
       {/* Gold sparkle */}
-      <motion.div
-        className="absolute right-4 top-8 z-20 sm:right-8 sm:top-6"
-        initial={prefersReduced ? false : { scale: 0.7, opacity: 0.6 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.25, ease: 'easeOut' }}
-      >
+      <div className="hero-sparkle absolute right-4 top-8 z-20 sm:right-8 sm:top-6">
         <SparkleIcon className="h-9 w-9 drop-shadow-sm sm:h-11 sm:w-11" />
-      </motion.div>
+      </div>
 
       {/* Curved arrow connecting Before -> After */}
       <svg
@@ -101,12 +71,7 @@ export function HeroVisual(): React.ReactElement {
       {/* Cards container */}
       <div className="relative z-10 grid w-full grid-cols-1 items-center gap-4 px-2 sm:grid-cols-2 sm:gap-2">
         {/* Before Card */}
-        <motion.div
-          initial={prefersReduced ? false : { rotate: -6, y: 12, opacity: 0.92 }}
-          animate={{ rotate: -5, y: 0, opacity: 1 }}
-          transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-md)] sm:-mr-2"
-        >
+        <div className="hero-card-before rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-md)] sm:-mr-2">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
               Before
@@ -122,15 +87,10 @@ export function HeroVisual(): React.ReactElement {
             <div className="h-2.5 w-5/6 rounded-full bg-[var(--color-surface-2)]" />
             <div className="h-2.5 w-2/3 rounded-full bg-[var(--color-surface-2)]" />
           </div>
-        </motion.div>
+        </div>
 
         {/* After Card */}
-        <motion.div
-          initial={prefersReduced ? false : { rotate: 5, y: 18, opacity: 0.95 }}
-          animate={{ rotate: 4, y: 10, opacity: 1 }}
-          transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="rounded-[var(--radius-xl)] border border-[var(--color-sage)]/60 bg-[var(--color-surface)] p-5 shadow-[var(--shadow-lg)] sm:-ml-1"
-        >
+        <div className="hero-card-after rounded-[var(--radius-xl)] border border-[var(--color-sage)]/60 bg-[var(--color-surface)] p-5 shadow-[var(--shadow-lg)] sm:-ml-1">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
               After
@@ -141,27 +101,19 @@ export function HeroVisual(): React.ReactElement {
           </div>
 
           <div className="space-y-3">
-            <motion.div
-              key={showAfter ? 'tailored' : 'plain'}
-              initial={prefersReduced ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="rounded-[var(--radius-sm)] border border-[var(--color-success)]/30 bg-[var(--color-success-soft)]/50 p-3 text-xs font-medium leading-relaxed text-[var(--color-text)]"
-            >
-              {showAfter ? TAILORED_BULLET : PLAIN_BULLET}
-            </motion.div>
+            <div className="hero-bullet-reveal rounded-[var(--radius-sm)] border border-[var(--color-success)]/30 bg-[var(--color-success-soft)]/50 p-3 text-xs font-medium leading-relaxed text-[var(--color-text)]">
+              {TAILORED_BULLET}
+            </div>
 
             {[
               'Aligned to target role skills',
               'Clear measurable impact',
               'ATS-friendly structure',
             ].map((item, idx) => (
-              <motion.div
+              <div
                 key={item}
-                initial={prefersReduced ? false : { opacity: 0, x: -6 }}
-                animate={showAfter ? { opacity: 1, x: 0 } : { opacity: 0.35, x: 0 }}
-                transition={{ duration: 0.2, delay: prefersReduced ? 0 : idx * 0.08 }}
-                className="flex items-center gap-2.5 text-xs text-[var(--color-text)]"
+                className="hero-check-item flex items-center gap-2.5 text-xs text-[var(--color-text)]"
+                style={{ animationDelay: `${String(200 + idx * 90)}ms` }}
               >
                 <span
                   aria-hidden="true"
@@ -170,10 +122,10 @@ export function HeroVisual(): React.ReactElement {
                   <Check className="h-3 w-3 stroke-[3]" />
                 </span>
                 <span>{item}</span>
-              </motion.div>
+              </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

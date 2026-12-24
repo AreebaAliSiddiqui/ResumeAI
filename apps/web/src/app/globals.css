@@ -1,9 +1,8 @@
 @import 'tailwindcss';
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
-@import '@fontsource/inter/800.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
 @import '@resumeai/ui/tokens.css';
 
 @source '../../../../packages/ui/src';
@@ -27,4 +26,93 @@ html {
 .skip-link:focus {
   left: 1rem;
   top: 1rem;
+}
+
+/* Pure CSS Hero animations (GPU-composited; collapsed automatically under prefers-reduced-motion) */
+@keyframes heroCardBeforeIn {
+  from {
+    transform: rotate(-6deg) translateY(10px);
+    opacity: 0.92;
+  }
+  to {
+    transform: rotate(-5deg) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes heroCardAfterIn {
+  from {
+    transform: rotate(5deg) translateY(16px);
+    opacity: 0.95;
+  }
+  to {
+    transform: rotate(4deg) translateY(10px);
+    opacity: 1;
+  }
+}
+
+@keyframes heroBulletReveal {
+  from {
+    opacity: 0.85;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroCheckIn {
+  from {
+    opacity: 0.5;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes heroSparkleIn {
+  from {
+    opacity: 0.7;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.hero-card-before {
+  transform: rotate(-5deg);
+  animation: heroCardBeforeIn 250ms ease-out both;
+}
+
+.hero-card-after {
+  transform: rotate(4deg) translateY(10px);
+  animation: heroCardAfterIn 250ms ease-out both;
+}
+
+.hero-bullet-reveal {
+  animation: heroBulletReveal 220ms ease-out both;
+}
+
+.hero-check-item {
+  animation: heroCheckIn 220ms ease-out both;
+}
+
+.hero-sparkle {
+  animation: heroSparkleIn 250ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-card-before,
+  .hero-card-after,
+  .hero-bullet-reveal,
+  .hero-check-item,
+  .hero-sparkle {
+    animation: none !important;
+    opacity: 1 !important;
+  }
 }

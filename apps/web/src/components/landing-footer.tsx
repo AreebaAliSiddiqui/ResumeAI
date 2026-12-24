@@ -1,7 +1,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Mail } from 'lucide-react';
-import { BrandLogo } from '@resumeai/ui';
+import { BrandLogo } from '@resumeai/ui/brand-logo';
 
 export function LandingFooter(): React.ReactElement {
   return (

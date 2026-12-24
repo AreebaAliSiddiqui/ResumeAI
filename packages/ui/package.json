@@ -3,9 +3,13 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./button": "./src/components/button.tsx",
+    "./brand-logo": "./src/components/brand-logo.tsx",
+    "./utils": "./src/lib/utils.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
