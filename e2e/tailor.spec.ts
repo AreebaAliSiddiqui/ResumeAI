@@ -95,7 +95,8 @@ test('keyboard navigation works across nav, theme toggle, FAQ accordion, and app
 
   // 4. App shell: Ctrl+K focuses search input, drawer opens & closes via keyboard
   await page.setViewportSize({ width: 360, height: 780 });
-  await page.goto('/app');
+  await page.goto('/app', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(200);
   await page.keyboard.press('Control+k');
   await expect(page.getByRole('searchbox', { name: /Search documents/i })).toBeFocused();
 

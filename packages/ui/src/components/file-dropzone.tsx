@@ -36,6 +36,17 @@ export function FileDropzone({
 
   return (
     <div className="w-full">
+      <input
+        ref={inputRef}
+        type="file"
+        aria-label="Choose resume file"
+        accept={accept}
+        disabled={disabled || loading}
+        className="sr-only"
+        onChange={(e) => {
+          handleFiles(e.target.files);
+        }}
+      />
       <div
         role="button"
         tabIndex={disabled ? -1 : 0}
@@ -75,16 +86,6 @@ export function FileDropzone({
           className,
         )}
       >
-        <input
-          ref={inputRef}
-          type="file"
-          accept={accept}
-          disabled={disabled || loading}
-          className="sr-only"
-          onChange={(e) => {
-            handleFiles(e.target.files);
-          }}
-        />
         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-sage-soft)] text-[var(--color-primary)]">
           {loading ? (
             <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />

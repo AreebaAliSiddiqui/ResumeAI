@@ -39,10 +39,11 @@ export const Disabled: Story = {
 
 export const Loading: Story = {
   args: {
-    disabled: true,
+    readOnly: true,
+    'aria-busy': true,
     defaultValue: 'Validating...',
     trailingElement: (
-      <span className="text-xs text-[var(--color-text-secondary)]">Checking...</span>
+      <span className="text-xs font-medium text-[var(--color-text-secondary)]">Checking...</span>
     ),
   },
 };
