@@ -137,7 +137,11 @@ def test_account_profile_sessions_export_and_delete(tmp_path: Path) -> None:
     assert (
         client.request("DELETE", "/v1/account", json={"confirmation": "DELETE"}).status_code == 204
     )
-    assert deleted_prefixes == [f"{alice_id}/"]
+    assert deleted_prefixes == [
+        f"{alice_id}/",
+        f"uploads/{alice_id}/",
+        f"outputs/{alice_id}/",
+    ]
 
     # Verify zero rows remain for Alice, while Bob is untouched
     with app.state.session_factory() as session:

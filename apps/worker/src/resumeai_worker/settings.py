@@ -28,7 +28,7 @@ class WorkerSettings(BaseSettings):
     redis_url: str | None = None
     database_url: str | None = None
     r2_endpoint_url: str | None = None
-    r2_region: str = "us-east-1"
+    r2_region: str = "auto"
     r2_bucket_name: str | None = None
     r2_access_key_id: str | None = None
     r2_secret_access_key: str | None = None
@@ -41,6 +41,13 @@ class WorkerSettings(BaseSettings):
     release_version: str = "0.1.0"
     health_port: int = 8001
     export_poll_seconds: float = 5.0
+    tailor_poll_seconds: float = 2.0
+    upload_retention_hours: int = 24
+    llm_api_base_url: str = "https://api.openai.com/v1"
+    llm_api_key: str | None = None
+    llm_model: str = "gpt-4o-mini"
+    llm_timeout_seconds: float = 90.0
+    max_upload_bytes: int = 10 * 1024 * 1024
 
     @model_validator(mode="after")
     def validate_required_settings(self) -> "WorkerSettings":

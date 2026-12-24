@@ -50,6 +50,58 @@
         "title": "AccountProfile",
         "type": "object"
       },
+      "ConfirmUploadRequest": {
+        "description": "Request to verify and record an uploaded file.",
+        "properties": {
+          "content_type": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Content Type",
+            "type": "string"
+          },
+          "object_key": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Object Key",
+            "type": "string"
+          },
+          "original_filename": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Original Filename",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object_key",
+          "original_filename",
+          "content_type"
+        ],
+        "title": "ConfirmUploadRequest",
+        "type": "object"
+      },
+      "CreateTailorJobRequest": {
+        "description": "Request to queue a Quick Tailor job for an uploaded resume.",
+        "properties": {
+          "file_id": {
+            "format": "uuid",
+            "title": "File Id",
+            "type": "string"
+          },
+          "job_description": {
+            "maxLength": 15000,
+            "minLength": 20,
+            "title": "Job Description",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "job_description"
+        ],
+        "title": "CreateTailorJobRequest",
+        "type": "object"
+      },
       "DeleteAccountRequest": {
         "properties": {
           "confirmation": {
@@ -131,6 +183,65 @@
           "environment"
         ],
         "title": "HealthStatus",
+        "type": "object"
+      },
+      "PresignUploadRequest": {
+        "description": "Request to generate a signed S3/R2 PUT URL for a resume upload.",
+        "properties": {
+          "content_type": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Content Type",
+            "type": "string"
+          },
+          "filename": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Filename",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "content_type",
+          "size_bytes"
+        ],
+        "title": "PresignUploadRequest",
+        "type": "object"
+      },
+      "PresignUploadResponse": {
+        "description": "Signed upload URL and generated per-user object key.",
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "object_key": {
+            "title": "Object Key",
+            "type": "string"
+          },
+          "upload_id": {
+            "format": "uuid",
+            "title": "Upload Id",
+            "type": "string"
+          },
+          "upload_url": {
+            "title": "Upload Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id",
+          "object_key",
+          "upload_url",
+          "expires_in"
+        ],
+        "title": "PresignUploadResponse",
         "type": "object"
       },
       "ReadinessChecks": {
@@ -242,6 +353,104 @@
         "title": "SessionSummary",
         "type": "object"
       },
+      "TailorJobResponse": {
+        "description": "Status and outputs for a Quick Tailor job.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "outputs": {
+            "items": {
+              "$ref": "#/components/schemas/TailorOutputFile"
+            },
+            "title": "Outputs",
+            "type": "array"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tailored_preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tailored Preview"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "stage",
+          "progress",
+          "error_message",
+          "tailored_preview",
+          "outputs",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TailorJobResponse",
+        "type": "object"
+      },
+      "TailorOutputFile": {
+        "description": "Signed download link for a generated PDF or DOCX artifact.",
+        "properties": {
+          "download_url": {
+            "title": "Download Url",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "filename",
+          "download_url"
+        ],
+        "title": "TailorOutputFile",
+        "type": "object"
+      },
       "UpdateProfileRequest": {
         "properties": {
           "name": {
@@ -255,6 +464,60 @@
           "name"
         ],
         "title": "UpdateProfileRequest",
+        "type": "object"
+      },
+      "UploadedFileSummary": {
+        "description": "Confirmed file metadata owned by the authenticated user.",
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "original_filename": {
+            "title": "Original Filename",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "original_filename",
+          "content_type",
+          "size_bytes",
+          "purpose",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "UploadedFileSummary",
         "type": "object"
       },
       "ValidationError": {
@@ -590,6 +853,304 @@
         "summary": "Evaluate feature flag",
         "tags": [
           "feature-flags"
+        ]
+      }
+    },
+    "/v1/tailor/jobs": {
+      "get": {
+        "operationId": "get_tailor_jobs_v1_tailor_jobs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TailorJobResponse"
+                  },
+                  "title": "Response Get Tailor Jobs V1 Tailor Jobs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Quick Tailor jobs and signed outputs",
+        "tags": [
+          "tailor"
+        ]
+      },
+      "post": {
+        "operationId": "start_tailor_job_v1_tailor_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTailorJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create and queue a Quick Tailor job",
+        "tags": [
+          "tailor"
+        ]
+      }
+    },
+    "/v1/tailor/jobs/{job_id}": {
+      "get": {
+        "operationId": "read_tailor_job_v1_tailor_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Quick Tailor job status and signed outputs",
+        "tags": [
+          "tailor"
+        ]
+      }
+    },
+    "/v1/tailor/jobs/{job_id}/events": {
+      "get": {
+        "operationId": "stream_tailor_job_events_v1_tailor_jobs__job_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream Quick Tailor job progress over Server-Sent Events",
+        "tags": [
+          "tailor"
+        ]
+      }
+    },
+    "/v1/tailor/jobs/{job_id}/retry": {
+      "post": {
+        "operationId": "retry_job_v1_tailor_jobs__job_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry a failed Quick Tailor job",
+        "tags": [
+          "tailor"
+        ]
+      }
+    },
+    "/v1/uploads": {
+      "get": {
+        "operationId": "list_uploads_v1_uploads_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UploadedFileSummary"
+                  },
+                  "title": "Response List Uploads V1 Uploads Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List authenticated user's confirmed uploads",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/v1/uploads/confirm": {
+      "post": {
+        "operationId": "confirm_uploaded_file_v1_uploads_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedFileSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm an uploaded resume after validating magic bytes and size",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/v1/uploads/presign": {
+      "post": {
+        "operationId": "presign_upload_v1_uploads_presign_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresignUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresignUploadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Issue a signed upload URL for a PDF or DOCX resume",
+        "tags": [
+          "uploads"
         ]
       }
     }

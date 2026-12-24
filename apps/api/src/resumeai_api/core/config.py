@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     sentry_dsn: str | None = Field(default=None, description="Sentry DSN for error tracking.")
     release_version: str = Field(default="0.1.0", description="Release tag for observability.")
     rate_limit_requests_per_minute: int = Field(default=120, ge=1)
+    max_upload_bytes: int = Field(default=10 * 1024 * 1024, ge=1)
+    upload_ttl_hours: int = Field(default=24, ge=1)
 
     @property
     def cors_origin_list(self) -> list[str]:
