@@ -110,7 +110,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
         confidence,
         change_summary:
           overrideVersion !== undefined
-            ? `Resolved conflict and saved over v${targetVersion}`
+            ? `Resolved conflict and saved over v${String(targetVersion)}`
             : `Saved from review screen`,
       });
       setRecord(updated);
@@ -118,7 +118,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
       setDoc(updated.content);
       setVersion(updated.version);
       setConflict(null);
-      setSavedNotice(`Saved version v${updated.version}.`);
+      setSavedNotice(`Saved version v${String(updated.version)}.`);
     } catch (err: unknown) {
       if (err instanceof ResumeConflictError) {
         // Keep ALL unsaved edits in memory so the user never loses work.
@@ -139,7 +139,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
     setDoc(latest.content);
     setVersion(latest.version);
     setConflict(null);
-    setSavedNotice(`Reloaded latest server copy (v${latest.version}).`);
+    setSavedNotice(`Reloaded latest server copy (v${String(latest.version)}).`);
   }
 
   function fieldClass(fieldPath: string): string {
@@ -170,7 +170,10 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
   if (!doc || !record) return <div />;
 
   const isBlank =
-    !doc.basics.name && doc.work.length === 0 && doc.education.length === 0 && doc.skills.length === 0;
+    !doc.basics.name &&
+    doc.work.length === 0 &&
+    doc.education.length === 0 &&
+    doc.skills.length === 0;
 
   return (
     <div className="space-y-6">
@@ -189,7 +192,10 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
             </h1>
             <Badge variant="outline">v{version}</Badge>
             {lowCount > 0 ? (
-              <Badge variant="outline" className="border-amber-400 text-amber-800 dark:text-amber-200">
+              <Badge
+                variant="outline"
+                className="border-amber-400 text-amber-800 dark:text-amber-200"
+              >
                 {lowCount} field{lowCount === 1 ? '' : 's'} to review
               </Badge>
             ) : null}
@@ -440,7 +446,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                       </span>
                       <button
                         type="button"
-                        aria-label={`Remove role ${rIdx + 1}`}
+                        aria-label={`Remove role ${String(rIdx + 1)}`}
                         className="text-[var(--color-text-secondary)] hover:text-red-600"
                         onClick={() => {
                           setDoc({ ...doc, work: doc.work.filter((w) => w.id !== role.id) });
@@ -455,11 +461,11 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                           Job Title
                           <ConfidenceBadge
                             confidence={confidence}
-                            fieldPath={`work.${rIdx}.position`}
+                            fieldPath={`work.${String(rIdx)}.position`}
                           />
                         </label>
                         <Input
-                          className={fieldClass(`work.${rIdx}.position`)}
+                          className={fieldClass(`work.${String(rIdx)}.position`)}
                           value={role.position}
                           onChange={(e) => {
                             const next = [...doc.work];
@@ -471,10 +477,13 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                       <div>
                         <label className="mb-1 block text-xs font-medium">
                           Company
-                          <ConfidenceBadge confidence={confidence} fieldPath={`work.${rIdx}.name`} />
+                          <ConfidenceBadge
+                            confidence={confidence}
+                            fieldPath={`work.${String(rIdx)}.name`}
+                          />
                         </label>
                         <Input
-                          className={fieldClass(`work.${rIdx}.name`)}
+                          className={fieldClass(`work.${String(rIdx)}.name`)}
                           value={role.name}
                           onChange={(e) => {
                             const next = [...doc.work];
@@ -488,12 +497,12 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                           Start Date
                           <ConfidenceBadge
                             confidence={confidence}
-                            fieldPath={`work.${rIdx}.startDate`}
+                            fieldPath={`work.${String(rIdx)}.startDate`}
                           />
                         </label>
                         <Input
                           placeholder="e.g. Jan 2022"
-                          className={fieldClass(`work.${rIdx}.startDate`)}
+                          className={fieldClass(`work.${String(rIdx)}.startDate`)}
                           value={role.startDate ?? ''}
                           onChange={(e) => {
                             const next = [...doc.work];
@@ -507,12 +516,12 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                           End Date
                           <ConfidenceBadge
                             confidence={confidence}
-                            fieldPath={`work.${rIdx}.endDate`}
+                            fieldPath={`work.${String(rIdx)}.endDate`}
                           />
                         </label>
                         <Input
                           placeholder="Present"
-                          className={fieldClass(`work.${rIdx}.endDate`)}
+                          className={fieldClass(`work.${String(rIdx)}.endDate`)}
                           value={role.endDate ?? ''}
                           onChange={(e) => {
                             const next = [...doc.work];
@@ -544,8 +553,10 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                       {role.highlights.map((bullet, bIdx) => (
                         <div key={bullet.id} className="flex items-start gap-2">
                           <Input
-                            aria-label={`Role ${rIdx + 1} bullet ${bIdx + 1}`}
-                            className={fieldClass(`work.${rIdx}.highlights.${bIdx}`)}
+                            aria-label={`Role ${String(rIdx + 1)} bullet ${String(bIdx + 1)}`}
+                            className={fieldClass(
+                              `work.${String(rIdx)}.highlights.${String(bIdx)}`,
+                            )}
                             value={bullet.text}
                             onChange={(e) => {
                               const nextBullets = [...role.highlights];
@@ -557,7 +568,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                           />
                           <button
                             type="button"
-                            aria-label={`Remove bullet ${bIdx + 1}`}
+                            aria-label={`Remove bullet ${String(bIdx + 1)}`}
                             className="mt-2 text-[var(--color-text-secondary)] hover:text-red-600"
                             onClick={() => {
                               const next = [...doc.work];
@@ -620,7 +631,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                   >
                     <Input
                       placeholder="Institution"
-                      className={fieldClass(`education.${eIdx}.institution`)}
+                      className={fieldClass(`education.${String(eIdx)}.institution`)}
                       value={edu.institution}
                       onChange={(e) => {
                         const next = [...doc.education];
@@ -630,7 +641,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                     />
                     <Input
                       placeholder="Degree / Study Type"
-                      className={fieldClass(`education.${eIdx}.studyType`)}
+                      className={fieldClass(`education.${String(eIdx)}.studyType`)}
                       value={edu.studyType ?? ''}
                       onChange={(e) => {
                         const next = [...doc.education];
@@ -641,7 +652,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                     <div className="flex gap-2">
                       <Input
                         placeholder="Year"
-                        className={fieldClass(`education.${eIdx}.endDate`)}
+                        className={fieldClass(`education.${String(eIdx)}.endDate`)}
                         value={edu.endDate ?? ''}
                         onChange={(e) => {
                           const next = [...doc.education];
@@ -651,7 +662,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                       />
                       <button
                         type="button"
-                        aria-label={`Remove education ${eIdx + 1}`}
+                        aria-label={`Remove education ${String(eIdx + 1)}`}
                         className="text-[var(--color-text-secondary)] hover:text-red-600"
                         onClick={() => {
                           setDoc({
@@ -722,7 +733,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                     />
                     <button
                       type="button"
-                      aria-label={`Remove skill group ${sIdx + 1}`}
+                      aria-label={`Remove skill group ${String(sIdx + 1)}`}
                       className="px-2 text-[var(--color-text-secondary)] hover:text-red-600"
                       onClick={() => {
                         setDoc({ ...doc, skills: doc.skills.filter((x) => x.id !== skill.id) });
