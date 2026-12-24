@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     rate_limit_requests_per_minute: int = Field(default=120, ge=1)
     max_upload_bytes: int = Field(default=10 * 1024 * 1024, ge=1)
     upload_ttl_hours: int = Field(default=24, ge=1)
+    llm_api_base_url: str = Field(default="https://api.openai.com/v1")
+    llm_api_key: str | None = Field(default=None)
+    llm_model: str = Field(default="gpt-4o-mini")
+    llm_timeout_seconds: float = Field(default=60.0, gt=0)
 
     @property
     def cors_origin_list(self) -> list[str]:
