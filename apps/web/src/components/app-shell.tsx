@@ -34,6 +34,7 @@ import { authClient } from '@/lib/auth-client';
 
 const sidebarItems = [
   { href: '/app', label: 'Dashboard', icon: Home },
+  { href: '/app/resumes', label: 'Resumes', icon: FileText },
   { href: '/app/tailor', label: 'Quick Tailor', icon: Sparkles },
   { href: '/app#recent', label: 'Documents', icon: FileText },
   { href: '/app#activity', label: 'Templates', icon: LayoutTemplate },

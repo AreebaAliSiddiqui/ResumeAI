@@ -138,6 +138,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/resumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List authenticated user's resumes */
+        get: operations["get_resumes_v1_resumes_get"];
+        put?: never;
+        /** Create a new structured resume or start blank */
+        post: operations["create_new_resume_v1_resumes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a resume from PDF, scanned PDF, DOCX, LinkedIn export ZIP, or TXT */
+        post: operations["import_resume_upload_v1_resumes_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/import/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a resume from pasted plain text */
+        post: operations["import_pasted_resume_v1_resumes_import_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/{resume_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch a resume with structured content, source text, and confidence scores */
+        get: operations["read_resume_v1_resumes__resume_id__get"];
+        /** Save a resume with optimistic concurrency version checking */
+        put: operations["save_resume_v1_resumes__resume_id__put"];
+        post?: never;
+        /** Delete a resume and all its version snapshots */
+        delete: operations["remove_resume_v1_resumes__resume_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/{resume_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List immutable version snapshots for a resume */
+        get: operations["get_versions_v1_resumes__resume_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/{resume_id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch a specific immutable resume version snapshot */
+        get: operations["read_version_v1_resumes__resume_id__versions__version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tailor/jobs": {
         parameters: {
             query?: never;
@@ -201,6 +306,23 @@ export interface paths {
         put?: never;
         /** Retry a failed Quick Tailor job */
         post: operations["retry_job_v1_tailor_jobs__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List available resume templates */
+        get: operations["get_templates_v1_templates_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -289,6 +411,84 @@ export interface components {
             two_factor_enabled: boolean;
         };
         /**
+         * BasicsSection
+         * @description JSON Resume-compatible candidate header & summary section.
+         */
+        BasicsSection: {
+            /** Email */
+            email?: string | null;
+            /** Label */
+            label?: string | null;
+            location?: components["schemas"]["LocationInfo"];
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Phone */
+            phone?: string | null;
+            /** Profiles */
+            profiles?: components["schemas"]["SocialProfile"][];
+            /** Summary */
+            summary?: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /** Body_import_resume_upload_v1_resumes_import_post */
+        Body_import_resume_upload_v1_resumes_import_post: {
+            /**
+             * Create Draft
+             * @default true
+             */
+            create_draft: boolean;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Title */
+            title?: string | null;
+            /**
+             * Use Llm
+             * @default true
+             */
+            use_llm: boolean;
+        };
+        /**
+         * BulletItem
+         * @description Single achievement or responsibility bullet with a stable identifier.
+         */
+        BulletItem: {
+            /** Confidence */
+            confidence?: number | null;
+            /** Id */
+            id?: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /**
+         * CertificateItem
+         * @description JSON Resume-compatible certification entry.
+         */
+        CertificateItem: {
+            /** Date */
+            date?: string | null;
+            /** Id */
+            id?: string;
+            /** Issuer */
+            issuer?: string | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Url */
+            url?: string | null;
+        };
+        /**
          * ConfirmUploadRequest
          * @description Request to verify and record an uploaded file.
          */
@@ -299,6 +499,32 @@ export interface components {
             object_key: string;
             /** Original Filename */
             original_filename: string;
+        };
+        /**
+         * CreateResumeRequest
+         * @description Payload to create a new structured resume (or start blank).
+         */
+        CreateResumeRequest: {
+            /** Change Summary */
+            change_summary?: string | null;
+            /** Confidence */
+            confidence?: {
+                [key: string]: number;
+            } | null;
+            content?: components["schemas"]["ResumeDocument"] | null;
+            /** Source Text */
+            source_text?: string | null;
+            /** Source Type */
+            source_type?: ("pdf_text" | "pdf_scanned" | "docx" | "text" | "linkedin_zip" | "blank") | null;
+            /**
+             * Start Blank
+             * @default false
+             */
+            start_blank: boolean;
+            /** Template Id */
+            template_id?: string | null;
+            /** Title */
+            title: string;
         };
         /**
          * CreateTailorJobRequest
@@ -317,6 +543,33 @@ export interface components {
         DeleteAccountRequest: {
             /** Confirmation */
             confirmation: string;
+        };
+        /**
+         * EducationItem
+         * @description JSON Resume-compatible education entry.
+         */
+        EducationItem: {
+            /** Area */
+            area?: string | null;
+            /** Courses */
+            courses?: string[];
+            /** Enddate */
+            endDate?: string | null;
+            /** Id */
+            id?: string;
+            /**
+             * Institution
+             * @default
+             */
+            institution: string;
+            /** Score */
+            score?: string | null;
+            /** Startdate */
+            startDate?: string | null;
+            /** Studytype */
+            studyType?: string | null;
+            /** Url */
+            url?: string | null;
         };
         /** ExportJobResponse */
         ExportJobResponse: {
@@ -354,6 +607,57 @@ export interface components {
             status: string;
         };
         /**
+         * ImportTextRequest
+         * @description JSON request body for importing pasted resume text.
+         */
+        ImportTextRequest: {
+            /**
+             * Create Draft
+             * @default true
+             */
+            create_draft: boolean;
+            /** Text */
+            text: string;
+            /** Title */
+            title?: string | null;
+            /**
+             * Use Llm
+             * @default true
+             */
+            use_llm: boolean;
+        };
+        /**
+         * LanguageItem
+         * @description JSON Resume-compatible spoken language entry.
+         */
+        LanguageItem: {
+            /** Fluency */
+            fluency?: string | null;
+            /** Id */
+            id?: string;
+            /**
+             * Language
+             * @default
+             */
+            language: string;
+        };
+        /**
+         * LocationInfo
+         * @description JSON Resume-compatible postal/location object.
+         */
+        LocationInfo: {
+            /** Address */
+            address?: string | null;
+            /** City */
+            city?: string | null;
+            /** Countrycode */
+            countryCode?: string | null;
+            /** Postalcode */
+            postalCode?: string | null;
+            /** Region */
+            region?: string | null;
+        };
+        /**
          * PresignUploadRequest
          * @description Request to generate a signed S3/R2 PUT URL for a resume upload.
          */
@@ -381,6 +685,31 @@ export interface components {
             upload_id: string;
             /** Upload Url */
             upload_url: string;
+        };
+        /**
+         * ProjectItem
+         * @description JSON Resume-compatible project entry with stable bullet IDs.
+         */
+        ProjectItem: {
+            /** Description */
+            description?: string | null;
+            /** Enddate */
+            endDate?: string | null;
+            /** Highlights */
+            highlights?: components["schemas"]["BulletItem"][];
+            /** Id */
+            id?: string;
+            /** Keywords */
+            keywords?: string[];
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Startdate */
+            startDate?: string | null;
+            /** Url */
+            url?: string | null;
         };
         /**
          * ReadinessChecks
@@ -415,6 +744,213 @@ export interface components {
              */
             status: "ready" | "not_ready";
         };
+        /**
+         * ResumeConflictResponse
+         * @description Payload returned with HTTP 409 when saving a stale resume version.
+         */
+        ResumeConflictResponse: {
+            current_resume: components["schemas"]["ResumeResponse"];
+            /** Current Version */
+            current_version: number;
+            /** Detail */
+            detail: string;
+            /** Expected Version */
+            expected_version: number;
+        };
+        /**
+         * ResumeDocument
+         * @description Top-level JSON Resume-compatible structured resume document.
+         */
+        ResumeDocument: {
+            basics?: components["schemas"]["BasicsSection"];
+            /** Certificates */
+            certificates?: components["schemas"]["CertificateItem"][];
+            /** Education */
+            education?: components["schemas"]["EducationItem"][];
+            /** Languages */
+            languages?: components["schemas"]["LanguageItem"][];
+            meta?: components["schemas"]["ResumeMeta"];
+            /** Projects */
+            projects?: components["schemas"]["ProjectItem"][];
+            /** Skills */
+            skills?: components["schemas"]["SkillItem"][];
+            /** Volunteer */
+            volunteer?: components["schemas"]["VolunteerItem"][];
+            /** Work */
+            work?: components["schemas"]["WorkItem"][];
+        };
+        /**
+         * ResumeImportResponse
+         * @description Structured parse output returned by the multi-format import pipeline.
+         */
+        ResumeImportResponse: {
+            /** Confidence */
+            confidence: {
+                [key: string]: number;
+            };
+            content: components["schemas"]["ResumeDocument"];
+            /** Low Confidence Fields */
+            low_confidence_fields: string[];
+            resume?: components["schemas"]["ResumeResponse"] | null;
+            /** Source Text */
+            source_text: string;
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "pdf_text" | "pdf_scanned" | "docx" | "text" | "linkedin_zip" | "blank";
+            /** Suggested Title */
+            suggested_title: string;
+            /**
+             * Used Llm
+             * @default false
+             */
+            used_llm: boolean;
+            /** Warnings */
+            warnings?: string[];
+        };
+        /**
+         * ResumeMeta
+         * @description Schema & rendering metadata stored alongside resume content.
+         */
+        ResumeMeta: {
+            /**
+             * Locale
+             * @default en
+             */
+            locale: string;
+            /**
+             * Schemaversion
+             * @default 1.0.0
+             */
+            schemaVersion: string;
+            /** Sectionorder */
+            sectionOrder?: string[];
+        };
+        /**
+         * ResumeResponse
+         * @description Full resume document including source text and confidence map.
+         */
+        ResumeResponse: {
+            /** Confidence */
+            confidence: {
+                [key: string]: number;
+            } | null;
+            content: components["schemas"]["ResumeDocument"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Archived */
+            is_archived: boolean;
+            /** Source Text */
+            source_text: string | null;
+            /** Source Type */
+            source_type: string | null;
+            /** Template Id */
+            template_id: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ResumeSummaryResponse
+         * @description Compact resume row returned by list endpoint.
+         */
+        ResumeSummaryResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Archived */
+            is_archived: boolean;
+            /** Source Type */
+            source_type: string | null;
+            /** Template Id */
+            template_id: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ResumeVersionResponse
+         * @description Full immutable snapshot of a saved resume version.
+         */
+        ResumeVersionResponse: {
+            /** Change Summary */
+            change_summary: string | null;
+            content: components["schemas"]["ResumeDocument"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ResumeVersionSummaryResponse
+         * @description Metadata for an immutable resume snapshot.
+         */
+        ResumeVersionSummaryResponse: {
+            /** Change Summary */
+            change_summary: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+        };
         /** SessionSummary */
         SessionSummary: {
             /**
@@ -436,6 +972,38 @@ export interface components {
             ip_address: string | null;
             /** User Agent */
             user_agent: string | null;
+        };
+        /**
+         * SkillItem
+         * @description JSON Resume-compatible skill group entry.
+         */
+        SkillItem: {
+            /** Id */
+            id?: string;
+            /** Keywords */
+            keywords?: string[];
+            /** Level */
+            level?: string | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /**
+         * SocialProfile
+         * @description JSON Resume-compatible social/portfolio profile link.
+         */
+        SocialProfile: {
+            /**
+             * Network
+             * @default
+             */
+            network: string;
+            /** Url */
+            url?: string | null;
+            /** Username */
+            username?: string | null;
         };
         /**
          * TailorJobResponse
@@ -482,10 +1050,61 @@ export interface components {
             /** Format */
             format: string;
         };
+        /**
+         * TemplateResponse
+         * @description Serialized resume template metadata.
+         */
+        TemplateResponse: {
+            /** Category */
+            category: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Layout Config */
+            layout_config: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+            /** Preview Image Url */
+            preview_image_url: string | null;
+            /** Slug */
+            slug: string;
+        };
         /** UpdateProfileRequest */
         UpdateProfileRequest: {
             /** Name */
             name: string;
+        };
+        /**
+         * UpdateResumeRequest
+         * @description Payload to update a resume with optimistic concurrency version check.
+         */
+        UpdateResumeRequest: {
+            /** Change Summary */
+            change_summary?: string | null;
+            /** Confidence */
+            confidence?: {
+                [key: string]: number;
+            } | null;
+            content: components["schemas"]["ResumeDocument"];
+            /** Is Archived */
+            is_archived?: boolean | null;
+            /** Template Id */
+            template_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Version
+             * @description Expected current version for optimistic locking.
+             */
+            version: number;
         };
         /**
          * UploadedFileSummary
@@ -525,6 +1144,62 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VolunteerItem
+         * @description JSON Resume-compatible volunteer experience entry.
+         */
+        VolunteerItem: {
+            /** Enddate */
+            endDate?: string | null;
+            /** Highlights */
+            highlights?: components["schemas"]["BulletItem"][];
+            /** Id */
+            id?: string;
+            /**
+             * Organization
+             * @default
+             */
+            organization: string;
+            /**
+             * Position
+             * @default
+             */
+            position: string;
+            /** Startdate */
+            startDate?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /**
+         * WorkItem
+         * @description JSON Resume-compatible work experience entry with stable bullet IDs.
+         */
+        WorkItem: {
+            /** Enddate */
+            endDate?: string | null;
+            /** Highlights */
+            highlights?: components["schemas"]["BulletItem"][];
+            /** Id */
+            id?: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Position
+             * @default
+             */
+            position: string;
+            /** Startdate */
+            startDate?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Url */
+            url?: string | null;
         };
     };
     responses: never;
@@ -770,6 +1445,292 @@ export interface operations {
             };
         };
     };
+    get_resumes_v1_resumes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeSummaryResponse"][];
+                };
+            };
+        };
+    };
+    create_new_resume_v1_resumes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateResumeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_resume_upload_v1_resumes_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_resume_upload_v1_resumes_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_pasted_resume_v1_resumes_import_text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportTextRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_resume_v1_resumes__resume_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_resume_v1_resumes__resume_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateResumeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeResponse"];
+                };
+            };
+            /** @description Stale version conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeConflictResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_resume_v1_resumes__resume_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_versions_v1_resumes__resume_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeVersionSummaryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_version_v1_resumes__resume_id__versions__version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeVersionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_tailor_jobs_v1_tailor_jobs_get: {
         parameters: {
             query?: never;
@@ -912,6 +1873,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_templates_v1_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"][];
                 };
             };
         };

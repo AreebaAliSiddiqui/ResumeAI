@@ -1,0 +1,485 @@
+[
+  {
+    "id": "pdf_single_01",
+    "kind": "pdf_single",
+    "text": "Alice Johnson\nBackend Engineer\nalice.j@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Backend Engineer delivering measurable outcomes.\n\nEXPERIENCE\nBackend Engineer - Acme Corp (Jan 2021 - Present)\n- Led platform migration reducing latency 35%\n- Mentored 4 junior engineers\n\nEDUCATION\nB.S. Computer Science - State University (2019)\n\nSKILLS\nPython, FastAPI, PostgreSQL, Docker\n",
+    "expected": {
+      "name": "Alice Johnson",
+      "email": "alice.j@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_single_02",
+    "kind": "pdf_single",
+    "text": "Marcus Chen\nData Scientist\nmarcus.chen@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Data Scientist delivering measurable outcomes.\n\nEXPERIENCE\nData Scientist - Globex (Jan 2021 - Present)\n- Led platform migration reducing latency 35%\n- Mentored 4 junior engineers\n\nEDUCATION\nB.S. Computer Science - State University (2019)\n\nSKILLS\nPython, FastAPI, PostgreSQL, Docker\n",
+    "expected": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_single_03",
+    "kind": "pdf_single",
+    "text": "Priya Nair\nProduct Manager\npriya.nair@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Product Manager delivering measurable outcomes.\n\nEXPERIENCE\nProduct Manager - Initech (Jan 2021 - Present)\n- Led platform migration reducing latency 35%\n- Mentored 4 junior engineers\n\nEDUCATION\nB.S. Computer Science - State University (2019)\n\nSKILLS\nPython, FastAPI, PostgreSQL, Docker\n",
+    "expected": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_single_04",
+    "kind": "pdf_single",
+    "text": "David Brooks\nSite Reliability Engineer\ndavid.brooks@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Site Reliability Engineer delivering measurable outcomes.\n\nEXPERIENCE\nSite Reliability Engineer - CloudScale (Jan 2021 - Present)\n- Led platform migration reducing latency 35%\n- Mentored 4 junior engineers\n\nEDUCATION\nB.S. Computer Science - State University (2019)\n\nSKILLS\nPython, FastAPI, PostgreSQL, Docker\n",
+    "expected": {
+      "name": "David Brooks",
+      "email": "david.brooks@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_single_05",
+    "kind": "pdf_single",
+    "text": "Sofia Patel\nFrontend Engineer\nsofia.patel@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Frontend Engineer delivering measurable outcomes.\n\nEXPERIENCE\nFrontend Engineer - WebWorks (Jan 2021 - Present)\n- Led platform migration reducing latency 35%\n- Mentored 4 junior engineers\n\nEDUCATION\nB.S. Computer Science - State University (2019)\n\nSKILLS\nPython, FastAPI, PostgreSQL, Docker\n",
+    "expected": {
+      "name": "Sofia Patel",
+      "email": "sofia.patel@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_single_06",
+    "kind": "pdf_single",
+    "text": "Liam O'Connor\nSecurity Analyst\nliam.oc@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Security Analyst delivering measurable outcomes.\n\nEXPERIENCE\nSecurity Analyst - ShieldSec (Jan 2021 - Present)\n- Led platform migration reducing latency 35%\n- Mentored 4 junior engineers\n\nEDUCATION\nB.S. Computer Science - State University (2019)\n\nSKILLS\nPython, FastAPI, PostgreSQL, Docker\n",
+    "expected": {
+      "name": "Liam O'Connor",
+      "email": "liam.oc@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_two_col_07",
+    "kind": "pdf_two_col",
+    "text": "Hannah Abbott\nML Engineer\nhannah.a@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced ML Engineer delivering measurable outcomes.\n\nEXPERIENCE\nML Engineer - TensorLabs (2020 - 2025)\n- Built automated pipelines saving 12 hours weekly\n- Improved reliability to 99.95%\n\nEDUCATION\nM.S. Software Engineering - Tech Institute (2020)\n\nSKILLS\nTypeScript, React, Kubernetes, Terraform\n",
+    "expected": {
+      "name": "Hannah Abbott",
+      "email": "hannah.a@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_two_col_08",
+    "kind": "pdf_two_col",
+    "text": "Omar Hassan\nDevOps Engineer\nomar.hassan@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced DevOps Engineer delivering measurable outcomes.\n\nEXPERIENCE\nDevOps Engineer - PipeOps (2020 - 2025)\n- Built automated pipelines saving 12 hours weekly\n- Improved reliability to 99.95%\n\nEDUCATION\nM.S. Software Engineering - Tech Institute (2020)\n\nSKILLS\nTypeScript, React, Kubernetes, Terraform\n",
+    "expected": {
+      "name": "Omar Hassan",
+      "email": "omar.hassan@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_two_col_09",
+    "kind": "pdf_two_col",
+    "text": "Elena Rostova\nStaff Engineer\nelena.r@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Staff Engineer delivering measurable outcomes.\n\nEXPERIENCE\nStaff Engineer - CoreSys (2020 - 2025)\n- Built automated pipelines saving 12 hours weekly\n- Improved reliability to 99.95%\n\nEDUCATION\nM.S. Software Engineering - Tech Institute (2020)\n\nSKILLS\nTypeScript, React, Kubernetes, Terraform\n",
+    "expected": {
+      "name": "Elena Rostova",
+      "email": "elena.r@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_two_col_10",
+    "kind": "pdf_two_col",
+    "text": "Noah Williams\nAnalytics Lead\nnoah.w@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Analytics Lead delivering measurable outcomes.\n\nEXPERIENCE\nAnalytics Lead - MetricFlow (2020 - 2025)\n- Built automated pipelines saving 12 hours weekly\n- Improved reliability to 99.95%\n\nEDUCATION\nM.S. Software Engineering - Tech Institute (2020)\n\nSKILLS\nTypeScript, React, Kubernetes, Terraform\n",
+    "expected": {
+      "name": "Noah Williams",
+      "email": "noah.w@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_two_col_11",
+    "kind": "pdf_two_col",
+    "text": "Chloe Martin\nUX Researcher\nchloe.m@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced UX Researcher delivering measurable outcomes.\n\nEXPERIENCE\nUX Researcher - DesignHub (2020 - 2025)\n- Built automated pipelines saving 12 hours weekly\n- Improved reliability to 99.95%\n\nEDUCATION\nM.S. Software Engineering - Tech Institute (2020)\n\nSKILLS\nTypeScript, React, Kubernetes, Terraform\n",
+    "expected": {
+      "name": "Chloe Martin",
+      "email": "chloe.m@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "pdf_two_col_12",
+    "kind": "pdf_two_col",
+    "text": "Ethan Kim\nSystems Architect\nethan.k@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Systems Architect delivering measurable outcomes.\n\nEXPERIENCE\nSystems Architect - InfraNet (2020 - 2025)\n- Built automated pipelines saving 12 hours weekly\n- Improved reliability to 99.95%\n\nEDUCATION\nM.S. Software Engineering - Tech Institute (2020)\n\nSKILLS\nTypeScript, React, Kubernetes, Terraform\n",
+    "expected": {
+      "name": "Ethan Kim",
+      "email": "ethan.k@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "docx_13",
+    "kind": "docx",
+    "text": "Areeba Ali Siddiqui\nFull Stack Engineer\nareeba@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Full Stack Engineer delivering measurable outcomes.\n\nEXPERIENCE\nFull Stack Engineer - ResumeAI (Mar 2022 - Present)\n- Architected multi-tenant API serving 50k users\n- Cut CI runtime by 45%\n\nEDUCATION\nB.S. Software Engineering - National University (2018)\n\nSKILLS\nPython, SQL, Next.js, Redis\n",
+    "expected": {
+      "name": "Areeba Ali Siddiqui",
+      "email": "areeba@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "docx_14",
+    "kind": "docx",
+    "text": "Lucas Silva\nMobile Engineer\nlucas.silva@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Mobile Engineer delivering measurable outcomes.\n\nEXPERIENCE\nMobile Engineer - AppFoundry (Mar 2022 - Present)\n- Architected multi-tenant API serving 50k users\n- Cut CI runtime by 45%\n\nEDUCATION\nB.S. Software Engineering - National University (2018)\n\nSKILLS\nPython, SQL, Next.js, Redis\n",
+    "expected": {
+      "name": "Lucas Silva",
+      "email": "lucas.silva@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "docx_15",
+    "kind": "docx",
+    "text": "Maya Verma\nQA Automation Lead\nmaya.verma@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced QA Automation Lead delivering measurable outcomes.\n\nEXPERIENCE\nQA Automation Lead - QualityFirst (Mar 2022 - Present)\n- Architected multi-tenant API serving 50k users\n- Cut CI runtime by 45%\n\nEDUCATION\nB.S. Software Engineering - National University (2018)\n\nSKILLS\nPython, SQL, Next.js, Redis\n",
+    "expected": {
+      "name": "Maya Verma",
+      "email": "maya.verma@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "docx_16",
+    "kind": "docx",
+    "text": "Daniel Wright\nCloud Architect\ndaniel.w@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Cloud Architect delivering measurable outcomes.\n\nEXPERIENCE\nCloud Architect - SkyStack (Mar 2022 - Present)\n- Architected multi-tenant API serving 50k users\n- Cut CI runtime by 45%\n\nEDUCATION\nB.S. Software Engineering - National University (2018)\n\nSKILLS\nPython, SQL, Next.js, Redis\n",
+    "expected": {
+      "name": "Daniel Wright",
+      "email": "daniel.w@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "docx_17",
+    "kind": "docx",
+    "text": "Nadia Rahman\nBI Developer\nnadia.r@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced BI Developer delivering measurable outcomes.\n\nEXPERIENCE\nBI Developer - InsightCo (Mar 2022 - Present)\n- Architected multi-tenant API serving 50k users\n- Cut CI runtime by 45%\n\nEDUCATION\nB.S. Software Engineering - National University (2018)\n\nSKILLS\nPython, SQL, Next.js, Redis\n",
+    "expected": {
+      "name": "Nadia Rahman",
+      "email": "nadia.r@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "docx_18",
+    "kind": "docx",
+    "text": "Samira Malik\nEngineering Manager\nsamira.m@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Engineering Manager delivering measurable outcomes.\n\nEXPERIENCE\nEngineering Manager - ScaleOps (Mar 2022 - Present)\n- Architected multi-tenant API serving 50k users\n- Cut CI runtime by 45%\n\nEDUCATION\nB.S. Software Engineering - National University (2018)\n\nSKILLS\nPython, SQL, Next.js, Redis\n",
+    "expected": {
+      "name": "Samira Malik",
+      "email": "samira.m@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "intl_name_19",
+    "kind": "text",
+    "text": "José García\nIngeniero de Software\njose.garcia@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Ingeniero de Software delivering measurable outcomes.\n\nEXPERIENCE\nIngeniero de Software - IberiaTech (2019 - Present)\n- Designed distributed services across 3 regions\n- Improved throughput by 2x\n\nEDUCATION\nM.S. Computer Science - International University (2018)\n\nSKILLS\nPython, Go, Kafka, PostgreSQL\n",
+    "expected": {
+      "name": "José García",
+      "email": "jose.garcia@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "intl_name_20",
+    "kind": "text",
+    "text": "Lukas Müller\nBackend Entwickler\nlukas.mueller@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Backend Entwickler delivering measurable outcomes.\n\nEXPERIENCE\nBackend Entwickler - AlpenSoft (2019 - Present)\n- Designed distributed services across 3 regions\n- Improved throughput by 2x\n\nEDUCATION\nM.S. Computer Science - International University (2018)\n\nSKILLS\nPython, Go, Kafka, PostgreSQL\n",
+    "expected": {
+      "name": "Lukas Müller",
+      "email": "lukas.mueller@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "intl_name_21",
+    "kind": "text",
+    "text": "François Dupont\nData Engineer\nfrancois.d@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Data Engineer delivering measurable outcomes.\n\nEXPERIENCE\nData Engineer - Hexagone AI (2019 - Present)\n- Designed distributed services across 3 regions\n- Improved throughput by 2x\n\nEDUCATION\nM.S. Computer Science - International University (2018)\n\nSKILLS\nPython, Go, Kafka, PostgreSQL\n",
+    "expected": {
+      "name": "François Dupont",
+      "email": "francois.d@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "intl_name_22",
+    "kind": "text",
+    "text": "김민수\nPlatform Engineer\nminsu.kim@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Platform Engineer delivering measurable outcomes.\n\nEXPERIENCE\nPlatform Engineer - SeoulCloud (2019 - Present)\n- Designed distributed services across 3 regions\n- Improved throughput by 2x\n\nEDUCATION\nM.S. Computer Science - International University (2018)\n\nSKILLS\nPython, Go, Kafka, PostgreSQL\n",
+    "expected": {
+      "name": "김민수",
+      "email": "minsu.kim@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "intl_name_23",
+    "kind": "text",
+    "text": "يوسف علي\nSolutions Architect\nyusuf.ali@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Solutions Architect delivering measurable outcomes.\n\nEXPERIENCE\nSolutions Architect - DesertNet (2019 - Present)\n- Designed distributed services across 3 regions\n- Improved throughput by 2x\n\nEDUCATION\nM.S. Computer Science - International University (2018)\n\nSKILLS\nPython, Go, Kafka, PostgreSQL\n",
+    "expected": {
+      "name": "يوسف علي",
+      "email": "yusuf.ali@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "missing_dates_24",
+    "kind": "text",
+    "text": "Tariq Mehmood\nOperations Analyst\ntariq.m@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Operations Analyst delivering measurable outcomes.\n\nEXPERIENCE\nOperations Analyst - LogiCore\n- Documented APIs and onboarding runbooks\n- Reduced support tickets by 28%\n\nEDUCATION\nB.A. Information Systems - Metro College\n\nSKILLS\nWriting, Markdown, Git, API Docs\n",
+    "expected": {
+      "name": "Tariq Mehmood",
+      "email": "tariq.m@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "missing_dates_25",
+    "kind": "text",
+    "text": "Grace Park\nContent Strategist\ngrace.park@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Content Strategist delivering measurable outcomes.\n\nEXPERIENCE\nContent Strategist - WordCraft\n- Documented APIs and onboarding runbooks\n- Reduced support tickets by 28%\n\nEDUCATION\nB.A. Information Systems - Metro College\n\nSKILLS\nWriting, Markdown, Git, API Docs\n",
+    "expected": {
+      "name": "Grace Park",
+      "email": "grace.park@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "missing_dates_26",
+    "kind": "text",
+    "text": "Ravi Kumar\nEmbedded Engineer\nravi.k@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Embedded Engineer delivering measurable outcomes.\n\nEXPERIENCE\nEmbedded Engineer - ChipWorks\n- Documented APIs and onboarding runbooks\n- Reduced support tickets by 28%\n\nEDUCATION\nB.A. Information Systems - Metro College\n\nSKILLS\nWriting, Markdown, Git, API Docs\n",
+    "expected": {
+      "name": "Ravi Kumar",
+      "email": "ravi.k@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "missing_dates_27",
+    "kind": "text",
+    "text": "Claire Bennett\nTechnical Writer\nclaire.b@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Technical Writer delivering measurable outcomes.\n\nEXPERIENCE\nTechnical Writer - DocuFlow\n- Documented APIs and onboarding runbooks\n- Reduced support tickets by 28%\n\nEDUCATION\nB.A. Information Systems - Metro College\n\nSKILLS\nWriting, Markdown, Git, API Docs\n",
+    "expected": {
+      "name": "Claire Bennett",
+      "email": "claire.b@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "linkedin_zip_28",
+    "kind": "linkedin_zip",
+    "linkedin": {
+      "profile": {
+        "first": "Amna",
+        "last": "Farooq",
+        "headline": "Senior Analyst",
+        "summary": "Senior Analyst focused on high-impact systems.",
+        "city": "Remote"
+      },
+      "email": "amna.f@example.com",
+      "positions": [
+        {
+          "company": "FinEdge",
+          "title": "Senior Analyst",
+          "description": "Shipped core product roadmap",
+          "start": "2021",
+          "end": "Present"
+        }
+      ],
+      "education": [
+        {
+          "school": "Global University",
+          "degree": "B.S.",
+          "start": "2016",
+          "end": "2020"
+        }
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "Communication"
+      ]
+    },
+    "expected": {
+      "name": "Amna Farooq",
+      "email": "amna.f@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "linkedin_zip_29",
+    "kind": "linkedin_zip",
+    "linkedin": {
+      "profile": {
+        "first": "Carlos",
+        "last": "Mendez",
+        "headline": "Data Engineer",
+        "summary": "Data Engineer focused on high-impact systems.",
+        "city": "Remote"
+      },
+      "email": "carlos.m@example.com",
+      "positions": [
+        {
+          "company": "OrbitData",
+          "title": "Data Engineer",
+          "description": "Shipped core product roadmap",
+          "start": "2021",
+          "end": "Present"
+        }
+      ],
+      "education": [
+        {
+          "school": "Global University",
+          "degree": "B.S.",
+          "start": "2016",
+          "end": "2020"
+        }
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "Communication"
+      ]
+    },
+    "expected": {
+      "name": "Carlos Mendez",
+      "email": "carlos.m@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  },
+  {
+    "id": "linkedin_zip_30",
+    "kind": "linkedin_zip",
+    "linkedin": {
+      "profile": {
+        "first": "Zara",
+        "last": "Qureshi",
+        "headline": "Product Designer",
+        "summary": "Product Designer focused on high-impact systems.",
+        "city": "Remote"
+      },
+      "email": "zara.q@example.com",
+      "positions": [
+        {
+          "company": "HealthPulse",
+          "title": "Product Designer",
+          "description": "Shipped core product roadmap",
+          "start": "2021",
+          "end": "Present"
+        }
+      ],
+      "education": [
+        {
+          "school": "Global University",
+          "degree": "B.S.",
+          "start": "2016",
+          "end": "2020"
+        }
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "Communication"
+      ]
+    },
+    "expected": {
+      "name": "Zara Qureshi",
+      "email": "zara.q@example.com",
+      "min_work": 1,
+      "min_education": 1,
+      "min_skills": 3,
+      "expect_stable_bullet_ids": true
+    }
+  }
+]
