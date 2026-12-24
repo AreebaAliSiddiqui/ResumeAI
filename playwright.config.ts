@@ -21,5 +21,6 @@ export default defineConfig({
     url: 'http://127.0.0.1:3000/api/healthz',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    env: { BETTER_AUTH_SECRET: 'e2e-only-secret-not-used-anywhere-else' },
   },
 });

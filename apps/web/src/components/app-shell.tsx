@@ -15,16 +15,9 @@ import {
   Search,
   Settings,
   Sun,
-  User,
 } from 'lucide-react';
 import {
   BrandLogo,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -35,19 +28,49 @@ import {
 } from '@resumeai/ui';
 import { useTheme } from './providers';
 import { ThemeToggle } from './theme-toggle';
+import { getInitial, UserMenu } from './user-menu';
+import { authClient } from '@/lib/auth-client';
 
 const sidebarItems = [
   { href: '/app', label: 'Dashboard', icon: Home },
   { href: '/app#recent', label: 'Documents', icon: FileText },
   { href: '/app#activity', label: 'Templates', icon: LayoutTemplate },
   { href: '/app#stats', label: 'Analytics', icon: BarChart3 },
-  { href: '/privacy', label: 'Integrations', icon: Plug },
+  { href: '/app/settings?tab=linked', label: 'Integrations', icon: Plug },
   { href: '/app/settings', label: 'Settings', icon: Settings },
 ];
+
+/** Tracks which dashboard section is open, and points it out when it is chosen. */
+function useDashboardSection(pathname: string) {
+  const [hash, setHash] = React.useState('');
+
+  React.useEffect(() => {
+    const sync = (): void => {
+      setHash(window.location.hash.slice(1));
+    };
+    sync();
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+    };
+  }, [pathname]);
+
+  React.useEffect(() => {
+    const section = hash ? document.getElementById(hash) : null;
+    if (!section || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ring = '0 0 0 3px var(--color-gold)';
+    section.animate([{ boxShadow: ring }, { boxShadow: ring, offset: 0.6 }, {}], 1200);
+  }, [hash]);
+
+  return { hash, visitSection: setHash };
+}
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.ReactElement {
   const { theme, setTheme } = useTheme();
   const pathname = usePathname();
+  const { data, isPending } = authClient.useSession();
+  const user = data?.user;
+  const { hash, visitSection } = useDashboardSection(pathname);
   const handleNavigate = (): void => {
     onNavigate?.();
   };
@@ -56,7 +79,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
     <div className="flex h-full flex-col bg-[var(--color-sidebar-bg)] text-[var(--color-sidebar-text)]">
       <div className="flex h-16 items-center px-5">
         <Link
-          href="/"
+          href="/app"
           onClick={handleNavigate}
           className="rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-gold)]"
         >
@@ -67,12 +90,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
       <nav aria-label="Workspace navigation" className="mt-2 flex-1 space-y-1 px-3">
         {sidebarItems.map((item) => {
           const Icon = item.icon;
-          const isActive = !item.href.includes('#') && pathname === item.href;
+          const [path, section = ''] = item.href.split('#');
+          const isActive = pathname === path && hash === section;
           return (
             <Link
               key={item.label}
               href={item.href}
-              onClick={handleNavigate}
+              onClick={() => {
+                handleNavigate();
+                visitSection(section);
+              }}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
                 'flex items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-sm font-medium transition-colors',
@@ -132,14 +159,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
 
         <div className="mt-4 flex items-center gap-3 rounded-[var(--radius-md)] bg-[var(--color-sidebar-surface)] px-3 py-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-sidebar-active)] text-xs font-semibold text-[var(--color-gold)]">
-            SD
+            {user ? getInitial(user.name) : isPending ? '' : 'G'}
           </div>
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-[var(--color-sidebar-text)]">
-              Sample User
+              {user?.name ?? (isPending ? 'Loading...' : 'Guest')}
             </p>
             <p className="truncate text-[11px] text-[var(--color-sidebar-text-muted)]">
-              Workspace preview
+              {user?.email ?? (isPending ? '' : 'Workspace preview')}
             </p>
           </div>
         </div>
@@ -235,30 +262,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
                 <Bell className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label="Open user menu"
-                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-full)] bg-[var(--color-primary)] text-xs font-semibold text-[var(--color-primary-foreground)] transition-opacity hover:opacity-90"
-                  >
-                    <User className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>Sample User</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/">Landing Page</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/privacy">Privacy Policy</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/terms">Terms of Service</Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <UserMenu />
             </div>
           </header>
 

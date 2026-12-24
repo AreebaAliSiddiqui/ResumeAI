@@ -10,7 +10,9 @@ import {
   Input,
 } from '@resumeai/ui';
 import { AlertTriangle } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+
+import { FormMessage } from '@/components/form-message';
 
 interface DeleteAccountModalProps {
   open: boolean;
@@ -27,9 +29,16 @@ export function DeleteAccountModal({
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  useEffect(() => {
+    if (!open) {
+      setConfirmation('');
+      setError(null);
+    }
+  }, [open]);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (confirmation.trim() !== 'DELETE') {
+    if (confirmation !== 'DELETE') {
       setError('Type DELETE to confirm account deletion.');
       return;
     }
@@ -38,8 +47,10 @@ export function DeleteAccountModal({
     try {
       await onConfirmDelete();
       onOpenChange(false);
-    } catch {
-      setError('Failed to delete account. Please try again.');
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'Failed to delete account. Please try again.',
+      );
     } finally {
       setDeleting(false);
     }
@@ -48,8 +59,8 @@ export function DeleteAccountModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[420px]">
-        <DialogHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/15 text-amber-600">
+        <DialogHeader className="mb-4 items-center text-center">
+          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-warning-soft)] text-[var(--color-warning)]">
             <AlertTriangle className="h-6 w-6" />
           </div>
           <DialogTitle>Delete Account</DialogTitle>
@@ -67,6 +78,7 @@ export function DeleteAccountModal({
               id="delete-confirm-input"
               type="text"
               placeholder="DELETE"
+              autoComplete="off"
               value={confirmation}
               onChange={(e) => {
                 setConfirmation(e.target.value);
@@ -75,16 +87,12 @@ export function DeleteAccountModal({
             />
           </div>
 
-          {error ? (
-            <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">
-              {error}
-            </p>
-          ) : null}
+          {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
           <Button
             type="submit"
             variant="destructive"
-            disabled={deleting || confirmation.trim() !== 'DELETE'}
+            disabled={deleting || confirmation !== 'DELETE'}
             className="w-full justify-center"
           >
             {deleting ? 'Deleting Account...' : 'Delete Account'}

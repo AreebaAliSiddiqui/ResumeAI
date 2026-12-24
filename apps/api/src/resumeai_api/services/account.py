@@ -1,28 +1,27 @@
 """Account lifecycle services: profile, sessions, data export, and account deletion."""
 
-import io
-import json
 import uuid
-import zipfile
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Annotated
 
-from pydantic import BaseModel, Field
-from sqlalchemy import select
+from pydantic import BaseModel, StringConstraints
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
-from resumeai_api.models.account import Account
 from resumeai_api.models.audit_event import AuditEvent
 from resumeai_api.models.job import JobRecord
 from resumeai_api.models.session import AuthSession
 from resumeai_api.models.user import User
+from resumeai_api.models.verification import Verification
 from resumeai_api.repositories.entities import (
     AccountRepository,
     AuditEventRepository,
     AuthSessionRepository,
-    FileRepository,
     JobRepository,
 )
+
+EXPORT_JOB_TYPE = "account_export"
 
 
 class AccountProfile(BaseModel):
@@ -38,7 +37,7 @@ class AccountProfile(BaseModel):
 
 
 class UpdateProfileRequest(BaseModel):
-    name: str = Field(..., min_length=1, max_length=255)
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 
 
 class SessionSummary(BaseModel):
@@ -74,7 +73,7 @@ def get_account_profile(session: Session, user: User) -> AccountProfile:
 
 def update_account_profile(session: Session, user: User, name: str) -> AccountProfile:
     db_user = session.execute(select(User).where(User.id == user.id)).scalar_one()
-    db_user.name = name.strip()
+    db_user.name = name
     AuditEventRepository(session).create(
         user_id=user.id,
         record=AuditEvent(
@@ -90,7 +89,11 @@ def update_account_profile(session: Session, user: User, name: str) -> AccountPr
 
 
 def list_user_sessions(session: Session, user_id: uuid.UUID) -> list[SessionSummary]:
-    rows: list[AuthSession] = AuthSessionRepository(session).list(user_id=user_id)
+    rows = session.scalars(
+        select(AuthSession)
+        .where(AuthSession.user_id == user_id, AuthSession.expires_at > datetime.now(UTC))
+        .order_by(AuthSession.created_at.desc())
+    )
     return [
         SessionSummary(
             id=row.id,
@@ -119,66 +122,24 @@ def revoke_user_session(session: Session, user_id: uuid.UUID, session_id: uuid.U
     return deleted
 
 
-def build_user_export_zip(session: Session, user_id: uuid.UUID) -> bytes:
-    """Build an in-memory ZIP archive of all user-scoped records."""
-    user = session.execute(select(User).where(User.id == user_id)).scalar_one()
-    files = FileRepository(session).list(user_id=user_id, limit=1000)
-    jobs = JobRepository(session).list(user_id=user_id, limit=1000)
-    audits = AuditEventRepository(session).list(user_id=user_id, limit=1000)
-    accounts: list[Account] = AccountRepository(session).list(user_id=user_id, limit=100)
-
-    payload = {
-        "user": {
-            "id": str(user.id),
-            "name": user.name,
-            "email": user.email,
-            "email_verified": user.email_verified,
-            "two_factor_enabled": user.two_factor_enabled,
-            "created_at": user.created_at.isoformat(),
-        },
-        "linked_providers": [a.provider_id for a in accounts],
-        "files": [
-            {
-                "id": str(f.id),
-                "original_filename": f.original_filename,
-                "content_type": f.content_type,
-                "size_bytes": f.size_bytes,
-                "object_key": f.object_key,
-            }
-            for f in files
-        ],
-        "jobs": [
-            {
-                "id": str(j.id),
-                "job_type": j.job_type,
-                "status": j.status,
-                "created_at": j.created_at.isoformat(),
-            }
-            for j in jobs
-        ],
-        "audit_events": [
-            {
-                "id": str(a.id),
-                "action": a.action,
-                "resource_type": a.resource_type,
-                "created_at": a.created_at.isoformat(),
-            }
-            for a in audits
-        ],
-    }
-
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("account_export.json", json.dumps(payload, indent=2))
-    return buf.getvalue()
-
-
 def enqueue_data_export(session: Session, user_id: uuid.UUID) -> ExportJobResponse:
+    active = session.scalar(
+        select(JobRecord)
+        .where(
+            JobRecord.user_id == user_id,
+            JobRecord.job_type == EXPORT_JOB_TYPE,
+            JobRecord.status.in_(("queued", "processing")),
+        )
+        .limit(1)
+    )
+    if active is not None:
+        return ExportJobResponse(job_id=active.id, status=active.status)
+
     job = JobRepository(session).create(
         user_id=user_id,
         record=JobRecord(
             user_id=user_id,
-            job_type="account_export",
+            job_type=EXPORT_JOB_TYPE,
             status="queued",
             payload={"user_id": str(user_id)},
         ),
@@ -207,5 +168,16 @@ def delete_user_account(
         delete_storage_prefix(f"{user_id}/")
     db_user = session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
     if db_user is not None:
+        # Verification rows have no foreign key, so remove this user's tokens explicitly.
+        session.execute(
+            delete(Verification).where(
+                or_(
+                    Verification.value == str(user_id),
+                    Verification.identifier == db_user.email,
+                    Verification.value.contains(f'"{db_user.email}"', autoescape=True),
+                    Verification.value.contains(f'"{user_id}"', autoescape=True),
+                )
+            )
+        )
         session.delete(db_user)
         session.commit()

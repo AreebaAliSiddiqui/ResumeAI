@@ -40,6 +40,7 @@ class WorkerSettings(BaseSettings):
     sentry_dsn: str | None = None
     release_version: str = "0.1.0"
     health_port: int = 8001
+    export_poll_seconds: float = 5.0
 
     @model_validator(mode="after")
     def validate_required_settings(self) -> "WorkerSettings":

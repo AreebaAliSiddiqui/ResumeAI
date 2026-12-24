@@ -3,6 +3,7 @@
 import { Button } from '@resumeai/ui';
 import { useState } from 'react';
 
+import { FormMessage } from '@/components/form-message';
 import { authClient } from '@/lib/auth-client';
 
 interface OAuthButtonsProps {
@@ -11,14 +12,22 @@ interface OAuthButtonsProps {
 
 export function OAuthButtons({ callbackURL = '/app' }: OAuthButtonsProps) {
   const [loadingProvider, setLoadingProvider] = useState<'google' | 'github' | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleOAuth(provider: 'google' | 'github') {
+    setError(null);
     setLoadingProvider(provider);
     try {
-      await authClient.signIn.social({
+      const result = await authClient.signIn.social({
         provider,
         callbackURL,
+        errorCallbackURL: '/sign-in',
       });
+      if (result.error) {
+        setError(result.error.message || 'This sign-in option is unavailable right now.');
+      }
+    } catch {
+      setError('This sign-in option is unavailable right now.');
     } finally {
       setLoadingProvider(null);
     }
@@ -28,7 +37,7 @@ export function OAuthButtons({ callbackURL = '/app' }: OAuthButtonsProps) {
     <div className="space-y-4">
       <div className="relative flex items-center py-1">
         <div className="flex-grow border-t border-[var(--color-border)]" />
-        <span className="mx-3 flex-shrink text-xs text-[var(--color-text-muted)]">
+        <span className="mx-3 flex-shrink text-xs text-[var(--color-text-secondary)]">
           or continue with
         </span>
         <div className="flex-grow border-t border-[var(--color-border)]" />
@@ -74,6 +83,7 @@ export function OAuthButtons({ callbackURL = '/app' }: OAuthButtonsProps) {
           <span>{loadingProvider === 'github' ? 'Connecting...' : 'GitHub'}</span>
         </Button>
       </div>
+      {error ? <FormMessage tone="error">{error}</FormMessage> : null}
     </div>
   );
 }

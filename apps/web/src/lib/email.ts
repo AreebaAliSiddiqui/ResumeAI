@@ -27,6 +27,7 @@ function createSmtpTransport() {
     host,
     port,
     secure: port === 465,
+    requireTLS: process.env.NODE_ENV === 'production' && port !== 465,
     auth: { user, pass },
   });
 }
@@ -38,9 +39,14 @@ export async function sendTransactionalEmail({
 }: SendMailOptions): Promise<boolean> {
   const transport = createSmtpTransport();
   if (!transport) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('SMTP_USER and SMTP_PASSWORD must be set to send email.');
+    }
+    const link = /<a[^>]*href="([^"]+)"/.exec(html)?.[1]?.replaceAll('&amp;', '&');
+    console.warn(`[email] SMTP is not configured. Skipped "${subject}"${link ? `: ${link}` : ''}`);
     return false;
   }
-  const from = process.env.EMAIL_FROM || 'codeonexain@gmail.com';
+  const from = process.env.EMAIL_FROM || 'noreply@tailor.example.com';
   await transport.sendMail({
     from,
     to,
@@ -50,11 +56,11 @@ export async function sendTransactionalEmail({
   return true;
 }
 
-export async function sendVerificationEmail(to: string, verifyUrl: string, name?: string) {
-  const html = await render(VerificationEmail({ verifyUrl, ...(name ? { name } : {}) }));
+export async function sendVerificationEmail(to: string, code: string) {
+  const html = await render(VerificationEmail({ code }));
   return sendTransactionalEmail({
     to,
-    subject: 'Verify your Tailor email address',
+    subject: `${code} is your Tailor verification code`,
     html,
   });
 }

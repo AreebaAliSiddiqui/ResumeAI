@@ -38,6 +38,9 @@ class Settings(BaseSettings):
         default=None, description="Cloudflare R2 S3-compatible endpoint URL."
     )
     r2_bucket_name: str | None = Field(default=None, description="Cloudflare R2 bucket name.")
+    r2_region: str = Field(default="auto", description="S3 region for object storage.")
+    r2_access_key_id: str | None = Field(default=None, description="Object storage access key.")
+    r2_secret_access_key: str | None = Field(default=None, description="Object storage secret.")
     auth_secret: str | None = Field(default=None, description="Signing secret for authentication.")
     better_auth_jwks_url: str | None = Field(
         default=None, description="JWKS URL for verifying Better Auth JWTs."

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import inspect, select
+from sqlalchemy import inspect, select, text
 
 from resumeai_api.db.session import create_db_engine, create_session_factory
 from resumeai_api.models import (
@@ -26,9 +26,11 @@ EXPECTED_TABLES = {
     "jobs",
     "audit_events",
     "feature_flags",
+    "two_factors",
+    "jwks",
 }
 
-USER_OWNED_TABLES = {"sessions", "accounts", "files", "jobs", "audit_events"}
+USER_OWNED_TABLES = {"sessions", "accounts", "files", "jobs", "audit_events", "two_factors"}
 
 
 def _alembic_config(db_url: str) -> Config:
@@ -143,5 +145,28 @@ def test_deleting_user_cascades_to_user_owned_tables(tmp_path: Path) -> None:
             assert session.execute(select(FileRecord)).scalars().all() == []
             assert session.execute(select(JobRecord)).scalars().all() == []
             assert session.execute(select(AuditEvent)).scalars().all() == []
+    finally:
+        engine.dispose()
+
+
+def test_better_auth_schema_normalises_hand_patched_database(tmp_path: Path) -> None:
+    db_url = f"sqlite:///{(tmp_path / 'patched.db').as_posix()}"
+    cfg = _alembic_config(db_url)
+    command.upgrade(cfg, "0002_two_factor_auth")
+
+    engine = create_db_engine(db_url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text('ALTER TABLE two_factors ADD COLUMN "failedVerificationCount" INT'))
+            conn.execute(text('ALTER TABLE two_factors ADD COLUMN "lockedUntil" TIMESTAMP'))
+            conn.execute(text("ALTER TABLE two_factors ADD COLUMN verified BOOLEAN"))
+            conn.execute(text('CREATE TABLE jwks (id TEXT PRIMARY KEY, "publicKey" TEXT)'))
+        command.upgrade(cfg, "head")
+
+        inspector = inspect(engine)
+        two_factor = {col["name"] for col in inspector.get_columns("two_factors")}
+        assert {"verified", "failed_verification_count", "locked_until"} <= two_factor
+        assert not {"failedVerificationCount", "lockedUntil"} & two_factor
+        assert "public_key" in {col["name"] for col in inspector.get_columns("jwks")}
     finally:
         engine.dispose()

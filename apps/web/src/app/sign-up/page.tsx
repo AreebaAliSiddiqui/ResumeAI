@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { AuthLayout } from '@/components/auth-layout';
+import { FormMessage } from '@/components/form-message';
+import { startNavigationProgress } from '@/components/navigation-progress';
 import { OAuthButtons } from '@/components/oauth-buttons';
 import { TurnstileWidget } from '@/components/turnstile-widget';
 import { authClient } from '@/lib/auth-client';
@@ -18,6 +20,7 @@ export default function SignUpPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -31,7 +34,6 @@ export default function SignUpPage() {
           name: name.trim(),
           email: email.trim(),
           password,
-          callbackURL: '/app',
         },
         turnstileToken ? { headers: { 'x-turnstile-token': turnstileToken } } : undefined,
       );
@@ -39,11 +41,13 @@ export default function SignUpPage() {
         setError(result.error.message || 'Unable to create account.');
         return;
       }
+      startNavigationProgress();
       router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
     } catch {
       setError('Something went wrong. Please try again.');
     } finally {
       setSubmitting(false);
+      setAttempt((prev) => prev + 1);
     }
   }
 
@@ -54,7 +58,7 @@ export default function SignUpPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
             Sign Up
           </h1>
-          <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">
+          <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">
             Create your account. Start tailoring your documents today.
           </p>
         </div>
@@ -118,20 +122,16 @@ export default function SignUpPage() {
                   setShowPassword((prev) => !prev);
                 }}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
 
-          <TurnstileWidget onTokenChange={setTurnstileToken} />
+          <TurnstileWidget onTokenChange={setTurnstileToken} attempt={attempt} />
 
-          {error ? (
-            <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">
-              {error}
-            </p>
-          ) : null}
+          {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
           <Button type="submit" disabled={submitting} className="w-full justify-center gap-2">
             <span>{submitting ? 'Creating Account...' : 'Create Account'}</span>
@@ -141,9 +141,9 @@ export default function SignUpPage() {
 
         <OAuthButtons callbackURL="/app" />
 
-        <p className="text-center text-xs text-[var(--color-text-muted)]">
+        <p className="text-center text-xs text-[var(--color-text-secondary)]">
           Already have an account?{' '}
-          <Link href="/sign-in" className="font-medium text-[var(--color-accent)] hover:underline">
+          <Link href="/sign-in" className="font-medium text-[var(--color-primary)] hover:underline">
             Sign in
           </Link>
         </p>

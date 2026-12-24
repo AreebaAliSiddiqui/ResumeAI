@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     const verification = await verifyTurnstileToken(headerToken ?? bodyToken, remoteIp);
     if (!verification.success) {
       return NextResponse.json(
-        { message: 'Turnstile security check failed. Please retry.' },
+        { message: 'Security check not completed. Wait for it to finish, then try again.' },
         { status: 400 },
       );
     }

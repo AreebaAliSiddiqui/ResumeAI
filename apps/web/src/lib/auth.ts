@@ -1,6 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { nextCookies } from 'better-auth/next-js';
-import { jwt, magicLink, twoFactor } from 'better-auth/plugins';
+import { emailOTP, jwt, magicLink, twoFactor } from 'better-auth/plugins';
 import { Pool } from 'pg';
 
 import { sendMagicLinkEmail, sendPasswordResetEmail, sendVerificationEmail } from '@/lib/email';
@@ -23,10 +23,27 @@ function getPgPool(): Pool | undefined {
 
 const pool = getPgPool();
 
+const LOCAL_DEV_SECRET = 'local-dev-secret-change-in-production-32chars';
+const MAX_USER_AGENT_LENGTH = 512;
+
+function getAuthSecret(): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (secret) {
+    return secret;
+  }
+  // `next build` evaluates this module without runtime secrets. A running production server
+  // must never fall back to a public secret: anyone could forge session cookies with it.
+  const isBuild = process.env.NEXT_PHASE === 'phase-production-build';
+  if (process.env.NODE_ENV === 'production' && !isBuild) {
+    throw new Error('BETTER_AUTH_SECRET must be set in production.');
+  }
+  return LOCAL_DEV_SECRET;
+}
+
 export const auth = betterAuth({
   appName: 'Tailor',
   baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
-  secret: process.env.BETTER_AUTH_SECRET || 'local-dev-secret-change-in-production-32chars',
+  secret: getAuthSecret(),
   ...(pool ? { database: pool } : {}),
   advanced: {
     database: {
@@ -45,6 +62,8 @@ export const auth = betterAuth({
         type: 'string',
         required: false,
         defaultValue: 'user',
+        // Never accept a role from the client: sign-up would let anyone become an admin.
+        input: false,
       },
     },
   },
@@ -89,16 +108,15 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+    revokeSessionsOnPasswordReset: true,
     async sendResetPassword({ user, url }) {
       await sendPasswordResetEmail(user.email, url);
     },
   },
   emailVerification: {
     sendOnSignUp: true,
+    sendOnSignIn: true,
     autoSignInAfterVerification: true,
-    async sendVerificationEmail({ user, url }) {
-      await sendVerificationEmail(user.email, url, user.name);
-    },
   },
   socialProviders: {
     ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
@@ -118,12 +136,51 @@ export const auth = betterAuth({
         }
       : {}),
   },
+  databaseHooks: {
+    session: {
+      create: {
+        // The column holds 512 characters; a longer header would otherwise fail the sign-in.
+        before: (session) =>
+          Promise.resolve({
+            data: {
+              ...session,
+              userAgent: session.userAgent?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
+            },
+          }),
+      },
+    },
+  },
   rateLimit: {
     enabled: true,
     window: 60,
     max: 30,
+    // Read on every page and by the API. Once limited, signed-in users would look signed out.
+    customRules: { '/get-session': false, '/jwks': false },
   },
+  // Codes only verify an email address. The plugin's passwordless sign-in and reset endpoints
+  // would skip Turnstile and two-factor authentication.
+  disabledPaths: [
+    '/sign-in/email-otp',
+    '/forget-password/email-otp',
+    '/email-otp/request-password-reset',
+    '/email-otp/reset-password',
+    '/email-otp/request-email-change',
+    '/email-otp/change-email',
+  ],
   plugins: [
+    emailOTP({
+      overrideDefaultEmailVerification: true,
+      otpLength: 6,
+      expiresIn: 600,
+      allowedAttempts: 5,
+      storeOTP: 'encrypted',
+      rateLimit: { window: 60, max: 5 },
+      async sendVerificationOTP({ email, otp, type }) {
+        if (type === 'email-verification') {
+          await sendVerificationEmail(email, otp);
+        }
+      },
+    }),
     magicLink({
       expiresIn: 600,
       async sendMagicLink({ email, url }) {
@@ -138,6 +195,8 @@ export const auth = betterAuth({
           fields: {
             userId: 'user_id',
             backupCodes: 'backup_codes',
+            failedVerificationCount: 'failed_verification_count',
+            lockedUntil: 'locked_until',
           },
         },
         user: {
@@ -147,7 +206,18 @@ export const auth = betterAuth({
         },
       },
     }),
-    jwt(),
+    jwt({
+      schema: {
+        jwks: {
+          fields: {
+            publicKey: 'public_key',
+            privateKey: 'private_key',
+            createdAt: 'created_at',
+            expiresAt: 'expires_at',
+          },
+        },
+      },
+    }),
     nextCookies(),
   ],
 });

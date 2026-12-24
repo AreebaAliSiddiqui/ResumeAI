@@ -6,6 +6,7 @@ import { DataExportEmail } from '../emails/data-export-email';
 import { MagicLinkEmail } from '../emails/magic-link-email';
 import { PasswordResetEmail } from '../emails/password-reset-email';
 import { VerificationEmail } from '../emails/verification-email';
+import { auth } from './auth';
 import { verifyTurnstileToken } from './turnstile';
 
 describe('Turnstile verification', () => {
@@ -34,11 +35,9 @@ describe('Turnstile verification', () => {
 
 describe('Transactional React Email templates', () => {
   it('renders all 5 Tailor email templates', async () => {
-    const vHtml = await render(
-      VerificationEmail({ verifyUrl: 'https://tailor.example.com/verify?t=1', name: 'Faizan' }),
-    );
-    expect(vHtml).toContain('Verify Email');
-    expect(vHtml).toContain('Hi Faizan,');
+    const vHtml = await render(VerificationEmail({ code: '482913' }));
+    expect(vHtml).toContain('482913');
+    expect(vHtml).toContain('expires in 10 minutes');
 
     const mHtml = await render(
       MagicLinkEmail({ magicUrl: 'https://tailor.example.com/magic?t=2' }),
@@ -57,5 +56,26 @@ describe('Transactional React Email templates', () => {
 
     const aHtml = await render(AccountDeletedEmail());
     expect(aHtml).toContain('permanently removed');
+  });
+});
+
+describe('Auth rate limits', () => {
+  it('never rate limits session checks, but still limits sign-in', async () => {
+    const statuses = async (path: string, init?: RequestInit) => {
+      const seen = new Set<number>();
+      for (let i = 0; i < 40; i++) {
+        const response = await auth.handler(
+          new Request(`http://localhost:3000/api/auth${path}`, {
+            ...init,
+            headers: { 'x-forwarded-for': '203.0.113.7', 'content-type': 'application/json' },
+          }),
+        );
+        seen.add(response.status);
+      }
+      return seen;
+    };
+
+    expect(await statuses('/get-session')).not.toContain(429);
+    expect(await statuses('/sign-in/email', { method: 'POST', body: '{}' })).toContain(429);
   });
 });

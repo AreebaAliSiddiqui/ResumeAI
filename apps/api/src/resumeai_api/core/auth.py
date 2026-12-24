@@ -6,7 +6,6 @@ from typing import Annotated, Protocol
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from resumeai_api.core.config import Settings
 from resumeai_api.models.user import User
@@ -35,13 +34,6 @@ class RemoteJwksVerifier:
             options={"verify_aud": False},
         )
         return dict(decoded)
-
-
-def get_db_session(request: Request) -> Session:
-    """Yield a request-scoped SQLAlchemy session."""
-    session_factory = request.app.state.session_factory
-    session: Session = session_factory()
-    return session
 
 
 def _extract_bearer_token(request: Request) -> str:
@@ -84,6 +76,11 @@ def get_current_user(
     token = _extract_bearer_token(request)
     try:
         claims = verifier.decode_token(token)
+    except jwt.PyJWKClientConnectionError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to reach the authentication key service.",
+        ) from exc
     except jwt.PyJWTError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

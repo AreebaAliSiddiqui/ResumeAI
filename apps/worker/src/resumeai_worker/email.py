@@ -2,6 +2,7 @@
 
 import html
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 from resumeai_worker.settings import WorkerSettings
@@ -35,13 +36,14 @@ def _wrap_tailor_email(*, title: str, body_html: str, cta_label: str, cta_url: s
     )
 
 
-def render_verification_email(*, verify_url: str) -> tuple[str, str]:
-    subject = "Verify your Tailor email address"
+def render_verification_email(*, code: str) -> tuple[str, str]:
+    subject = f"{code} is your Tailor verification code"
     body = _wrap_tailor_email(
         title="Verify your email",
-        body_html="<p>Confirm your email address to activate your Tailor account.</p>",
-        cta_label="Verify Email",
-        cta_url=verify_url,
+        body_html="<p>Enter this code to activate your account. It expires in 10 minutes.</p>"
+        f"<p style='font-size:28px;font-weight:700;letter-spacing:0.3em;'>{html.escape(code)}</p>",
+        cta_label="",
+        cta_url="",
     )
     return subject, body
 
@@ -61,7 +63,7 @@ def render_password_reset_email(*, reset_url: str) -> tuple[str, str]:
     subject = "Reset your Tailor password"
     body = _wrap_tailor_email(
         title="Reset your password",
-        body_html="<p>Click below to choose a new password. This link expires in 30 minutes.</p>",
+        body_html="<p>Click below to choose a new password. This link expires in 1 hour.</p>",
         cta_label="Reset Password",
         cta_url=reset_url,
     )
@@ -72,7 +74,8 @@ def render_data_export_email(*, download_url: str) -> tuple[str, str]:
     subject = "Your Tailor data export is ready"
     body = _wrap_tailor_email(
         title="Your data export is ready",
-        body_html="<p>Your ZIP archive of account JSON and uploaded files is ready.</p>",
+        body_html="<p>Your ZIP archive of account JSON and uploaded files is ready. "
+        "This download link expires in 24 hours.</p>",
         cta_label="Download ZIP",
         cta_url=download_url,
     )
@@ -109,7 +112,7 @@ def send_email_smtp(
     msg.add_alternative(html_body, subtype="html")
 
     with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
-        smtp.starttls()
+        smtp.starttls(context=ssl.create_default_context())
         smtp.login(settings.smtp_user, settings.smtp_password)
         smtp.send_message(msg)
     return True

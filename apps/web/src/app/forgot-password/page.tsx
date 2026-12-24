@@ -6,12 +6,14 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 
 import { AuthLayout } from '@/components/auth-layout';
+import { FormMessage } from '@/components/form-message';
 import { TurnstileWidget } from '@/components/turnstile-widget';
 import { authClient } from '@/lib/auth-client';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -37,6 +39,7 @@ export default function ForgotPasswordPage() {
       setError('Something went wrong. Please try again.');
     } finally {
       setSubmitting(false);
+      setAttempt((prev) => prev + 1);
     }
   }
 
@@ -44,13 +47,13 @@ export default function ForgotPasswordPage() {
     <AuthLayout>
       <div className="space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent)]/10 text-[var(--color-accent)]">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
             <Lock className="h-5 w-5" />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
             Reset your password
           </h1>
-          <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">
+          <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">
             Enter your email and we&apos;ll send you a reset link.
           </p>
         </div>
@@ -73,19 +76,15 @@ export default function ForgotPasswordPage() {
             />
           </div>
 
-          <TurnstileWidget onTokenChange={setTurnstileToken} />
+          <TurnstileWidget onTokenChange={setTurnstileToken} attempt={attempt} />
 
           {sent ? (
-            <p className="rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+            <FormMessage tone="success">
               If an account exists for that email, a password reset link is on the way.
-            </p>
+            </FormMessage>
           ) : null}
 
-          {error ? (
-            <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">
-              {error}
-            </p>
-          ) : null}
+          {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
           <Button type="submit" disabled={submitting} className="w-full justify-center gap-2">
             <span>{submitting ? 'Sending...' : 'Send Reset Link'}</span>
@@ -96,7 +95,7 @@ export default function ForgotPasswordPage() {
         <div className="text-center">
           <Link
             href="/sign-in"
-            className="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+            className="text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
           >
             Back to Sign In
           </Link>

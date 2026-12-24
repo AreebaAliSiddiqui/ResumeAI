@@ -14,8 +14,8 @@ from resumeai_worker.settings import WorkerSettings
 
 
 def test_all_five_transactional_email_templates_render() -> None:
-    s1, b1 = render_verification_email(verify_url="https://tailor.example.com/verify?t=1")
-    assert "Verify" in s1 and "https://tailor.example.com/verify?t=1" in b1
+    s1, b1 = render_verification_email(code="482913")
+    assert "482913" in s1 and "482913" in b1
 
     s2, b2 = render_magic_link_email(magic_url="https://tailor.example.com/magic?t=2")
     assert "sign-in" in s2.lower() and "Open Magic Link" in b2

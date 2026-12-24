@@ -3,58 +3,80 @@
 import { Button, Input, Tabs, TabsContent, TabsList, TabsTrigger } from '@resumeai/ui';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState, type FormEvent } from 'react';
 
 import { AuthLayout } from '@/components/auth-layout';
+import { FormMessage } from '@/components/form-message';
+import { startNavigationProgress } from '@/components/navigation-progress';
 import { OAuthButtons } from '@/components/oauth-buttons';
 import { TurnstileWidget } from '@/components/turnstile-widget';
 import { authClient } from '@/lib/auth-client';
+import { describeAuthError } from '@/lib/auth-errors';
 
-export default function SignInPage() {
+function SignInContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [error, setError] = useState<string | null>(() =>
+    describeAuthError(searchParams.get('error')),
+  );
+  const [passwordReset, setPasswordReset] = useState(searchParams.get('reset') === '1');
   const [magicSent, setMagicSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  function clearMessages() {
+    setError(null);
+    setPasswordReset(false);
+    setMagicSent(false);
+  }
+
   async function handlePasswordSignIn(e: FormEvent) {
     e.preventDefault();
-    setError(null);
+    clearMessages();
     setSubmitting(true);
     try {
       const result = await authClient.signIn.email(
         {
           email: email.trim(),
           password,
-          callbackURL: '/app',
         },
         turnstileToken ? { headers: { 'x-turnstile-token': turnstileToken } } : undefined,
       );
       if (result.error) {
+        if (result.error.code === 'EMAIL_NOT_VERIFIED') {
+          // The server has just emailed a fresh code.
+          startNavigationProgress();
+          router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+          return;
+        }
         setError(result.error.message || 'Invalid email or password.');
         return;
       }
-      router.push('/app');
+      startNavigationProgress();
+      router.push('twoFactorRedirect' in result.data ? '/two-factor' : '/app');
     } catch {
       setError('Unable to sign in right now.');
     } finally {
       setSubmitting(false);
+      setAttempt((prev) => prev + 1);
     }
   }
 
   async function handleMagicLink(e: FormEvent) {
     e.preventDefault();
-    setError(null);
+    clearMessages();
     setSubmitting(true);
     try {
       const result = await authClient.signIn.magicLink(
         {
           email: email.trim(),
           callbackURL: '/app',
+          errorCallbackURL: '/sign-in',
         },
         turnstileToken ? { headers: { 'x-turnstile-token': turnstileToken } } : undefined,
       );
@@ -67,6 +89,7 @@ export default function SignInPage() {
       setError('Unable to send magic link right now.');
     } finally {
       setSubmitting(false);
+      setAttempt((prev) => prev + 1);
     }
   }
 
@@ -77,12 +100,12 @@ export default function SignInPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
             Welcome back
           </h1>
-          <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">
+          <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">
             Sign in to continue to Tailor.
           </p>
         </div>
 
-        <Tabs defaultValue="password" className="w-full">
+        <Tabs defaultValue="password" className="w-full" onValueChange={clearMessages}>
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="password">Email &amp; Password</TabsTrigger>
             <TabsTrigger value="magic">Magic Link</TabsTrigger>
@@ -114,7 +137,7 @@ export default function SignInPage() {
                   </label>
                   <Link
                     href="/forgot-password"
-                    className="text-xs font-medium text-[var(--color-accent)] hover:underline"
+                    className="text-xs font-medium text-[var(--color-primary)] hover:underline"
                   >
                     Forgot password?
                   </Link>
@@ -138,20 +161,22 @@ export default function SignInPage() {
                       setShowPassword((prev) => !prev);
                     }}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                    className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
 
-              <TurnstileWidget onTokenChange={setTurnstileToken} />
+              <TurnstileWidget onTokenChange={setTurnstileToken} attempt={attempt} />
 
-              {error ? (
-                <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">
-                  {error}
-                </p>
+              {passwordReset ? (
+                <FormMessage tone="success">
+                  Your password was updated. Sign in with your new password.
+                </FormMessage>
               ) : null}
+
+              {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
               <Button type="submit" disabled={submitting} className="w-full justify-center gap-2">
                 <span>{submitting ? 'Signing In...' : 'Sign In'}</span>
@@ -179,19 +204,15 @@ export default function SignInPage() {
                 />
               </div>
 
-              <TurnstileWidget onTokenChange={setTurnstileToken} />
+              <TurnstileWidget onTokenChange={setTurnstileToken} attempt={attempt} />
 
               {magicSent ? (
-                <p className="rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+                <FormMessage tone="success">
                   Magic link sent! Check your inbox to sign in.
-                </p>
+                </FormMessage>
               ) : null}
 
-              {error ? (
-                <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">
-                  {error}
-                </p>
-              ) : null}
+              {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
               <Button type="submit" disabled={submitting} className="w-full justify-center gap-2">
                 <span>{submitting ? 'Sending...' : 'Send Magic Link'}</span>
@@ -203,13 +224,21 @@ export default function SignInPage() {
 
         <OAuthButtons callbackURL="/app" />
 
-        <p className="text-center text-xs text-[var(--color-text-muted)]">
+        <p className="text-center text-xs text-[var(--color-text-secondary)]">
           Don&apos;t have an account?{' '}
-          <Link href="/sign-up" className="font-medium text-[var(--color-accent)] hover:underline">
+          <Link href="/sign-up" className="font-medium text-[var(--color-primary)] hover:underline">
             Sign up
           </Link>
         </p>
       </div>
     </AuthLayout>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense>
+      <SignInContent />
+    </Suspense>
   );
 }

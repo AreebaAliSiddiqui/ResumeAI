@@ -1,9 +1,6 @@
 """Tests for account lifecycle endpoints: profile, sessions, export ZIP, and deletion."""
 
-import io
-import json
 import uuid
-import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -15,8 +12,15 @@ from sqlalchemy import select
 from resumeai_api.core.auth import get_current_user
 from resumeai_api.core.config import Settings
 from resumeai_api.main import create_app
-from resumeai_api.models import Account, AuditEvent, AuthSession, FileRecord, JobRecord, User
-from resumeai_api.services.account import build_user_export_zip
+from resumeai_api.models import (
+    Account,
+    AuditEvent,
+    AuthSession,
+    FileRecord,
+    JobRecord,
+    User,
+    Verification,
+)
 
 
 def _migrated_db_url(tmp_path: Path) -> str:
@@ -66,20 +70,32 @@ def test_account_profile_sessions_export_and_delete(tmp_path: Path) -> None:
                     content_type="application/pdf",
                     size_bytes=512,
                 ),
+                AuthSession(
+                    user_id=alice.id,
+                    token="alice_expired",
+                    expires_at=datetime.now(UTC) - timedelta(days=1),
+                ),
+                Verification(
+                    identifier="reset-password:tok",
+                    value=str(alice.id),
+                    expires_at=datetime.now(UTC) + timedelta(hours=1),
+                ),
+                Verification(
+                    identifier="magic-tok",
+                    value='{"email":"alice@example.com"}',
+                    expires_at=datetime.now(UTC) + timedelta(hours=1),
+                ),
+                Verification(
+                    identifier="other-tok",
+                    value='{"email":"malice@example.com"}',
+                    expires_at=datetime.now(UTC) + timedelta(hours=1),
+                ),
             ]
         )
         session.commit()
         alice_id = alice.id
         alice_sess_id = alice_sess.id
         bob_sess_id = bob_sess.id
-
-        # Verify ZIP export builder
-        zip_bytes = build_user_export_zip(session, alice_id)
-        with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
-            exported = json.loads(zf.read("account_export.json"))
-            assert exported["user"]["email"] == "alice@example.com"
-            assert exported["linked_providers"] == ["github"]
-            assert len(exported["files"]) == 1
 
     app.dependency_overrides[get_current_user] = lambda: User(
         id=alice_id,
@@ -100,6 +116,8 @@ def test_account_profile_sessions_export_and_delete(tmp_path: Path) -> None:
     assert updated.status_code == 200
     assert updated.json()["name"] == "Alice Updated"
 
+    assert client.patch("/v1/account/me", json={"name": "   "}).status_code == 422
+
     # Sessions list & revoke (cannot revoke Bob's session)
     sessions_res = client.get("/v1/account/sessions")
     assert sessions_res.status_code == 200
@@ -111,6 +129,8 @@ def test_account_profile_sessions_export_and_delete(tmp_path: Path) -> None:
     exp_res = client.post("/v1/account/export")
     assert exp_res.status_code == 202
     assert uuid.UUID(exp_res.json()["job_id"])
+    # A second request while one is pending reuses the same job
+    assert client.post("/v1/account/export").json() == exp_res.json()
 
     # Delete account requires exact "DELETE"
     assert client.request("DELETE", "/v1/account", json={"confirmation": "nope"}).status_code == 400
@@ -126,3 +146,4 @@ def test_account_profile_sessions_export_and_delete(tmp_path: Path) -> None:
         assert session.execute(select(JobRecord).where(JobRecord.user_id == alice_id)).all() == []
         assert session.execute(select(AuditEvent).where(AuditEvent.user_id == alice_id)).all() == []
         assert session.execute(select(User).where(User.email == "bob@example.com")).scalar_one()
+        assert session.scalars(select(Verification.identifier)).all() == ["other-tok"]

@@ -13,7 +13,9 @@ import { ArrowRight, Check, Copy } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState, type FormEvent } from 'react';
 
-import { OtpInput } from '@/components/otp-input';
+import { BackupCodes } from '@/components/backup-codes';
+import { FormMessage } from '@/components/form-message';
+import { isCompleteOtp, OtpInput } from '@/components/otp-input';
 import { authClient } from '@/lib/auth-client';
 
 interface TwoFactorSetupModalProps {
@@ -32,6 +34,21 @@ export function TwoFactorSetupModal({ open, onOpenChange, onEnabled }: TwoFactor
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+
+  // Never keep the password or secret around once the dialog closes.
+  useEffect(() => {
+    if (!open) {
+      setPassword('');
+      setTotpUri('');
+      setSecretKey('');
+      setBackupCodes([]);
+      setCode('');
+      setCopied(false);
+      setError(null);
+      setEnabled(false);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!totpUri) {
@@ -41,7 +58,11 @@ export function TwoFactorSetupModal({ open, onOpenChange, onEnabled }: TwoFactor
     const url = new URL(totpUri);
     const secret = url.searchParams.get('secret') || '';
     setSecretKey(secret);
-    void QRCode.toDataURL(totpUri, { width: 180, margin: 1 }).then(setQrDataUrl);
+    void QRCode.toDataURL(totpUri, { width: 320, margin: 1 })
+      .then(setQrDataUrl)
+      .catch(() => {
+        setQrDataUrl('');
+      });
   }, [totpUri]);
 
   async function handleStartEnable(e: FormEvent) {
@@ -75,8 +96,8 @@ export function TwoFactorSetupModal({ open, onOpenChange, onEnabled }: TwoFactor
         setError(result.error.message || 'Invalid 6-digit code.');
         return;
       }
+      setEnabled(true);
       onEnabled();
-      onOpenChange(false);
     } catch {
       setError('Verification failed. Please retry.');
     } finally {
@@ -86,7 +107,11 @@ export function TwoFactorSetupModal({ open, onOpenChange, onEnabled }: TwoFactor
 
   async function handleCopySecret() {
     if (!secretKey) return;
-    await navigator.clipboard.writeText(secretKey);
+    try {
+      await navigator.clipboard.writeText(secretKey);
+    } catch {
+      return;
+    }
     setCopied(true);
     setTimeout(() => {
       setCopied(false);
@@ -95,15 +120,33 @@ export function TwoFactorSetupModal({ open, onOpenChange, onEnabled }: TwoFactor
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[460px]">
-        <DialogHeader>
-          <DialogTitle>Set up Two-Factor Authentication</DialogTitle>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[460px]">
+        <DialogHeader className="mb-4 pr-8">
+          <DialogTitle>
+            {enabled ? 'Two-Factor Authentication is on' : 'Set up Two-Factor Authentication'}
+          </DialogTitle>
           <DialogDescription>
-            Scan the QR code with your authenticator app (e.g. Google Authenticator).
+            {enabled
+              ? 'You will be asked for a code each time you sign in with your password.'
+              : totpUri
+                ? 'Scan the QR code with your authenticator app (e.g. Google Authenticator).'
+                : 'Protect your account with a code from an authenticator app.'}
           </DialogDescription>
         </DialogHeader>
 
-        {!totpUri ? (
+        {enabled ? (
+          <div className="space-y-4">
+            <BackupCodes codes={backupCodes} />
+            <Button
+              className="w-full"
+              onClick={() => {
+                onOpenChange(false);
+              }}
+            >
+              I&apos;ve saved my codes
+            </Button>
+          </div>
+        ) : !totpUri ? (
           <form onSubmit={(e) => void handleStartEnable(e)} className="space-y-4">
             <div>
               <label htmlFor="tfa-password" className="mb-1.5 block text-xs font-medium">
@@ -113,6 +156,7 @@ export function TwoFactorSetupModal({ open, onOpenChange, onEnabled }: TwoFactor
                 id="tfa-password"
                 type="password"
                 required
+                autoComplete="current-password"
                 placeholder="Current password"
                 value={password}
                 onChange={(e) => {
@@ -120,11 +164,7 @@ export function TwoFactorSetupModal({ open, onOpenChange, onEnabled }: TwoFactor
                 }}
               />
             </div>
-            {error ? (
-              <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">
-                {error}
-              </p>
-            ) : null}
+            {error ? <FormMessage tone="error">{error}</FormMessage> : null}
             <Button type="submit" disabled={loading} className="w-full justify-center gap-2">
               <span>{loading ? 'Generating...' : 'Continue'}</span>
               <ArrowRight className="h-4 w-4" />
@@ -145,28 +185,22 @@ export function TwoFactorSetupModal({ open, onOpenChange, onEnabled }: TwoFactor
               <div className="w-full flex-1 space-y-2">
                 <p className="text-xs font-medium text-[var(--color-text)]">Secret Key</p>
                 <div className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2">
-                  <code className="flex-1 truncate font-mono text-xs text-[var(--color-text)]">
+                  <code className="flex-1 break-all font-mono text-xs text-[var(--color-text)]">
                     {secretKey}
                   </code>
                   <button
                     type="button"
                     onClick={() => void handleCopySecret()}
                     aria-label="Copy secret key"
-                    className="text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                    className="text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
                   >
                     {copied ? (
-                      <Check className="h-4 w-4 text-emerald-600" />
+                      <Check className="h-4 w-4 text-[var(--color-success)]" />
                     ) : (
                       <Copy className="h-4 w-4" />
                     )}
                   </button>
                 </div>
-                {backupCodes.length > 0 ? (
-                  <p className="text-[11px] text-[var(--color-text-muted)]">
-                    Save your backup codes:{' '}
-                    <span className="font-mono">{backupCodes.slice(0, 2).join(', ')}...</span>
-                  </p>
-                ) : null}
               </div>
             </div>
 
@@ -177,15 +211,11 @@ export function TwoFactorSetupModal({ open, onOpenChange, onEnabled }: TwoFactor
               <OtpInput value={code} onChange={setCode} />
             </div>
 
-            {error ? (
-              <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">
-                {error}
-              </p>
-            ) : null}
+            {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
             <Button
               type="submit"
-              disabled={loading || code.length < 6}
+              disabled={loading || !isCompleteOtp(code)}
               className="w-full justify-center gap-2"
             >
               <span>{loading ? 'Verifying...' : 'Verify & Enable'}</span>

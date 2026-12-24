@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent } from 'react';
 
 import { AuthLayout } from '@/components/auth-layout';
+import { FormMessage } from '@/components/form-message';
+import { startNavigationProgress } from '@/components/navigation-progress';
 import { authClient } from '@/lib/auth-client';
 
 function ResetPasswordContent() {
@@ -27,10 +29,6 @@ function ResetPasswordContent() {
       setError('Passwords do not match.');
       return;
     }
-    if (!token) {
-      setError('Reset token is missing or invalid.');
-      return;
-    }
     setSubmitting(true);
     try {
       const result = await authClient.resetPassword({
@@ -41,7 +39,8 @@ function ResetPasswordContent() {
         setError(result.error.message || 'Unable to reset password.');
         return;
       }
-      router.push('/sign-in');
+      startNavigationProgress();
+      router.push('/sign-in?reset=1');
     } catch {
       setError('Something went wrong. Please try again.');
     } finally {
@@ -49,17 +48,41 @@ function ResetPasswordContent() {
     }
   }
 
+  if (!token) {
+    return (
+      <AuthLayout>
+        <div className="space-y-5 text-center">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
+            Reset link expired
+          </h1>
+          <FormMessage tone="error">
+            This password reset link has expired or was already used.
+          </FormMessage>
+          <Button asChild className="w-full">
+            <Link href="/forgot-password">Request a new link</Link>
+          </Button>
+          <Link
+            href="/sign-in"
+            className="inline-block text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
+          >
+            Back to Sign In
+          </Link>
+        </div>
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout>
       <div className="space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent)]/10 text-[var(--color-accent)]">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
             <Lock className="h-5 w-5" />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
             Create new password
           </h1>
-          <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">
+          <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">
             Enter a new password to continue.
           </p>
         </div>
@@ -89,7 +112,7 @@ function ResetPasswordContent() {
                   setShowNew((prev) => !prev);
                 }}
                 aria-label={showNew ? 'Hide password' : 'Show password'}
-                className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
               >
                 {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -120,18 +143,14 @@ function ResetPasswordContent() {
                   setShowConfirm((prev) => !prev);
                 }}
                 aria-label={showConfirm ? 'Hide password' : 'Show password'}
-                className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
               >
                 {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
 
-          {error ? (
-            <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">
-              {error}
-            </p>
-          ) : null}
+          {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
           <Button type="submit" disabled={submitting} className="w-full justify-center gap-2">
             <span>{submitting ? 'Updating...' : 'Reset Password'}</span>
@@ -142,7 +161,7 @@ function ResetPasswordContent() {
         <div className="text-center">
           <Link
             href="/sign-in"
-            className="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+            className="text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
           >
             Back to Sign In
           </Link>

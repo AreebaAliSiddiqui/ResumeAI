@@ -3,10 +3,15 @@
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 
 interface OtpInputProps {
+  /** Digits by position; a space marks an empty box before a filled one. */
   value: string;
   onChange: (value: string) => void;
   length?: number;
   label?: string;
+}
+
+export function isCompleteOtp(value: string, length = 6): boolean {
+  return value.length === length && /^\d+$/.test(value);
 }
 
 export function OtpInput({
@@ -16,44 +21,68 @@ export function OtpInput({
   label = '6-digit verification code',
 }: OtpInputProps) {
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
-  const digits = Array.from({ length }, (_, idx) => value[idx] ?? '');
+  const digits = Array.from({ length }, (_, idx) => (value[idx] ?? '').trim());
 
-  function updateAt(idx: number, char: string) {
-    const clean = char.replace(/\D/g, '');
-    if (!clean) {
-      const next = digits.map((d, i) => (i === idx ? '' : d)).join('');
-      onChange(next);
+  function focusBox(idx: number) {
+    inputRefs.current[Math.max(0, Math.min(idx, length - 1))]?.focus();
+  }
+
+  function setDigits(next: string[]) {
+    onChange(
+      next
+        .map((digit) => digit || ' ')
+        .join('')
+        .trimEnd(),
+    );
+  }
+
+  /** Writes digits from a box onwards, as typing, pasting and SMS autofill all need. */
+  function writeFrom(idx: number, typed: string) {
+    const next = [...digits];
+    const chars = typed.slice(0, length - idx);
+    for (let offset = 0; offset < chars.length; offset += 1) {
+      next[idx + offset] = chars.charAt(offset);
+    }
+    setDigits(next);
+    focusBox(idx + chars.length);
+  }
+
+  function handleChange(idx: number, raw: string) {
+    let typed = raw.replace(/\D/g, '');
+    const current = digits[idx] ?? '';
+    if (!typed) {
+      if (!raw) {
+        setDigits(digits.map((digit, i) => (i === idx ? '' : digit)));
+      }
       return;
     }
-    const nextDigits = [...digits];
-    nextDigits[idx] = clean[0] ?? '';
-    onChange(nextDigits.join(''));
-    if (idx < length - 1) {
-      inputRefs.current[idx + 1]?.focus();
+    // Typing into a filled box replaces its digit.
+    if (current && typed.length === 2) {
+      typed = typed.startsWith(current) ? typed.slice(1) : typed.slice(0, 1);
     }
+    writeFrom(idx, typed);
   }
 
   function handleKeyDown(idx: number, e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Backspace' && !digits[idx] && idx > 0) {
-      inputRefs.current[idx - 1]?.focus();
-    }
-    if (e.key === 'ArrowLeft' && idx > 0) {
-      inputRefs.current[idx - 1]?.focus();
-    }
-    if (e.key === 'ArrowRight' && idx < length - 1) {
-      inputRefs.current[idx + 1]?.focus();
+      e.preventDefault();
+      setDigits(digits.map((digit, i) => (i === idx - 1 ? '' : digit)));
+      focusBox(idx - 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      focusBox(idx - 1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      focusBox(idx + 1);
     }
   }
 
-  function handlePaste(e: ClipboardEvent<HTMLInputElement>) {
+  function handlePaste(idx: number, e: ClipboardEvent<HTMLInputElement>) {
     e.preventDefault();
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, length);
-    if (!pasted) {
-      return;
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '');
+    if (pasted) {
+      writeFrom(pasted.length >= length ? 0 : idx, pasted);
     }
-    onChange(pasted);
-    const focusIdx = Math.min(pasted.length, length - 1);
-    inputRefs.current[focusIdx]?.focus();
   }
 
   return (
@@ -67,17 +96,21 @@ export function OtpInput({
           type="text"
           inputMode="numeric"
           autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-          maxLength={1}
           aria-label={`Digit ${String(idx + 1)} of ${String(length)}`}
           value={digit}
           onChange={(e) => {
-            updateAt(idx, e.target.value);
+            handleChange(idx, e.target.value);
+          }}
+          onFocus={(e) => {
+            e.target.select();
           }}
           onKeyDown={(e) => {
             handleKeyDown(idx, e);
           }}
-          onPaste={handlePaste}
-          className="h-11 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-center font-mono text-base font-semibold text-[var(--color-text)] transition focus:border-[var(--color-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/25"
+          onPaste={(e) => {
+            handlePaste(idx, e);
+          }}
+          className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-center font-mono text-base font-semibold text-[var(--color-text)] transition focus:border-[var(--color-focus-ring)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]/25"
         />
       ))}
     </div>

@@ -26,30 +26,29 @@ test('/sign-in switches between Email & Password and Magic Link tabs', async ({ 
   await expect(page.getByRole('button', { name: 'Send Magic Link' })).toBeVisible();
 });
 
-test('/app/settings renders all 6 tabs and opens 2FA Setup & Delete Account modals', async ({
-  page,
-}) => {
+test('/app/settings sends signed-out visitors to sign in', async ({ page }) => {
   await page.goto('/app/settings');
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
 
-  for (const tabName of [
-    'Profile',
-    'Linked Sign-Ins',
-    'Change Password',
-    '2FA',
-    'Active Sessions',
-    'Export My Data',
-  ]) {
-    await expect(page.getByRole('tab', { name: tabName })).toBeVisible();
-  }
+test('/reset-password without a valid link offers a new one', async ({ page }) => {
+  await page.goto('/reset-password?error=INVALID_TOKEN');
+  await expect(page.getByRole('heading', { name: 'Reset link expired' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Request a new link' })).toBeVisible();
+});
 
-  await page.getByRole('button', { name: 'Enable 2FA' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Set up Two-Factor Authentication' }),
-  ).toBeVisible();
-  await page.keyboard.press('Escape');
-
-  await page.getByRole('button', { name: 'Delete Account' }).click();
-  await expect(page.getByRole('heading', { name: 'Delete Account' })).toBeVisible();
-  await expect(page.getByPlaceholder('DELETE')).toBeVisible();
+test('code input supports paste, replacement and clearing a middle digit', async ({ page }) => {
+  await page.goto('/two-factor');
+  const box = (n: number) => page.getByLabel(`Digit ${String(n)} of 6`);
+  await box(1).click();
+  await page.keyboard.type('123456');
+  await box(3).click();
+  await page.keyboard.press('Delete');
+  await expect(box(3)).toHaveValue('');
+  await expect(box(4)).toHaveValue('4');
+  await expect(page.getByRole('button', { name: 'Verify' })).toBeDisabled();
+  await box(3).click();
+  await page.keyboard.type('9');
+  await expect(box(3)).toHaveValue('9');
+  await expect(page.getByRole('button', { name: 'Verify' })).toBeEnabled();
 });

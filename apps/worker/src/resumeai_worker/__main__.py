@@ -4,6 +4,7 @@ import logging
 import signal
 import threading
 
+from resumeai_worker.export import run_export_loop
 from resumeai_worker.health import start_background_health_server
 from resumeai_worker.logging import configure_worker_logging
 from resumeai_worker.observability import init_worker_sentry
@@ -30,9 +31,17 @@ def main(stop_event: threading.Event | None = None) -> None:
         signal.signal(signal.SIGINT, _handle_signal)
         signal.signal(signal.SIGTERM, _handle_signal)
 
+    export_thread = threading.Thread(
+        target=run_export_loop, args=(settings, resolved_stop), name="exports", daemon=True
+    )
+    export_thread.start()
+
     try:
-        resolved_stop.wait()
+        # A timeout keeps the main thread responsive to signals on Windows.
+        while not resolved_stop.wait(timeout=1.0):
+            pass
     finally:
+        export_thread.join(timeout=30)
         server.shutdown()
         server.server_close()
 

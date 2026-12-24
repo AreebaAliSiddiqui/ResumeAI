@@ -13,6 +13,9 @@ RUN pnpm install --frozen-lockfile
 
 COPY apps/web ./apps/web
 COPY packages ./packages
+# Next.js inlines NEXT_PUBLIC_* at build time, so runtime values have no effect in the browser.
+ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
+ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
 RUN pnpm --filter @resumeai/web typecheck && pnpm --filter @resumeai/web build
 
 FROM node:22.14.0-alpine AS runtime
