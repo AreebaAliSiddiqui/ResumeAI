@@ -1,0 +1,261 @@
+/**
+ * Tailor Design System Tokens
+ *
+ * Brand: Tailor
+ * Font: Inter (self-hosted via @fontsource/inter)
+ * Light & dark palettes derived from docs/design/light.jpeg and docs/design/dark.jpeg,
+ * adjusted where noted to guarantee WCAG AA contrast.
+ */
+
+:root {
+  /* Core surfaces & text — Light */
+  --color-bg: #f5f3eb;
+  --color-surface: #fffefa;
+  --color-surface-2: #ecefe5;
+  --color-text: #202820;
+  --color-text-secondary: #5f685f;
+  --color-border: #dfe2d7;
+  /* WCAG 1.4.11 non-text contrast (>= 3:1 against bg and surface) for inputs & controls */
+  --color-border-strong: #788277;
+
+  /* Brand & semantic accents — Light */
+  --color-primary: #164534;
+  --color-primary-hover: #103528;
+  --color-primary-foreground: #fffefa;
+  --color-primary-btn: #164534;
+  --color-primary-btn-hover: #1d5641;
+  --color-primary-btn-foreground: #fffefa;
+  --color-secondary: #245b46;
+  --color-secondary-foreground: #fffefa;
+  --color-sage: #a9bba6;
+  --color-sage-soft: #e2e8de;
+  /* Gold is decorative or a fill with dark #202820 text (7.19:1), never text on light bg */
+  --color-gold: #d2ad72;
+  --color-gold-foreground: #202820;
+  /* Copper passes AA large text/UI (3.23:1); use --color-copper-text for small body text (5.4:1+) */
+  --color-copper: #b97849;
+  --color-copper-text: #8c5229;
+  --color-success: #287653;
+  --color-success-soft: #e3f0ea;
+  --color-warning: #8f5722;
+  --color-warning-soft: #f6ecdf;
+  --color-danger: #a9453c;
+  --color-danger-soft: #f6e6e4;
+  --color-danger-foreground: #fffefa;
+
+  /* Focus ring */
+  --color-focus-ring: #164534;
+
+  /* Sidebar stays deep forest green in BOTH themes */
+  --color-sidebar-bg: #11241c;
+  --color-sidebar-surface: #183126;
+  --color-sidebar-border: #254033;
+  --color-sidebar-text: #f1f0e8;
+  --color-sidebar-text-muted: #b3beb3;
+  --color-sidebar-active: #1f4d3b;
+  --color-sidebar-active-text: #fffefa;
+
+  /* Banner / footer dark green */
+  --color-forest: #122920;
+  --color-forest-2: #19382c;
+  --color-forest-text: #f1f0e8;
+  --color-forest-text-muted: #c2cbc1;
+
+  /* Typography scale */
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.375rem;
+  --text-5xl: 3.25rem;
+
+  --leading-tight: 1.1;
+  --leading-snug: 1.25;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.65;
+
+  /* Spacing scale (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* Radius scale: 8, 12, 16, 22px + full */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-full: 9999px;
+
+  /* Shadow scale */
+  --shadow-xs: 0 1px 2px rgba(22, 40, 32, 0.05);
+  --shadow-sm: 0 2px 8px rgba(22, 40, 32, 0.06);
+  --shadow-md: 0 8px 24px rgba(22, 40, 32, 0.08);
+  --shadow-lg: 0 18px 40px rgba(22, 40, 32, 0.12);
+
+  /* Motion scale (150–250ms) */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+  color-scheme: light;
+}
+
+.dark,
+[data-theme='dark'] {
+  --color-bg: #101a16;
+  --color-surface: #17241e;
+  --color-surface-2: #1d2d25;
+  --color-text: #f1f0e8;
+  --color-text-secondary: #b0b9af;
+  --color-border: #304137;
+  /* WCAG 1.4.11 non-text contrast (>= 3:1 against dark surface) */
+  --color-border-strong: #5e7466;
+
+  --color-primary: #a9c7a9;
+  --color-primary-hover: #bdd6bd;
+  --color-primary-foreground: #101a16;
+  /* Primary button is GOLD with dark text in dark theme (9.43:1) */
+  --color-primary-btn: #d8b979;
+  --color-primary-btn-hover: #e2c890;
+  --color-primary-btn-foreground: #101a16;
+  --color-secondary: #245b46;
+  --color-secondary-foreground: #f1f0e8;
+  --color-sage: #7ea082;
+  --color-sage-soft: #22352b;
+  --color-gold: #d8b979;
+  --color-gold-foreground: #101a16;
+  --color-copper: #d6a16c;
+  --color-copper-text: #e2b485;
+  --color-success: #79b994;
+  --color-success-soft: #1c3327;
+  --color-warning: #d6a16c;
+  --color-warning-soft: #33271a;
+  --color-danger: #dc8277;
+  --color-danger-soft: #38211f;
+  --color-danger-foreground: #101a16;
+
+  --color-focus-ring: #d8b979;
+
+  --color-sidebar-bg: #0c1511;
+  --color-sidebar-surface: #14211b;
+  --color-sidebar-border: #23362c;
+  --color-sidebar-text: #f1f0e8;
+  --color-sidebar-text-muted: #b0b9af;
+  --color-sidebar-active: #1f4636;
+  --color-sidebar-active-text: #f1f0e8;
+
+  --color-forest: #0d1914;
+  --color-forest-2: #162a21;
+  --color-forest-text: #f1f0e8;
+  --color-forest-text-muted: #b0b9af;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 22px 48px rgba(0, 0, 0, 0.48);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  .dark,
+  [data-theme='dark'] {
+    --duration-fast: 0.01ms;
+    --duration-base: 0.01ms;
+    --duration-slow: 0.01ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-2: var(--color-surface-2);
+  --color-text: var(--color-text);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-foreground: var(--color-primary-foreground);
+  --color-primary-btn: var(--color-primary-btn);
+  --color-primary-btn-hover: var(--color-primary-btn-hover);
+  --color-primary-btn-foreground: var(--color-primary-btn-foreground);
+  --color-secondary: var(--color-secondary);
+  --color-secondary-foreground: var(--color-secondary-foreground);
+  --color-sage: var(--color-sage);
+  --color-sage-soft: var(--color-sage-soft);
+  --color-gold: var(--color-gold);
+  --color-gold-foreground: var(--color-gold-foreground);
+  --color-copper: var(--color-copper);
+  --color-copper-text: var(--color-copper-text);
+  --color-success: var(--color-success);
+  --color-success-soft: var(--color-success-soft);
+  --color-warning: var(--color-warning);
+  --color-warning-soft: var(--color-warning-soft);
+  --color-danger: var(--color-danger);
+  --color-danger-soft: var(--color-danger-soft);
+  --color-danger-foreground: var(--color-danger-foreground);
+  --color-focus-ring: var(--color-focus-ring);
+  --color-sidebar-bg: var(--color-sidebar-bg);
+  --color-sidebar-surface: var(--color-sidebar-surface);
+  --color-sidebar-border: var(--color-sidebar-border);
+  --color-sidebar-text: var(--color-sidebar-text);
+  --color-sidebar-text-muted: var(--color-sidebar-text-muted);
+  --color-sidebar-active: var(--color-sidebar-active);
+  --color-sidebar-active-text: var(--color-sidebar-active-text);
+  --color-forest: var(--color-forest);
+  --color-forest-2: var(--color-forest-2);
+  --color-forest-text: var(--color-forest-text);
+  --color-forest-text-muted: var(--color-forest-text-muted);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+}
+
+html,
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
