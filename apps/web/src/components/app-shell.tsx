@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   BarChart3,
   Bell,
@@ -35,16 +36,17 @@ import { useTheme } from './providers';
 import { ThemeToggle } from './theme-toggle';
 
 const sidebarItems = [
-  { href: '/app', label: 'Dashboard', icon: Home, active: true },
-  { href: '/app#recent', label: 'Documents', icon: FileText, active: false },
-  { href: '/app#activity', label: 'Templates', icon: LayoutTemplate, active: false },
-  { href: '/app#stats', label: 'Analytics', icon: BarChart3, active: false },
-  { href: '/privacy', label: 'Integrations', icon: Plug, active: false },
-  { href: '/terms', label: 'Settings', icon: Settings, active: false },
+  { href: '/app', label: 'Dashboard', icon: Home },
+  { href: '/app#recent', label: 'Documents', icon: FileText },
+  { href: '/app#activity', label: 'Templates', icon: LayoutTemplate },
+  { href: '/app#stats', label: 'Analytics', icon: BarChart3 },
+  { href: '/privacy', label: 'Integrations', icon: Plug },
+  { href: '/terms', label: 'Settings', icon: Settings },
 ];
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.ReactElement {
   const { theme, setTheme } = useTheme();
+  const pathname = usePathname();
   const handleNavigate = (): void => {
     onNavigate?.();
   };
@@ -64,16 +66,17 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
       <nav aria-label="Workspace navigation" className="mt-2 flex-1 space-y-1 px-3">
         {sidebarItems.map((item) => {
           const Icon = item.icon;
+          const isActive = !item.href.includes('#') && pathname === item.href;
           return (
             <Link
               key={item.label}
               href={item.href}
               onClick={handleNavigate}
-              aria-current={item.active ? 'page' : undefined}
+              aria-current={isActive ? 'page' : undefined}
               className={cn(
                 'flex items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-sm font-medium transition-colors',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-gold)]',
-                item.active
+                isActive
                   ? 'bg-[var(--color-sidebar-active)] text-[var(--color-sidebar-active-text)]'
                   : 'text-[var(--color-sidebar-text-muted)] hover:bg-[var(--color-sidebar-surface)] hover:text-[var(--color-sidebar-text)]',
               )}
@@ -146,6 +149,20 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
 
 export function AppShell({ children }: { children: React.ReactNode }): React.ReactElement {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-[var(--color-bg)]">
@@ -191,6 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
                 aria-hidden="true"
               />
               <input
+                ref={searchInputRef}
                 type="search"
                 aria-label="Search documents"
                 placeholder="Search documents..."

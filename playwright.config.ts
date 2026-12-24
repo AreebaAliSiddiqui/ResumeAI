@@ -17,7 +17,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'corepack pnpm --filter @resumeai/web start',
+    command: 'pnpm --filter @resumeai/web start',
     url: 'http://127.0.0.1:3000/api/healthz',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

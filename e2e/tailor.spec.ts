@@ -69,11 +69,55 @@ test('app shell renders dashboard with sample data badge and responsive drawer',
   expect(serious).toEqual([]);
 });
 
-test('keyboard navigation reaches main interactive controls', async ({ page }) => {
+test('keyboard navigation works across nav, theme toggle, FAQ accordion, and app shell drawer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+
+  // 1. Skip link
   await page.keyboard.press('Tab');
   const firstFocus = await page.evaluate(() => document.activeElement?.textContent?.trim());
   expect(firstFocus).toContain('Skip to main content');
+
+  // 2. Focus theme toggle and activate via keyboard Enter
+  const themeBtn = page.getByRole('button', { name: /Switch to dark theme/i });
+  await themeBtn.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveClass(/dark/);
+
+  // 3. Navigate FAQ accordion with keyboard
+  const faqTrigger = page.getByRole('button', { name: /Can I use Tailor for free\?/i });
+  await faqTrigger.focus();
+  await expect(faqTrigger).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Enter');
+  await expect(faqTrigger).toHaveAttribute('aria-expanded', 'true');
+
+  // 4. App shell: Ctrl+K focuses search input, drawer opens & closes via keyboard
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/app');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('searchbox', { name: /Search documents/i })).toBeFocused();
+
+  const drawerBtn = page.getByRole('button', { name: /Open sidebar navigation/i });
+  await drawerBtn.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('navigation', { name: /Workspace navigation/i })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('navigation', { name: /Workspace navigation/i })).toBeHidden();
+});
+
+test('offline Try Again button reloads the page', async ({ page }) => {
+  await page.goto('/offline');
+  await page.evaluate(() => {
+    (window as unknown as { __marker?: string }).__marker = 'before-reload';
+  });
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    page.getByRole('button', { name: /Try Again/i }).click(),
+  ]);
+  const marker = await page.evaluate(() => (window as unknown as { __marker?: string }).__marker);
+  expect(marker).toBeUndefined();
 });
 
 test('legal, offline, and 404 pages render', async ({ page }) => {

@@ -1,7 +1,7 @@
 module.exports = {
   ci: {
     collect: {
-      startServerCommand: 'corepack pnpm --filter @resumeai/web start',
+      startServerCommand: 'pnpm --filter @resumeai/web start',
       startServerReadyPattern: 'Ready in',
       url: ['http://127.0.0.1:3000/'],
       numberOfRuns: 1,

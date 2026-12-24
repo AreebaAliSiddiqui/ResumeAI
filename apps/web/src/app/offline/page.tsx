@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { WifiOff } from 'lucide-react';
 import { BrandLogo, Button } from '@resumeai/ui';
 import { LandscapeSilhouette } from '@/components/illustrations';
+import { RetryButton } from '@/components/retry-button';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 export const metadata: Metadata = {
@@ -35,9 +36,7 @@ export default function OfflinePage(): React.ReactElement {
           Check your internet connection and try again later.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Button asChild>
-            <Link href="/offline">Try Again</Link>
-          </Button>
+          <RetryButton />
           <Button asChild variant="outline">
             <Link href="/">Go Home</Link>
           </Button>
