@@ -13,7 +13,7 @@ RUN pnpm install --frozen-lockfile
 
 COPY apps/web ./apps/web
 COPY packages ./packages
-RUN pnpm --filter @resumeai/web typecheck
+RUN pnpm --filter @resumeai/web typecheck && pnpm --filter @resumeai/web build
 
 FROM node:22.14.0-alpine AS runtime
 
@@ -21,11 +21,11 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 WORKDIR /app
 
 COPY --from=builder --chown=appuser:appgroup /app ./
-ENV NODE_ENV=production PORT=3000
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 USER appuser
 
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3000/api/healthz || exit 1
 
-CMD ["node", "apps/web/server.mjs"]
+CMD ["node", "apps/web/node_modules/next/dist/bin/next", "start", "apps/web", "-p", "3000", "-H", "0.0.0.0"]
