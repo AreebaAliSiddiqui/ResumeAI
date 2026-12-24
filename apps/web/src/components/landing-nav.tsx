@@ -51,8 +51,11 @@ export function LandingNav(): React.ReactElement {
 
         <div className="flex items-center gap-2.5">
           <ThemeToggle />
+          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+            <Link href="/sign-in">Sign In</Link>
+          </Button>
           <Button asChild size="sm" className="hidden sm:inline-flex">
-            <Link href="/app">Get Started Free</Link>
+            <Link href="/sign-up">Get Started Free</Link>
           </Button>
 
           {/* Lightweight accessible mobile drawer (no Radix Dialog bundle on landing page) */}
@@ -94,8 +97,11 @@ export function LandingNav(): React.ReactElement {
                 {link.label}
               </a>
             ))}
-            <Button asChild className="mt-2 w-full">
-              <Link href="/app">Get Started Free</Link>
+            <Button asChild variant="outline" className="mt-2 w-full">
+              <Link href="/sign-in">Sign In</Link>
+            </Button>
+            <Button asChild className="w-full">
+              <Link href="/sign-up">Get Started Free</Link>
             </Button>
           </div>
         </nav>
