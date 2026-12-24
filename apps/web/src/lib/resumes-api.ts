@@ -178,7 +178,7 @@ export function isLowConfidence(
 export function createStableId(): string {
   return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
-    : `id-${Math.random().toString(36).slice(2)}-${Date.now()}`;
+    : `id-${Math.random().toString(36).slice(2)}-${String(Date.now())}`;
 }
 
 export function createBlankDocument(): ResumeDocument {
@@ -329,5 +329,5 @@ export async function importResumeText(text: string, title?: string): Promise<Re
 }
 
 export async function deleteResume(resumeId: string): Promise<void> {
-  await requestJson<void>(`/resumes/${resumeId}`, { method: 'DELETE' });
+  await requestJson<undefined>(`/resumes/${resumeId}`, { method: 'DELETE' });
 }
