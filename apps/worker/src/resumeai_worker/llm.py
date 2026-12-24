@@ -2,6 +2,7 @@
 
 import logging
 import re
+import time
 
 import httpx
 
@@ -10,6 +11,9 @@ from resumeai_worker.settings import WorkerSettings
 logger = logging.getLogger("resumeai_worker.llm")
 
 MAX_RESUME_CHARS = 60_000
+# Providers return these when they are briefly overloaded or rate limited.
+TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
+RETRY_DELAYS_SECONDS = (2.0, 6.0)
 
 
 class TailorLlmError(Exception):
@@ -64,10 +68,21 @@ def tailor_resume_text(
     http = client if client is not None else httpx.Client(timeout=settings.llm_timeout_seconds)
     try:
         response = http.post(endpoint, headers=headers, json=payload)
+        for delay in RETRY_DELAYS_SECONDS:
+            if response.status_code not in TRANSIENT_STATUSES:
+                break
+            logger.warning("LLM returned %s; retrying in %ss", response.status_code, delay)
+            time.sleep(delay)
+            response = http.post(endpoint, headers=headers, json=payload)
         response.raise_for_status()
         data = response.json()
     except httpx.TimeoutException as exc:
         raise TailorLlmError("AI tailoring timed out. Please retry.") from exc
+    except httpx.HTTPStatusError as exc:
+        logger.warning("LLM request failed: %s", exc)
+        if exc.response.status_code in TRANSIENT_STATUSES:
+            raise TailorLlmError("The AI service is busy. Please retry in a minute.") from exc
+        raise TailorLlmError("AI tailoring service failed. Please retry.") from exc
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("LLM request failed: %s", exc)
         raise TailorLlmError("AI tailoring service failed. Please retry.") from exc

@@ -3,8 +3,15 @@
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock
 from urllib.parse import parse_qs, urlparse
 
+import pytest
+from botocore.exceptions import (  # type: ignore[import-untyped]
+    ClientError,
+    EndpointConnectionError,
+)
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -47,9 +54,6 @@ class _StubStorage:
     def delete_object(self, object_key: str) -> None:
         self.deleted.append(object_key)
         self.objects.pop(object_key, None)
-
-    def ensure_24h_upload_lifecycle(self, prefix: str = "uploads/") -> None:
-        _ = prefix
 
 
 class _SubTokenVerifier(JwksVerifier):
@@ -351,8 +355,8 @@ def test_blank_job_description_and_unknown_stream_are_rejected() -> None:
     assert unknown.status_code == 404
 
 
-def test_signed_urls_fix_the_size_and_keep_unicode_filenames() -> None:
-    settings = Settings(
+def _storage_settings() -> Settings:
+    return Settings(
         environment="local",
         database_url="sqlite:///:memory:",
         r2_endpoint_url="https://storage.test",
@@ -361,7 +365,10 @@ def test_signed_urls_fix_the_size_and_keep_unicode_filenames() -> None:
         r2_access_key_id="id",
         r2_secret_access_key="secret",
     )
-    storage = S3StorageService(settings)
+
+
+def test_signed_urls_fix_the_size_and_keep_unicode_filenames() -> None:
+    storage = S3StorageService(_storage_settings())
     upload = storage.create_presigned_upload_url("uploads/a.pdf", "application/pdf", 42)
     signed = parse_qs(urlparse(upload).query)["X-Amz-SignedHeaders"][0]
     assert "content-length" in signed
@@ -369,3 +376,45 @@ def test_signed_urls_fix_the_size_and_keep_unicode_filenames() -> None:
     disposition = parse_qs(urlparse(download).query)["response-content-disposition"][0]
     assert 'filename="R_sum_ _1_.pdf"' in disposition
     assert "filename*=UTF-8''R%C3%A9sum%C3%A9%20%221%22.pdf" in disposition
+
+
+def test_confirm_accepts_only_keys_shaped_like_issued_ones() -> None:
+    client, storage, _sf, user, _other = _setup()
+    headers = {"Authorization": f"Bearer {user.id}"}
+    file_uuid = str(uuid.uuid4())
+    for name in (
+        "resume.pdf",
+        f"nested/{file_uuid}.pdf",
+        f"../{user.id}/{file_uuid}.pdf",
+        f"{file_uuid}.docx",
+        f"{file_uuid}.PDF",
+        f"{file_uuid.replace('-', '')}.pdf",
+        file_uuid,
+        ".pdf",
+    ):
+        key = f"uploads/{user.id}/{name}"
+        storage.objects[key] = b"%PDF-1.7"
+        body = {
+            "object_key": key,
+            "original_filename": "resume.pdf",
+            "content_type": "application/pdf",
+        }
+        response = client.post("/v1/uploads/confirm", headers=headers, json=body)
+        assert response.status_code == 400, name
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (ClientError({"ResponseMetadata": {"HTTPStatusCode": 404}}, "GetObject"), 404),
+        (ClientError({"ResponseMetadata": {"HTTPStatusCode": 403}}, "GetObject"), 503),
+        (EndpointConnectionError(endpoint_url="https://storage.test"), 503),
+    ],
+)
+def test_storage_errors_while_reading_a_header(error: Exception, expected: int) -> None:
+    storage = S3StorageService(_storage_settings())
+    storage._client = MagicMock()
+    storage._client.get_object.side_effect = error
+    with pytest.raises(HTTPException) as caught:
+        storage.read_object_header("uploads/a.pdf")
+    assert caught.value.status_code == expected

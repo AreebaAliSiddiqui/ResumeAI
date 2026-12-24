@@ -87,6 +87,14 @@ def _find_upload(session: Session, user_id: uuid.UUID, object_key: str) -> FileR
     return record
 
 
+def _is_issued_key_name(name: str, ext: str) -> bool:
+    """Whether a key's last part is exactly ``{uuid}{ext}``, as create_presigned_upload issues."""
+    try:
+        return name == f"{uuid.UUID(name.removesuffix(ext))}{ext}"
+    except ValueError:
+        return False
+
+
 def _resolve_extension(filename: str, content_type: str) -> str:
     ext = Path(filename.strip()).suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
@@ -173,10 +181,10 @@ def confirm_upload(
         )
 
     ext = _resolve_extension(payload.original_filename, payload.content_type)
-    if not payload.object_key.lower().endswith(ext):
+    if not _is_issued_key_name(payload.object_key.removeprefix(expected_prefix), ext):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Object key extension does not match filename.",
+            detail="Upload key is not valid for this file.",
         )
 
     # A repeated confirmation, such as a retried request, returns the existing record.

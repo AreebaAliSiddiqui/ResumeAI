@@ -181,6 +181,8 @@ def process_next_tailor_job(
 
         _update_stage(conn, job_id, "tailoring", 60)
         tailored_text = strip_control_chars(tailor_fn(resume_text, job_description, settings))
+        if not tailored_text:
+            raise TailorLlmError("AI returned an empty response. Please retry.")
 
         _update_stage(conn, job_id, "rendering", 85)
         # Leaves room for the suffix in the 255-character filename column.

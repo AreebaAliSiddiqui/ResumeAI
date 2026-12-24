@@ -28,7 +28,7 @@ class WorkerSettings(BaseSettings):
     redis_url: str | None = None
     database_url: str | None = None
     r2_endpoint_url: str | None = None
-    r2_region: str = "us-east-1"
+    r2_region: str = "auto"
     r2_bucket_name: str | None = None
     r2_access_key_id: str | None = None
     r2_secret_access_key: str | None = None

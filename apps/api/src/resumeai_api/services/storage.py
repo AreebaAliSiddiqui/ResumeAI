@@ -1,12 +1,13 @@
 """S3-compatible object storage helpers (Cloudflare R2 / Supabase Storage)."""
 
 from collections.abc import Callable
+from contextlib import closing
 from typing import Annotated, Protocol
 from urllib.parse import quote
 
 import boto3  # type: ignore[import-untyped]
 from botocore.config import Config  # type: ignore[import-untyped]
-from botocore.exceptions import ClientError  # type: ignore[import-untyped]
+from botocore.exceptions import BotoCoreError, ClientError  # type: ignore[import-untyped]
 from fastapi import Depends, HTTPException, Request, status
 
 from resumeai_api.core.config import Settings
@@ -29,14 +30,26 @@ class StorageService(Protocol):
 
     def delete_object(self, object_key: str) -> None: ...
 
-    def ensure_24h_upload_lifecycle(self, prefix: str = "uploads/") -> None: ...
-
 
 def _attachment_header(filename: str) -> str:
     """Build a Content-Disposition value that keeps non-ASCII filenames intact."""
     fallback = "".join(c if c.isascii() and c.isprintable() else "_" for c in filename)
     fallback = fallback.replace('"', "_").replace("\\", "_")
     return f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
+
+
+def _is_not_found(exc: Exception) -> bool:
+    return (
+        isinstance(exc, ClientError)
+        and exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404
+    )
+
+
+def _storage_unavailable() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="File storage is unavailable. Please try again.",
+    )
 
 
 class S3StorageService:
@@ -91,45 +104,32 @@ class S3StorageService:
     def get_object_size(self, object_key: str) -> int | None:
         try:
             head = self._client.head_object(Bucket=self._bucket, Key=object_key)
-            return int(head["ContentLength"])
-        except ClientError as exc:
-            if exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404:
+        except (ClientError, BotoCoreError) as exc:
+            if _is_not_found(exc):
                 return None
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="File storage is unavailable. Please try again.",
-            ) from exc
+            raise _storage_unavailable() from exc
+        return int(head["ContentLength"])
 
     def read_object_header(self, object_key: str, byte_count: int = 64) -> bytes:
-        resp = self._client.get_object(
-            Bucket=self._bucket,
-            Key=object_key,
-            Range=f"bytes=0-{max(byte_count - 1, 0)}",
-        )
-        body = resp["Body"]
         try:
-            return bytes(body.read())
-        finally:
-            body.close()
+            resp = self._client.get_object(
+                Bucket=self._bucket,
+                Key=object_key,
+                Range=f"bytes=0-{max(byte_count - 1, 0)}",
+            )
+            with closing(resp["Body"]) as body:
+                return bytes(body.read())
+        except (ClientError, BotoCoreError) as exc:
+            if _is_not_found(exc):
+                # Deleted after its size was checked.
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Uploaded object was not found in storage.",
+                ) from exc
+            raise _storage_unavailable() from exc
 
     def delete_object(self, object_key: str) -> None:
         self._client.delete_object(Bucket=self._bucket, Key=object_key)
-
-    def ensure_24h_upload_lifecycle(self, prefix: str = "uploads/") -> None:
-        """Configure a 24-hour (1-day) expiration rule on raw uploads."""
-        self._client.put_bucket_lifecycle_configuration(
-            Bucket=self._bucket,
-            LifecycleConfiguration={
-                "Rules": [
-                    {
-                        "ID": "expire-raw-uploads-24h",
-                        "Filter": {"Prefix": prefix},
-                        "Status": "Enabled",
-                        "Expiration": {"Days": 1},
-                    }
-                ]
-            },
-        )
 
 
 def build_storage_service(settings: Settings) -> StorageService | None:

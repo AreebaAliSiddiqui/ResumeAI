@@ -240,3 +240,47 @@ def test_cleanup_keeps_records_it_cannot_delete_and_removes_unconfirmed_uploads(
     conn.execute.return_value.fetchone.side_effect = [{"?column?": 1}, None]
     assert cleanup_unconfirmed_uploads(settings, conn=conn, storage=storage) == 1
     storage.delete_object.assert_called_once_with("uploads/orphan.pdf")
+
+
+def test_llm_retries_when_the_provider_is_busy(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("resumeai_worker.llm.time.sleep", lambda _seconds: None)
+    settings = WorkerSettings(environment="local", llm_api_key="test-key")
+    statuses: list[int] = []
+
+    def tailor(*replies: int) -> str:
+        statuses.clear()
+        queue = list(replies)
+
+        def handle(_request: httpx.Request) -> httpx.Response:
+            statuses.append(queue.pop(0))
+            body = {"choices": [{"message": {"content": "Tailored"}}]}
+            return httpx.Response(statuses[-1], json=body)
+
+        with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+            return tailor_resume_text("Resume", "JD", settings, client=client)
+
+    assert tailor(503, 429, 200) == "Tailored"
+    with pytest.raises(TailorLlmError, match="busy"):
+        tailor(503, 503, 503)
+    with pytest.raises(TailorLlmError, match="failed"):
+        tailor(401)
+    assert statuses == [401]
+
+
+def test_output_with_only_control_characters_fails_the_job() -> None:
+    conn = MagicMock()
+    conn.execute.return_value.fetchone.return_value = {
+        "id": uuid.uuid4(),
+        "user_id": uuid.uuid4(),
+        "payload": {"object_key": "uploads/raw.docx", "original_filename": "cv.docx"},
+    }
+    storage = MagicMock()
+    storage.download_bytes.return_value = _make_docx_bytes("Engineer")
+    process_next_tailor_job(
+        WorkerSettings(environment="local"),
+        conn=conn,
+        storage=storage,
+        llm_fn=lambda _resume, _job, _settings: "\x00\x0c \n",
+    )
+    storage.upload_bytes.assert_not_called()
+    assert "empty response" in conn.execute.call_args.args[1][0]

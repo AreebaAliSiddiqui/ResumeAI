@@ -18,7 +18,39 @@
 3. A post-deploy smoke test polls `${URL}/readyz` (10 retries, 3s delay).
 4. If `/readyz` fails, the deploy script automatically restores `.current_image_tag` and exits non-zero.
 
-## 4. Nightly Backups & Disaster Recovery (Backblaze B2)
+## 4. Object Storage Bucket Setup
+
+Do both steps once for each R2 bucket, staging and production. They need a Cloudflare login that can edit R2 buckets. The application's own keys only need to read and write objects.
+
+### Delete raw uploads after 24 hours
+
+The worker deletes uploads 24 hours after they are confirmed, and uploads that were never confirmed after 25 hours. This rule is a safety net for when the worker is down:
+
+```bash
+npx wrangler r2 bucket lifecycle add <BUCKET> expire-raw-uploads uploads/ --expire-days 1
+npx wrangler r2 bucket lifecycle list <BUCKET>
+```
+
+In the dashboard: **R2 > bucket > Settings > Object Lifecycle Rules > Add rule**, with the prefix `uploads/` and deletion after 1 day. Keep the prefix: without it, the rule also deletes tailored resumes (`outputs/`) and data exports. The command adds a rule and keeps the existing ones. R2 can take about another 24 hours to remove an expired object.
+
+Supabase Storage has no lifecycle rules, so there the worker does all of the cleanup.
+
+### Allow uploads from the browser
+
+Browsers upload straight to the bucket, which R2 blocks until the site is allowed under **R2 > bucket > Settings > CORS Policy**:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://<APP_DOMAIN>"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["content-type"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+## 5. Nightly Backups & Disaster Recovery (Backblaze B2)
 
 ### Run a manual backup
 

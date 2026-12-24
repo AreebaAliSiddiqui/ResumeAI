@@ -131,7 +131,8 @@ def cleanup_unconfirmed_uploads(
     resolved = storage if storage is not None else _build_deleter(settings)
     if resolved is None:
         return 0
-    cutoff = datetime.now(UTC) - timedelta(hours=settings.upload_retention_hours)
+    # The extra hour covers records, which expire a day after confirmation rather than upload.
+    cutoff = datetime.now(UTC) - timedelta(hours=settings.upload_retention_hours + 1)
     deleted = 0
     for key in resolved.list_objects_before(UPLOAD_PREFIX, cutoff):
         if conn.execute("SELECT 1 FROM files WHERE object_key = %s", (key,)).fetchone() is None:
