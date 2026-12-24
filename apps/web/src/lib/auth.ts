@@ -10,10 +10,11 @@ declare global {
 }
 
 function getPgPool(): Pool | undefined {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
+  const rawUrl = process.env.DATABASE_URL;
+  if (!rawUrl) {
     return undefined;
   }
+  const connectionString = rawUrl.replace('postgresql+psycopg://', 'postgresql://');
   if (!globalThis.__resumeaiAuthPool) {
     globalThis.__resumeaiAuthPool = new Pool({ connectionString });
   }
@@ -33,7 +34,7 @@ export const auth = betterAuth({
     },
   },
   user: {
-    modelName: 'users',
+    ...(pool ? { modelName: 'users' } : {}),
     fields: {
       emailVerified: 'email_verified',
       createdAt: 'created_at',
@@ -48,7 +49,7 @@ export const auth = betterAuth({
     },
   },
   session: {
-    modelName: 'sessions',
+    ...(pool ? { modelName: 'sessions' } : {}),
     fields: {
       userId: 'user_id',
       expiresAt: 'expires_at',
@@ -59,7 +60,7 @@ export const auth = betterAuth({
     },
   },
   account: {
-    modelName: 'accounts',
+    ...(pool ? { modelName: 'accounts' } : {}),
     fields: {
       userId: 'user_id',
       accountId: 'account_id',
@@ -78,7 +79,7 @@ export const auth = betterAuth({
     },
   },
   verification: {
-    modelName: 'verifications',
+    ...(pool ? { modelName: 'verifications' } : {}),
     fields: {
       expiresAt: 'expires_at',
       createdAt: 'created_at',
@@ -133,7 +134,7 @@ export const auth = betterAuth({
       issuer: 'Tailor',
       schema: {
         twoFactor: {
-          modelName: 'two_factors',
+          ...(pool ? { modelName: 'two_factors' } : {}),
           fields: {
             userId: 'user_id',
             backupCodes: 'backup_codes',
