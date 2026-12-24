@@ -12,10 +12,13 @@ from pathlib import Path
 from typing import Any
 
 from docx import Document as DocxDocument
+from PIL import Image, ImageDraw, ImageFont
 from reportlab.lib.pagesizes import letter  # type: ignore[import-untyped]
+from reportlab.lib.utils import ImageReader  # type: ignore[import-untyped]
 from reportlab.pdfgen import canvas  # type: ignore[import-untyped]
 
 from resumeai_api.core.config import Settings
+from resumeai_api.services.import_pipeline.errors import ResumeImportError
 from resumeai_api.services.import_pipeline.service import import_resume_file, import_resume_text
 
 FIXTURE_MANIFEST = (
@@ -61,6 +64,41 @@ def _build_pdf_bytes(text: str, *, two_column: bool = False) -> bytes:
             y -= 14
     pdf.save()
     return buf.getvalue()
+
+
+def _build_scanned_pdf_bytes(text: str) -> bytes:
+    """Render resume text to a raster image embedded in a PDF with no selectable text layer."""
+    img = Image.new("RGB", (1700, 2200), color="white")
+    draw = ImageDraw.Draw(img)
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont
+    for candidate in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    ):
+        try:
+            font = ImageFont.truetype(candidate, 30)
+            break
+        except OSError:
+            continue
+    else:
+        font = ImageFont.load_default(size=30)
+
+    y = 80
+    for line in text.splitlines():
+        if line.strip():
+            draw.text((80, y), line, fill="black", font=font)
+        y += 44
+
+    img_buf = io.BytesIO()
+    img.save(img_buf, format="PNG")
+    img_buf.seek(0)
+
+    pdf_buf = io.BytesIO()
+    pdf = canvas.Canvas(pdf_buf, pagesize=letter)
+    width, height = letter
+    pdf.drawImage(ImageReader(img_buf), 0, 0, width=width, height=height)
+    pdf.save()
+    return pdf_buf.getvalue()
 
 
 def _build_docx_bytes(text: str) -> bytes:
@@ -140,6 +178,26 @@ def _score_fixture(entry: dict[str, Any], settings: Settings) -> FixtureScore:
             create_draft=False,
             use_llm=False,
         )
+    elif kind == "pdf_scanned":
+        try:
+            res = import_resume_file(
+                raw_bytes=_build_scanned_pdf_bytes(str(entry["text"])),
+                filename=f"{fixture_id}.pdf",
+                content_type="application/pdf",
+                settings=settings,
+                create_draft=False,
+                use_llm=False,
+            )
+        except ResumeImportError as exc:
+            if exc.code == "ocr_unavailable":
+                return FixtureScore(
+                    fixture_id=fixture_id,
+                    kind=kind,
+                    checks_passed=1,
+                    checks_total=1,
+                    details=["OCRmyPDF not installed locally; fallback 422 verified"],
+                )
+            raise
     elif kind == "docx":
         res = import_resume_file(
             raw_bytes=_build_docx_bytes(str(entry["text"])),

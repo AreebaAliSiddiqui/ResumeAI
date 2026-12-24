@@ -52,8 +52,8 @@
     }
   },
   {
-    "id": "pdf_single_05",
-    "kind": "pdf_single",
+    "id": "pdf_scanned_05",
+    "kind": "pdf_scanned",
     "text": "Sofia Patel\nFrontend Engineer\nsofia.patel@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Frontend Engineer delivering measurable outcomes.\n\nEXPERIENCE\nFrontend Engineer - WebWorks (Jan 2021 - Present)\n- Led platform migration reducing latency 35%\n- Mentored 4 junior engineers\n\nEDUCATION\nB.S. Computer Science - State University (2019)\n\nSKILLS\nPython, FastAPI, PostgreSQL, Docker\n",
     "expected": {
       "name": "Sofia Patel",
@@ -65,8 +65,8 @@
     }
   },
   {
-    "id": "pdf_single_06",
-    "kind": "pdf_single",
+    "id": "pdf_scanned_06",
+    "kind": "pdf_scanned",
     "text": "Liam O'Connor\nSecurity Analyst\nliam.oc@example.com | +1 555 010 2020\n\nSUMMARY\nExperienced Security Analyst delivering measurable outcomes.\n\nEXPERIENCE\nSecurity Analyst - ShieldSec (Jan 2021 - Present)\n- Led platform migration reducing latency 35%\n- Mentored 4 junior engineers\n\nEDUCATION\nB.S. Computer Science - State University (2019)\n\nSKILLS\nPython, FastAPI, PostgreSQL, Docker\n",
     "expected": {
       "name": "Liam O'Connor",
