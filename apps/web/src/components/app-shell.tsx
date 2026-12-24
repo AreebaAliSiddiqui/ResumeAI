@@ -168,102 +168,105 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
   return (
     <TooltipProvider>
       <div className="flex min-h-screen bg-[var(--color-bg)]">
-      {/* Persistent dark green sidebar on desktop */}
-      <aside className="hidden w-64 shrink-0 border-r border-[var(--color-sidebar-border)] lg:block">
-        <div className="sticky top-0 h-screen">
-          <SidebarContent />
-        </div>
-      </aside>
+        {/* Persistent dark green sidebar on desktop */}
+        <aside className="hidden w-64 shrink-0 border-r border-[var(--color-sidebar-border)] lg:block">
+          <div className="sticky top-0 h-screen">
+            <SidebarContent />
+          </div>
+        </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg)]/90 px-4 backdrop-blur-md sm:px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            {/* Mobile drawer trigger */}
-            <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-              <SheetTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Open sidebar navigation"
-                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] lg:hidden"
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Top Bar */}
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg)]/90 px-4 backdrop-blur-md sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              {/* Mobile drawer trigger */}
+              <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+                <SheetTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Open sidebar navigation"
+                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] lg:hidden"
+                  >
+                    <Menu className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </SheetTrigger>
+                <SheetContent
+                  side="left"
+                  className="border-r-0 p-0 text-[var(--color-sidebar-text)]"
                 >
-                  <Menu className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </SheetTrigger>
-              <SheetContent side="left" className="border-r-0 p-0 text-[var(--color-sidebar-text)]">
-                <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
-                <SheetDescription className="sr-only">
-                  Navigate between dashboard sections
-                </SheetDescription>
-                <SidebarContent
-                  onNavigate={() => {
-                    setDrawerOpen(false);
-                  }}
+                  <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
+                  <SheetDescription className="sr-only">
+                    Navigate between dashboard sections
+                  </SheetDescription>
+                  <SidebarContent
+                    onNavigate={() => {
+                      setDrawerOpen(false);
+                    }}
+                  />
+                </SheetContent>
+              </Sheet>
+
+              {/* Search bar */}
+              <div className="relative flex w-full max-w-md items-center">
+                <Search
+                  className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--color-text-secondary)]"
+                  aria-hidden="true"
                 />
-              </SheetContent>
-            </Sheet>
-
-            {/* Search bar */}
-            <div className="relative flex w-full max-w-md items-center">
-              <Search
-                className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--color-text-secondary)]"
-                aria-hidden="true"
-              />
-              <input
-                ref={searchInputRef}
-                type="search"
-                aria-label="Search documents"
-                placeholder="Search documents..."
-                className="h-10 w-full rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-14 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-focus-ring)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]/20"
-              />
-              <kbd className="pointer-events-none absolute right-3 hidden rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-secondary)] sm:inline-block">
-                ⌘K
-              </kbd>
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  aria-label="Search documents"
+                  placeholder="Search documents..."
+                  className="h-10 w-full rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-14 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-focus-ring)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]/20"
+                />
+                <kbd className="pointer-events-none absolute right-3 hidden rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-secondary)] sm:inline-block">
+                  ⌘K
+                </kbd>
+              </div>
             </div>
-          </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <ThemeToggle />
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-2)]"
-            >
-              <Bell className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle />
+              <button
+                type="button"
+                aria-label="Notifications"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-2)]"
+              >
+                <Bell className="h-4 w-4" aria-hidden="true" />
+              </button>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Open user menu"
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-full)] bg-[var(--color-primary)] text-xs font-semibold text-[var(--color-primary-foreground)] transition-opacity hover:opacity-90"
-                >
-                  <User className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Sample User</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/">Landing Page</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/privacy">Privacy Policy</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/terms">Terms of Service</Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </header>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Open user menu"
+                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-full)] bg-[var(--color-primary)] text-xs font-semibold text-[var(--color-primary-foreground)] transition-opacity hover:opacity-90"
+                  >
+                    <User className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Sample User</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/">Landing Page</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/privacy">Privacy Policy</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/terms">Terms of Service</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </header>
 
-        <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8">
-          {children}
-        </main>
+          <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8">
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
     </TooltipProvider>
   );
 }
