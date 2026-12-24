@@ -1,0 +1,17 @@
+import type { Metadata } from 'next';
+
+import { TermsContent } from '@/components/legal/terms-content';
+
+export const metadata: Metadata = {
+  title: 'Terms of Service (Draft)',
+  alternates: { canonical: '/terms' },
+};
+
+/** The public page's content inside the workspace, so signed-in users keep their place. */
+export default function AppTermsPage() {
+  return (
+    <div className="mx-auto max-w-5xl">
+      <TermsContent privacyHref="/app/privacy" />
+    </div>
+  );
+}

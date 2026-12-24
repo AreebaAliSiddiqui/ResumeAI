@@ -18,11 +18,13 @@ from resumeai_api.core.rate_limit import (
     RedisRateLimitStore,
 )
 from resumeai_api.db.session import create_db_engine, create_session_factory
+from resumeai_api.routers.account import router as account_router
 from resumeai_api.routers.feature_flags import router as feature_flags_router
 from resumeai_api.routers.health import router as health_router
 from resumeai_api.routers.metrics import MetricsCollector, MetricsMiddleware
 from resumeai_api.routers.metrics import router as metrics_router
 from resumeai_api.services.health import check_database_engine, check_r2_endpoint, check_valkey
+from resumeai_api.services.storage import create_storage_prefix_deleter
 
 
 def create_app(
@@ -57,6 +59,7 @@ def create_app(
     app.state.db_check = check_database_engine
     app.state.valkey_check = check_valkey
     app.state.r2_check = check_r2_endpoint
+    app.state.delete_storage_prefix = create_storage_prefix_deleter(resolved)
     metrics_collector = MetricsCollector()
     app.state.metrics = metrics_collector
 
@@ -90,4 +93,5 @@ def create_app(
     app.include_router(health_router)
     app.include_router(metrics_router)
     app.include_router(feature_flags_router)
+    app.include_router(account_router)
     return app

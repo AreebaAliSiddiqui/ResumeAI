@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 
+import { NavigationProgress } from './navigation-progress';
+
 type Theme = 'light' | 'dark';
 
 interface ThemeContextValue {
@@ -72,5 +74,12 @@ export function useTheme(): ThemeContextValue {
 }
 
 export function AppProviders({ children }: { children: React.ReactNode }): React.ReactElement {
-  return <ThemeProvider>{children}</ThemeProvider>;
+  return (
+    <ThemeProvider>
+      <React.Suspense>
+        <NavigationProgress />
+      </React.Suspense>
+      {children}
+    </ThemeProvider>
+  );
 }

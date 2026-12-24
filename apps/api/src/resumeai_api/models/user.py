@@ -20,3 +20,6 @@ class User(UUIDTimestampMixin, Base):
     role: Mapped[str] = mapped_column(
         String(50), nullable=False, default="user", server_default="user"
     )
+    two_factor_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )

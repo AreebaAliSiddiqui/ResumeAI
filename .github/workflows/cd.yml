@@ -63,6 +63,8 @@ jobs:
           context: .
           file: infra/docker/web.Dockerfile
           push: true
+          build-args: |
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
           tags: ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lc }}/resumeai-web:${{ steps.meta.outputs.tag }}
 
   deploy-staging:
