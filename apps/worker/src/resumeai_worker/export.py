@@ -50,6 +50,14 @@ EXPORT_QUERIES = {
         "SELECT id, object_key, original_filename, content_type, size_bytes, purpose, created_at "
         "FROM files WHERE user_id = %s ORDER BY created_at"
     ),
+    "resumes": (
+        "SELECT id, title, version, content, source_text, source_type, is_archived, created_at, "
+        "updated_at FROM resumes WHERE user_id = %s ORDER BY created_at"
+    ),
+    "resume_versions": (
+        "SELECT resume_id, version, title, content, change_summary, created_at "
+        "FROM resume_versions WHERE user_id = %s ORDER BY resume_id, version"
+    ),
     "jobs": "SELECT id, job_type, status, created_at FROM jobs WHERE user_id = %s",
     "audit_events": (
         "SELECT action, resource_type, resource_id, created_at FROM audit_events "

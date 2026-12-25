@@ -14,9 +14,13 @@ import {
 import { Badge, Button, Input } from '@resumeai/ui';
 
 import {
+  clearImportWarnings,
   createStableId,
   getResume,
   isLowConfidence,
+  parseKeywords,
+  readImportWarnings,
+  removeConfidenceEntry,
   ResumeApiError,
   ResumeConflictError,
   saveResumeVersion,
@@ -54,6 +58,31 @@ function ConfidenceBadge({
   );
 }
 
+/** Keeps the typed text as is, so commas and spaces survive until the next keyword is typed. */
+export function KeywordsInput({
+  keywords,
+  onChange,
+}: {
+  keywords: string[];
+  onChange: (keywords: string[]) => void;
+}): React.ReactElement {
+  const [text, setText] = React.useState(keywords.join(', '));
+  const current = keywords.join(',');
+  // Follow changes made elsewhere, such as reloading the server copy.
+  if (parseKeywords(text).join(',') !== current) setText(keywords.join(', '));
+  return (
+    <Input
+      aria-label="Skills in this group"
+      placeholder="Comma-separated skills"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(parseKeywords(e.target.value));
+      }}
+    />
+  );
+}
+
 export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElement {
   const [record, setRecord] = React.useState<ResumeRecord | null>(null);
   const [title, setTitle] = React.useState('');
@@ -65,6 +94,11 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
   const [error, setError] = React.useState<string | null>(null);
   const [conflict, setConflict] = React.useState<ResumeConflictPayload | null>(null);
   const [showSource, setShowSource] = React.useState(true);
+  const [warnings, setWarnings] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    setWarnings(readImportWarnings(resumeId));
+  }, [resumeId]);
 
   React.useEffect(() => {
     let active = true;
@@ -140,6 +174,14 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
     setVersion(latest.version);
     setConflict(null);
     setSavedNotice(`Reloaded latest server copy (v${String(latest.version)}).`);
+  }
+
+  function dropConfidence(listPath: string, index: number): void {
+    setRecord((prev) =>
+      prev
+        ? { ...prev, confidence: removeConfidenceEntry(prev.confidence, listPath, index) }
+        : prev,
+    );
   }
 
   function fieldClass(fieldPath: string): string {
@@ -266,6 +308,29 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
               </div>
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {warnings.length > 0 ? (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-3 rounded-[var(--radius-md)] border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <div className="space-y-1">
+            {warnings.map((warning) => (
+              <p key={warning}>{warning}</p>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="shrink-0 font-medium underline"
+            onClick={() => {
+              clearImportWarnings(resumeId);
+              setWarnings([]);
+            }}
+          >
+            Dismiss
+          </button>
         </div>
       ) : null}
 
@@ -450,6 +515,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                         className="text-[var(--color-text-secondary)] hover:text-red-600"
                         onClick={() => {
                           setDoc({ ...doc, work: doc.work.filter((w) => w.id !== role.id) });
+                          dropConfidence('work', rIdx);
                         }}
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -577,6 +643,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                                 highlights: role.highlights.filter((b) => b.id !== bullet.id),
                               };
                               setDoc({ ...doc, work: next });
+                              dropConfidence(`work.${String(rIdx)}.highlights`, bIdx);
                             }}
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -669,6 +736,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                             ...doc,
                             education: doc.education.filter((x) => x.id !== edu.id),
                           });
+                          dropConfidence('education', eIdx);
                         }}
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -716,18 +784,11 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                         setDoc({ ...doc, skills: next });
                       }}
                     />
-                    <Input
-                      placeholder="Comma-separated skills"
-                      value={skill.keywords.join(', ')}
-                      onChange={(e) => {
+                    <KeywordsInput
+                      keywords={skill.keywords}
+                      onChange={(keywords) => {
                         const next = [...doc.skills];
-                        next[sIdx] = {
-                          ...skill,
-                          keywords: e.target.value
-                            .split(',')
-                            .map((k) => k.trim())
-                            .filter(Boolean),
-                        };
+                        next[sIdx] = { ...skill, keywords };
                         setDoc({ ...doc, skills: next });
                       }}
                     />

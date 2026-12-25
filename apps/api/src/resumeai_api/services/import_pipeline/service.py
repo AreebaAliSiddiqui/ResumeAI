@@ -26,6 +26,7 @@ from resumeai_api.services.import_pipeline.structurer import (
 )
 from resumeai_api.services.resumes import create_resume
 
+MAX_TITLE_CHARS = 255
 SUPPORTED_EXTENSIONS = frozenset({".pdf", ".docx", ".zip", ".txt"})
 
 
@@ -56,6 +57,11 @@ def _suggest_title(name: str, filename: str | None) -> str:
         if stem:
             return stem[:200]
     return "Imported Resume"
+
+
+def _resolve_title(title: str | None, name: str, filename: str | None) -> str:
+    resolved = (title or "").strip() or _suggest_title(name, filename)
+    return resolved[:MAX_TITLE_CHARS].strip()
 
 
 def import_resume_file(
@@ -109,9 +115,7 @@ def import_resume_file(
     if structured.warnings:
         warnings.extend(structured.warnings)
 
-    suggested_title = (title or "").strip() or _suggest_title(
-        structured.document.basics.name, filename
-    )
+    suggested_title = _resolve_title(title, structured.document.basics.name, filename)
 
     draft = None
     if create_draft and session is not None and user_id is not None:
@@ -159,7 +163,7 @@ def import_resume_text(
     if structured.warnings:
         warnings.extend(structured.warnings)
 
-    suggested_title = (title or "").strip() or _suggest_title(structured.document.basics.name, None)
+    suggested_title = _resolve_title(title, structured.document.basics.name, None)
 
     draft = None
     if create_draft and session is not None and user_id is not None:

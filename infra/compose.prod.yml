@@ -53,6 +53,9 @@ services:
       R2_REGION: ${R2_REGION:-auto}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      LLM_API_BASE_URL: ${LLM_API_BASE_URL:-https://api.openai.com/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
       CORS_ORIGINS: https://${APP_DOMAIN}
       SENTRY_DSN: ${API_SENTRY_DSN:-}
       RELEASE_VERSION: ${IMAGE_TAG:-0.1.0}

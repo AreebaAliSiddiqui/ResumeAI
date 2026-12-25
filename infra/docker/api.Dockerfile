@@ -14,6 +14,10 @@ RUN uv sync --frozen --no-dev
 
 FROM python:3.12.9-slim AS runtime
 
+# OCR for scanned PDF imports.
+RUN apt-get update && apt-get install -y --no-install-recommends ocrmypdf tesseract-ocr \
+  && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system appgroup && useradd --system --gid appgroup --create-home appuser
 WORKDIR /app
 

@@ -175,6 +175,65 @@ export function isLowConfidence(
   return typeof score === 'number' && score < LOW_CONFIDENCE_THRESHOLD;
 }
 
+/** Drops one list entry's scores and moves the later entries' scores up, matching a deletion. */
+export function removeConfidenceEntry(
+  confidence: Record<string, number> | null,
+  listPath: string,
+  index: number,
+): Record<string, number> | null {
+  if (!confidence) return null;
+  const prefix = `${listPath}.`;
+  const next: Record<string, number> = {};
+  for (const [path, score] of Object.entries(confidence)) {
+    const [position = '', ...rest] = path.startsWith(prefix)
+      ? path.slice(prefix.length).split('.')
+      : [];
+    if (!/^\d+$/.test(position)) {
+      next[path] = score;
+    } else if (Number(position) !== index) {
+      const moved = Number(position) > index ? Number(position) - 1 : Number(position);
+      next[[listPath, String(moved), ...rest].join('.')] = score;
+    }
+  }
+  return next;
+}
+
+export function parseKeywords(text: string): string[] {
+  return text
+    .split(',')
+    .map((keyword) => keyword.trim())
+    .filter(Boolean);
+}
+
+const warningsKey = (resumeId: string): string => `import-warnings:${resumeId}`;
+
+/** Keeps import warnings for the review page, which opens right after an import. */
+export function storeImportWarnings(resumeId: string, warnings: string[]): void {
+  if (warnings.length === 0) return;
+  try {
+    sessionStorage.setItem(warningsKey(resumeId), JSON.stringify(warnings));
+  } catch {
+    // Storage can be blocked; the import itself still worked.
+  }
+}
+
+export function readImportWarnings(resumeId: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(warningsKey(resumeId)) ?? '[]');
+    return Array.isArray(parsed) ? parsed.filter((w): w is string => typeof w === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function clearImportWarnings(resumeId: string): void {
+  try {
+    sessionStorage.removeItem(warningsKey(resumeId));
+  } catch {
+    // Nothing was stored.
+  }
+}
+
 export function createStableId(): string {
   return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()

@@ -1,4 +1,4 @@
-"""Generate and evaluate 30 varied resume import fixtures and report accuracy."""
+"""Generate and evaluate varied resume import fixtures and report accuracy."""
 
 from __future__ import annotations
 
@@ -148,6 +148,27 @@ def _build_linkedin_zip_bytes(linkedin: dict[str, Any]) -> bytes:
     return buf.getvalue()
 
 
+def _score_entries(
+    section: str, expected: list[dict[str, Any]], actual: list[dict[str, Any]]
+) -> tuple[int, int, list[str]]:
+    """Compare every field exactly. Invented or missing entries fail all of their fields."""
+    passed = total = 0
+    problems: list[str] = []
+    for index in range(max(len(expected), len(actual))):
+        want = expected[index] if index < len(expected) else None
+        got = actual[index] if index < len(actual) else None
+        for key in want or got or {}:
+            total += 1
+            if want is not None and got is not None and want[key] == got[key]:
+                passed += 1
+            else:
+                problems.append(
+                    f"{section}[{index}].{key} expected {want and want[key]!r}, "
+                    f"got {got and got[key]!r}"
+                )
+    return passed, total, problems
+
+
 def _score_fixture(entry: dict[str, Any], settings: Settings) -> FixtureScore:
     kind = str(entry["kind"])
     expected: dict[str, Any] = entry["expected"]
@@ -240,21 +261,25 @@ def _score_fixture(entry: dict[str, Any], settings: Settings) -> FixtureScore:
         else:
             details.append(f"email expected '{expected['email']}', got '{doc.basics.email}'")
 
-    if "min_work" in expected:
-        checks_total += 1
-        if len(doc.work) >= int(expected["min_work"]):
-            checks_passed += 1
-        else:
-            details.append(f"work expected >= {expected['min_work']}, got {len(doc.work)}")
-
-    if "min_education" in expected:
-        checks_total += 1
-        if len(doc.education) >= int(expected["min_education"]):
-            checks_passed += 1
-        else:
-            details.append(
-                f"education expected >= {expected['min_education']}, got {len(doc.education)}"
-            )
+    work = [
+        {
+            "position": w.position,
+            "name": w.name,
+            "startDate": w.startDate,
+            "endDate": w.endDate,
+            "bullets": len(w.highlights),
+        }
+        for w in doc.work
+    ]
+    education = [
+        {"studyType": e.studyType, "institution": e.institution, "endDate": e.endDate}
+        for e in doc.education
+    ]
+    for section, actual in (("work", work), ("education", education)):
+        passed, total, problems = _score_entries(section, expected[section], actual)
+        checks_passed += passed
+        checks_total += total
+        details.extend(problems)
 
     if "min_skills" in expected:
         checks_total += 1
