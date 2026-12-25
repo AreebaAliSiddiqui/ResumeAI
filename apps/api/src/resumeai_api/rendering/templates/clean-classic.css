@@ -1,0 +1,6 @@
+h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 0.2em;
+}

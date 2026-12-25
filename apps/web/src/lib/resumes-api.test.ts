@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createBlankDocument,
   createStableId,
+  estimatePageCount,
   isLowConfidence,
   LOW_CONFIDENCE_THRESHOLD,
   removeConfidenceEntry,
@@ -59,5 +60,14 @@ describe('resumes-api helpers', () => {
       'work.1.highlights.0': 0.4,
     });
     expect(removeConfidenceEntry(null, 'work', 0)).toBeNull();
+  });
+
+  it('estimates printed pages from the content height', () => {
+    // 297 mm minus two 16 mm margins leaves 265 mm, or about 1001.6 px.
+    const page = { page_height_mm: 297, margin_mm: 16 };
+    expect(estimatePageCount(0, page)).toBe(1);
+    expect(estimatePageCount(1002, page)).toBe(1);
+    expect(estimatePageCount(1010, page)).toBe(2);
+    expect(estimatePageCount(2100, page)).toBe(3);
   });
 });

@@ -102,7 +102,22 @@ pnpm typecheck
 pnpm test
 ```
 
-### 7. Pre-commit hooks
+### 7. Resume exports (optional)
+
+PDF exports and thumbnails need [Gotenberg](https://gotenberg.dev) and the worker, plus the object
+storage settings in both `.env` files. Previews, plain text and JSON work without them.
+
+```bash
+docker run --rm -p 3030:3000 gotenberg/gotenberg:8.17.1
+```
+
+To check that previews and PDFs still match after changing a template, run this in `apps/api`:
+
+```bash
+uv run python scripts/check_render_parity.py --gotenberg-url http://localhost:3030
+```
+
+### 8. Pre-commit hooks
 
 ```bash
 pre-commit install

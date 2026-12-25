@@ -31,7 +31,7 @@ class StorageService(Protocol):
     def delete_object(self, object_key: str) -> None: ...
 
 
-def _attachment_header(filename: str) -> str:
+def attachment_header(filename: str) -> str:
     """Build a Content-Disposition value that keeps non-ASCII filenames intact."""
     fallback = "".join(c if c.isascii() and c.isprintable() else "_" for c in filename)
     fallback = fallback.replace('"', "_").replace("\\", "_")
@@ -95,7 +95,7 @@ class S3StorageService:
             Params={
                 "Bucket": self._bucket,
                 "Key": object_key,
-                "ResponseContentDisposition": _attachment_header(filename),
+                "ResponseContentDisposition": attachment_header(filename),
             },
             ExpiresIn=expires_in,
         )

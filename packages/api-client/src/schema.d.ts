@@ -138,6 +138,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/render/fonts/{filename}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch a font used by the resume templates */
+        get: operations["read_font_v1_render_fonts__filename__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/render/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Render unsaved resume content as HTML pages */
+        post: operations["preview_resume_v1_render_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/resumes": {
         parameters: {
             query?: never;
@@ -204,6 +238,57 @@ export interface paths {
         post?: never;
         /** Delete a resume and all its version snapshots */
         delete: operations["remove_resume_v1_resumes__resume_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/{resume_id}/download/{text_format}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the saved resume as plain text or JSON Resume */
+        get: operations["download_text_v1_resumes__resume_id__download__text_format__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/{resume_id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export the saved resume as PDF, DOCX or a thumbnail */
+        post: operations["start_export_v1_resumes__resume_id__exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/{resume_id}/exports/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the status and download link of an export */
+        get: operations["read_export_v1_resumes__resume_id__exports__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -501,6 +586,17 @@ export interface components {
             original_filename: string;
         };
         /**
+         * CreateExportRequest
+         * @description Request to export the saved version of a resume.
+         */
+        CreateExportRequest: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "docx" | "thumbnail";
+        };
+        /**
          * CreateResumeRequest
          * @description Payload to create a new structured resume (or start blank).
          */
@@ -687,6 +783,31 @@ export interface components {
             upload_url: string;
         };
         /**
+         * PreviewRequest
+         * @description Unsaved resume content to render in one or more templates.
+         */
+        PreviewRequest: {
+            content: components["schemas"]["ResumeDocument"];
+            /** Template Slugs */
+            template_slugs: string[];
+        };
+        /**
+         * PreviewResponse
+         * @description Rendered pages by template slug, with the page geometry needed to spot overflow.
+         */
+        PreviewResponse: {
+            /** Margin Mm */
+            margin_mm: number;
+            /** Page Height Mm */
+            page_height_mm: number;
+            /** Page Width Mm */
+            page_width_mm: number;
+            /** Pages */
+            pages: {
+                [key: string]: string;
+            };
+        };
+        /**
          * ProjectItem
          * @description JSON Resume-compatible project entry with stable bullet IDs.
          */
@@ -780,6 +901,34 @@ export interface components {
             work?: components["schemas"]["WorkItem"][];
         };
         /**
+         * ResumeExportResponse
+         * @description Status of an export and, once finished, its download link.
+         */
+        ResumeExportResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Download Url */
+            download_url: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Filename */
+            filename: string;
+            /** Format */
+            format: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Page Count */
+            page_count: number | null;
+            /** Status */
+            status: string;
+        };
+        /**
          * ResumeImportResponse
          * @description Structured parse output returned by the multi-format import pipeline.
          */
@@ -826,6 +975,7 @@ export interface components {
             schemaVersion: string;
             /** Sectionorder */
             sectionOrder?: string[];
+            style?: components["schemas"]["ResumeStyle"];
         };
         /**
          * ResumeResponse
@@ -864,6 +1014,28 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+        };
+        /**
+         * ResumeStyle
+         * @description Design choices. Accent colour and fonts fall back to the template's own when unset.
+         */
+        ResumeStyle: {
+            /** Accentcolor */
+            accentColor?: string | null;
+            /**
+             * Density
+             * @default comfortable
+             * @enum {string}
+             */
+            density: "compact" | "comfortable" | "spacious";
+            /** Fontpair */
+            fontPair?: ("inter" | "source-sans" | "source-serif" | "lora-source-sans") | null;
+            /**
+             * Pagesize
+             * @default A4
+             * @enum {string}
+             */
+            pageSize: "A4" | "Letter";
         };
         /**
          * ResumeSummaryResponse
@@ -1445,6 +1617,68 @@ export interface operations {
             };
         };
     };
+    read_font_v1_render_fonts__filename__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                filename: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_resume_v1_render_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_resumes_v1_resumes_get: {
         parameters: {
             query?: never;
@@ -1656,6 +1890,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_text_v1_resumes__resume_id__download__text_format__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+                text_format: "text" | "json";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_export_v1_resumes__resume_id__exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeExportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_export_v1_resumes__resume_id__exports__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeExportResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

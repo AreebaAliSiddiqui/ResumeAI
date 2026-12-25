@@ -162,6 +162,22 @@ class VolunteerItem(BaseModel):
     highlights: list[BulletItem] = Field(default_factory=list)
 
 
+PageSize = Literal["A4", "Letter"]
+Density = Literal["compact", "comfortable", "spacious"]
+FontPair = Literal["inter", "source-sans", "source-serif", "lora-source-sans"]
+
+
+class ResumeStyle(BaseModel):
+    """Design choices. Accent colour and fonts fall back to the template's own when unset."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    accentColor: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    fontPair: FontPair | None = None
+    density: Density = "comfortable"
+    pageSize: PageSize = "A4"
+
+
 class ResumeMeta(BaseModel):
     """Schema & rendering metadata stored alongside resume content."""
 
@@ -169,6 +185,7 @@ class ResumeMeta(BaseModel):
 
     schemaVersion: str = "1.0.0"
     locale: str = "en"
+    style: ResumeStyle = Field(default_factory=ResumeStyle)
     sectionOrder: list[str] = Field(
         default_factory=lambda: [
             "basics",

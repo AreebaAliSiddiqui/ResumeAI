@@ -103,7 +103,7 @@ class S3TailorStorage:
         self._client.delete_object(Bucket=self._bucket, Key=object_key)
 
 
-def _mark_failed(conn: psycopg.Connection[DictRow], job_id: uuid.UUID, message: str) -> None:
+def mark_failed(conn: psycopg.Connection[DictRow], job_id: uuid.UUID, message: str) -> None:
     # Clears a transaction left broken by a failed statement; the update would fail otherwise.
     conn.rollback()
     conn.execute(
@@ -167,7 +167,7 @@ def process_next_tailor_job(
             and settings.r2_secret_access_key
         ):
             logger.error("Object storage is not configured; Quick Tailor cannot run")
-            _mark_failed(conn, job_id, UNEXPECTED_ERROR)
+            mark_failed(conn, job_id, UNEXPECTED_ERROR)
             return True
         resolved_storage = S3TailorStorage(settings)
 
@@ -231,10 +231,10 @@ def process_next_tailor_job(
         conn.commit()
     except (ResumeExtractionError, TailorLlmError) as exc:
         logger.warning("Quick Tailor job %s failed cleanly: %s", job_id, exc)
-        _mark_failed(conn, job_id, str(exc))
+        mark_failed(conn, job_id, str(exc))
     except Exception:
         logger.exception("Quick Tailor job %s failed unexpectedly", job_id)
-        _mark_failed(conn, job_id, UNEXPECTED_ERROR)
+        mark_failed(conn, job_id, UNEXPECTED_ERROR)
         # Also covers an account deleted mid-job, whose outputs must not be left behind.
         for key in uploaded:
             try:

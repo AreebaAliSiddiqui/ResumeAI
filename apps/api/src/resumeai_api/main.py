@@ -23,6 +23,7 @@ from resumeai_api.routers.feature_flags import router as feature_flags_router
 from resumeai_api.routers.health import router as health_router
 from resumeai_api.routers.metrics import MetricsCollector, MetricsMiddleware
 from resumeai_api.routers.metrics import router as metrics_router
+from resumeai_api.routers.resume_exports import router as resume_exports_router
 from resumeai_api.routers.resumes import router as resumes_router
 from resumeai_api.routers.resumes import templates_router
 from resumeai_api.routers.tailor import router as tailor_router
@@ -102,4 +103,5 @@ def create_app(
     app.include_router(tailor_router)
     app.include_router(resumes_router)
     app.include_router(templates_router)
+    app.include_router(resume_exports_router)
     return app

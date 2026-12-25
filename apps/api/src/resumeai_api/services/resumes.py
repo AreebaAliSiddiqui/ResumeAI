@@ -20,6 +20,7 @@ from resumeai_api.schemas.resume import (
     TemplateResponse,
     UpdateResumeRequest,
 )
+from resumeai_api.services.resume_exports import discard_exports
 
 
 def _to_resume_response(row: Resume) -> ResumeResponse:
@@ -227,6 +228,7 @@ def delete_resume(session: Session, user_id: uuid.UUID, resume_id: uuid.UUID) ->
     row = session.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user_id))
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
+    discard_exports(session, user_id, resume_id)
     session.delete(row)
     session.commit()
 

@@ -275,6 +275,25 @@
         "title": "ConfirmUploadRequest",
         "type": "object"
       },
+      "CreateExportRequest": {
+        "description": "Request to export the saved version of a resume.",
+        "properties": {
+          "format": {
+            "enum": [
+              "pdf",
+              "docx",
+              "thumbnail"
+            ],
+            "title": "Format",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "title": "CreateExportRequest",
+        "type": "object"
+      },
       "CreateResumeRequest": {
         "description": "Payload to create a new structured resume (or start blank).",
         "properties": {
@@ -758,6 +777,61 @@
         "title": "PresignUploadResponse",
         "type": "object"
       },
+      "PreviewRequest": {
+        "description": "Unsaved resume content to render in one or more templates.",
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/ResumeDocument"
+          },
+          "template_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Template Slugs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "content",
+          "template_slugs"
+        ],
+        "title": "PreviewRequest",
+        "type": "object"
+      },
+      "PreviewResponse": {
+        "description": "Rendered pages by template slug, with the page geometry needed to spot overflow.",
+        "properties": {
+          "margin_mm": {
+            "title": "Margin Mm",
+            "type": "number"
+          },
+          "page_height_mm": {
+            "title": "Page Height Mm",
+            "type": "number"
+          },
+          "page_width_mm": {
+            "title": "Page Width Mm",
+            "type": "number"
+          },
+          "pages": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Pages",
+            "type": "object"
+          }
+        },
+        "required": [
+          "pages",
+          "page_width_mm",
+          "page_height_mm",
+          "margin_mm"
+        ],
+        "title": "PreviewResponse",
+        "type": "object"
+      },
       "ProjectItem": {
         "description": "JSON Resume-compatible project entry with stable bullet IDs.",
         "properties": {
@@ -983,6 +1057,78 @@
         "title": "ResumeDocument",
         "type": "object"
       },
+      "ResumeExportResponse": {
+        "description": "Status of an export and, once finished, its download link.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "format",
+          "status",
+          "error_message",
+          "page_count",
+          "filename",
+          "download_url",
+          "created_at"
+        ],
+        "title": "ResumeExportResponse",
+        "type": "object"
+      },
       "ResumeImportResponse": {
         "description": "Structured parse output returned by the multi-format import pipeline.",
         "properties": {
@@ -1076,6 +1222,9 @@
             },
             "title": "Sectionorder",
             "type": "array"
+          },
+          "style": {
+            "$ref": "#/components/schemas/ResumeStyle"
           }
         },
         "title": "ResumeMeta",
@@ -1177,6 +1326,61 @@
           "updated_at"
         ],
         "title": "ResumeResponse",
+        "type": "object"
+      },
+      "ResumeStyle": {
+        "description": "Design choices. Accent colour and fonts fall back to the template's own when unset.",
+        "properties": {
+          "accentColor": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9A-Fa-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accentcolor"
+          },
+          "density": {
+            "default": "comfortable",
+            "enum": [
+              "compact",
+              "comfortable",
+              "spacious"
+            ],
+            "title": "Density",
+            "type": "string"
+          },
+          "fontPair": {
+            "anyOf": [
+              {
+                "enum": [
+                  "inter",
+                  "source-sans",
+                  "source-serif",
+                  "lora-source-sans"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fontpair"
+          },
+          "pageSize": {
+            "default": "A4",
+            "enum": [
+              "A4",
+              "Letter"
+            ],
+            "title": "Pagesize",
+            "type": "string"
+          }
+        },
+        "title": "ResumeStyle",
         "type": "object"
       },
       "ResumeSummaryResponse": {
@@ -2266,6 +2470,82 @@
         ]
       }
     },
+    "/v1/render/fonts/{filename}": {
+      "get": {
+        "operationId": "read_font_v1_render_fonts__filename__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "title": "Filename",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch a font used by the resume templates",
+        "tags": [
+          "resume-exports"
+        ]
+      }
+    },
+    "/v1/render/preview": {
+      "post": {
+        "operationId": "preview_resume_v1_render_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Render unsaved resume content as HTML pages",
+        "tags": [
+          "resume-exports"
+        ]
+      }
+    },
     "/v1/resumes": {
       "get": {
         "operationId": "get_resumes_v1_resumes_get",
@@ -2547,6 +2827,161 @@
         "summary": "Save a resume with optimistic concurrency version checking",
         "tags": [
           "resumes"
+        ]
+      }
+    },
+    "/v1/resumes/{resume_id}/download/{text_format}": {
+      "get": {
+        "operationId": "download_text_v1_resumes__resume_id__download__text_format__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "text_format",
+            "required": true,
+            "schema": {
+              "enum": [
+                "text",
+                "json"
+              ],
+              "title": "Text Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the saved resume as plain text or JSON Resume",
+        "tags": [
+          "resume-exports"
+        ]
+      }
+    },
+    "/v1/resumes/{resume_id}/exports": {
+      "post": {
+        "operationId": "start_export_v1_resumes__resume_id__exports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeExportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export the saved resume as PDF, DOCX or a thumbnail",
+        "tags": [
+          "resume-exports"
+        ]
+      }
+    },
+    "/v1/resumes/{resume_id}/exports/{job_id}": {
+      "get": {
+        "operationId": "read_export_v1_resumes__resume_id__exports__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeExportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get the status and download link of an export",
+        "tags": [
+          "resume-exports"
         ]
       }
     },
