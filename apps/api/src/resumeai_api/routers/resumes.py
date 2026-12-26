@@ -80,7 +80,7 @@ def create_new_resume(
     response_model=ResumeImportResponse,
     summary="Import a resume from PDF, scanned PDF, DOCX, LinkedIn export ZIP, or TXT",
 )
-async def import_resume_upload(
+def import_resume_upload(
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
     file: Annotated[UploadFile, File(...)],
@@ -88,7 +88,9 @@ async def import_resume_upload(
     create_draft: Annotated[bool, Form()] = True,
     use_llm: Annotated[bool, Form()] = True,
 ) -> ResumeImportResponse:
-    raw_bytes = await file.read()
+    # A plain function runs in a worker thread, so slow OCR and LLM calls do not block the API.
+    # One byte over the limit is enough to reject the file without loading all of it.
+    raw_bytes = file.file.read(request.app.state.settings.max_upload_bytes + 1)
     try:
         with request.app.state.session_factory() as session:
             return import_resume_file(

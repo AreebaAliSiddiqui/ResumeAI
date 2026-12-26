@@ -13,6 +13,7 @@ import {
   importResumeText,
   listResumes,
   ResumeApiError,
+  storeImportWarnings,
   type ResumeSummary,
 } from '@/lib/resumes-api';
 
@@ -24,7 +25,6 @@ export default function ResumesPage(): React.ReactElement {
   const [busy, setBusy] = React.useState(false);
   const [pastedText, setPastedText] = React.useState('');
   const [title, setTitle] = React.useState('');
-  const [warnings, setWarnings] = React.useState<string[]>([]);
 
   async function refresh(): Promise<void> {
     setLoading(true);
@@ -59,11 +59,10 @@ export default function ResumesPage(): React.ReactElement {
     if (!file) return;
     setBusy(true);
     setError(null);
-    setWarnings([]);
     try {
       const result = await importResumeFile(file, title);
-      if (result.warnings.length > 0) setWarnings(result.warnings);
       if (result.resume) {
+        storeImportWarnings(result.resume.id, result.warnings);
         router.push(`/app/resumes/${result.resume.id}`);
       }
     } catch (err: unknown) {
@@ -79,11 +78,10 @@ export default function ResumesPage(): React.ReactElement {
     if (!pastedText.trim()) return;
     setBusy(true);
     setError(null);
-    setWarnings([]);
     try {
       const result = await importResumeText(pastedText, title);
-      if (result.warnings.length > 0) setWarnings(result.warnings);
       if (result.resume) {
+        storeImportWarnings(result.resume.id, result.warnings);
         router.push(`/app/resumes/${result.resume.id}`);
       }
     } catch (err: unknown) {
@@ -133,14 +131,6 @@ export default function ResumesPage(): React.ReactElement {
           className="rounded-[var(--radius-md)] border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-950/40 dark:text-red-200"
         >
           {error}
-        </div>
-      ) : null}
-
-      {warnings.length > 0 ? (
-        <div className="rounded-[var(--radius-md)] border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          {warnings.map((w) => (
-            <p key={w}>{w}</p>
-          ))}
         </div>
       ) : null}
 

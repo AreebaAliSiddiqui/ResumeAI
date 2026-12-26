@@ -9,7 +9,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Backend Engineer",
+          "name": "Acme Corp",
+          "startDate": "Jan 2021",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Computer Science",
+          "institution": "State University",
+          "endDate": "2019"
+        }
+      ]
     }
   },
   {
@@ -22,7 +38,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Data Scientist",
+          "name": "Globex",
+          "startDate": "Jan 2021",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Computer Science",
+          "institution": "State University",
+          "endDate": "2019"
+        }
+      ]
     }
   },
   {
@@ -35,7 +67,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Product Manager",
+          "name": "Initech",
+          "startDate": "Jan 2021",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Computer Science",
+          "institution": "State University",
+          "endDate": "2019"
+        }
+      ]
     }
   },
   {
@@ -48,7 +96,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Site Reliability Engineer",
+          "name": "CloudScale",
+          "startDate": "Jan 2021",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Computer Science",
+          "institution": "State University",
+          "endDate": "2019"
+        }
+      ]
     }
   },
   {
@@ -61,7 +125,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Frontend Engineer",
+          "name": "WebWorks",
+          "startDate": "Jan 2021",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Computer Science",
+          "institution": "State University",
+          "endDate": "2019"
+        }
+      ]
     }
   },
   {
@@ -74,7 +154,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Security Analyst",
+          "name": "ShieldSec",
+          "startDate": "Jan 2021",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Computer Science",
+          "institution": "State University",
+          "endDate": "2019"
+        }
+      ]
     }
   },
   {
@@ -87,7 +183,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "ML Engineer",
+          "name": "TensorLabs",
+          "startDate": "2020",
+          "endDate": "2025",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Software Engineering",
+          "institution": "Tech Institute",
+          "endDate": "2020"
+        }
+      ]
     }
   },
   {
@@ -100,7 +212,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "DevOps Engineer",
+          "name": "PipeOps",
+          "startDate": "2020",
+          "endDate": "2025",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Software Engineering",
+          "institution": "Tech Institute",
+          "endDate": "2020"
+        }
+      ]
     }
   },
   {
@@ -113,7 +241,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Staff Engineer",
+          "name": "CoreSys",
+          "startDate": "2020",
+          "endDate": "2025",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Software Engineering",
+          "institution": "Tech Institute",
+          "endDate": "2020"
+        }
+      ]
     }
   },
   {
@@ -126,7 +270,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Analytics Lead",
+          "name": "MetricFlow",
+          "startDate": "2020",
+          "endDate": "2025",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Software Engineering",
+          "institution": "Tech Institute",
+          "endDate": "2020"
+        }
+      ]
     }
   },
   {
@@ -139,7 +299,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "UX Researcher",
+          "name": "DesignHub",
+          "startDate": "2020",
+          "endDate": "2025",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Software Engineering",
+          "institution": "Tech Institute",
+          "endDate": "2020"
+        }
+      ]
     }
   },
   {
@@ -152,7 +328,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Systems Architect",
+          "name": "InfraNet",
+          "startDate": "2020",
+          "endDate": "2025",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Software Engineering",
+          "institution": "Tech Institute",
+          "endDate": "2020"
+        }
+      ]
     }
   },
   {
@@ -165,7 +357,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Full Stack Engineer",
+          "name": "ResumeAI",
+          "startDate": "Mar 2022",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Software Engineering",
+          "institution": "National University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -178,7 +386,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Mobile Engineer",
+          "name": "AppFoundry",
+          "startDate": "Mar 2022",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Software Engineering",
+          "institution": "National University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -191,7 +415,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "QA Automation Lead",
+          "name": "QualityFirst",
+          "startDate": "Mar 2022",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Software Engineering",
+          "institution": "National University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -204,7 +444,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Cloud Architect",
+          "name": "SkyStack",
+          "startDate": "Mar 2022",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Software Engineering",
+          "institution": "National University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -217,7 +473,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "BI Developer",
+          "name": "InsightCo",
+          "startDate": "Mar 2022",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Software Engineering",
+          "institution": "National University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -230,7 +502,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Engineering Manager",
+          "name": "ScaleOps",
+          "startDate": "Mar 2022",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S. Software Engineering",
+          "institution": "National University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -243,7 +531,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Ingeniero de Software",
+          "name": "IberiaTech",
+          "startDate": "2019",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Computer Science",
+          "institution": "International University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -256,7 +560,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Backend Entwickler",
+          "name": "AlpenSoft",
+          "startDate": "2019",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Computer Science",
+          "institution": "International University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -269,7 +589,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Data Engineer",
+          "name": "Hexagone AI",
+          "startDate": "2019",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Computer Science",
+          "institution": "International University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -282,7 +618,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Platform Engineer",
+          "name": "SeoulCloud",
+          "startDate": "2019",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Computer Science",
+          "institution": "International University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -295,7 +647,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Solutions Architect",
+          "name": "DesertNet",
+          "startDate": "2019",
+          "endDate": "Present",
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "M.S. Computer Science",
+          "institution": "International University",
+          "endDate": "2018"
+        }
+      ]
     }
   },
   {
@@ -308,7 +676,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Operations Analyst",
+          "name": "LogiCore",
+          "startDate": null,
+          "endDate": null,
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.A. Information Systems",
+          "institution": "Metro College",
+          "endDate": null
+        }
+      ]
     }
   },
   {
@@ -321,7 +705,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Content Strategist",
+          "name": "WordCraft",
+          "startDate": null,
+          "endDate": null,
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.A. Information Systems",
+          "institution": "Metro College",
+          "endDate": null
+        }
+      ]
     }
   },
   {
@@ -334,7 +734,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Embedded Engineer",
+          "name": "ChipWorks",
+          "startDate": null,
+          "endDate": null,
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.A. Information Systems",
+          "institution": "Metro College",
+          "endDate": null
+        }
+      ]
     }
   },
   {
@@ -347,7 +763,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Technical Writer",
+          "name": "DocuFlow",
+          "startDate": null,
+          "endDate": null,
+          "bullets": 2
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.A. Information Systems",
+          "institution": "Metro College",
+          "endDate": null
+        }
+      ]
     }
   },
   {
@@ -387,7 +819,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Senior Analyst",
+          "name": "FinEdge",
+          "startDate": "2021",
+          "endDate": "Present",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S.",
+          "institution": "Global University",
+          "endDate": "2020"
+        }
+      ]
     }
   },
   {
@@ -427,7 +875,23 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Data Engineer",
+          "name": "OrbitData",
+          "startDate": "2021",
+          "endDate": "Present",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S.",
+          "institution": "Global University",
+          "endDate": "2020"
+        }
+      ]
     }
   },
   {
@@ -467,7 +931,391 @@
       "min_work": 1,
       "min_education": 1,
       "min_skills": 3,
-      "expect_stable_bullet_ids": true
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Product Designer",
+          "name": "HealthPulse",
+          "startDate": "2021",
+          "endDate": "Present",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "B.S.",
+          "institution": "Global University",
+          "endDate": "2020"
+        }
+      ]
+    }
+  },
+  {
+    "id": "multi_job_pdf_single_below_31",
+    "kind": "pdf_single",
+    "text": "Maya Brooks\nSenior Data Engineer\nperson31@example.com | +1 555 010 3030\n\nSUMMARY\nData engineer with ten years of experience.\n\nWORK EXPERIENCE\nSenior Data Engineer, Northwind\nMar 2021 - Present\n- Moved 40 pipelines to Spark\n- Halved nightly batch time\n- Mentored two engineers\nData Engineer, Globex\nJan 2018 - Feb 2021\n- Built the reporting warehouse\n- Cut storage costs by 30%\nData Analyst, Initech\n2015 - 2017\n- Automated weekly reports\n\nEDUCATION\nMSc Data Science, University of Leeds\n2014 - 2015\nBSc Mathematics, University of York\n2011 - 2014\n\nSKILLS\nPython, SQL, Spark, Airflow\n",
+    "expected": {
+      "name": "Maya Brooks",
+      "email": "person31@example.com",
+      "min_skills": 4,
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Senior Data Engineer",
+          "name": "Northwind",
+          "startDate": "Mar 2021",
+          "endDate": "Present",
+          "bullets": 3
+        },
+        {
+          "position": "Data Engineer",
+          "name": "Globex",
+          "startDate": "Jan 2018",
+          "endDate": "Feb 2021",
+          "bullets": 2
+        },
+        {
+          "position": "Data Analyst",
+          "name": "Initech",
+          "startDate": "2015",
+          "endDate": "2017",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "MSc Data Science",
+          "institution": "University of Leeds",
+          "endDate": "2015"
+        },
+        {
+          "studyType": "BSc Mathematics",
+          "institution": "University of York",
+          "endDate": "2014"
+        }
+      ]
+    }
+  },
+  {
+    "id": "multi_job_pdf_single_company_32",
+    "kind": "pdf_single",
+    "text": "Omar Haddad\nSenior Data Engineer\nperson32@example.com | +1 555 010 3030\n\nSUMMARY\nData engineer with ten years of experience.\n\nWORK EXPERIENCE\nNorthwind\nSenior Data Engineer  Mar 2021 - Present\n- Moved 40 pipelines to Spark\n- Halved nightly batch time\n- Mentored two engineers\nGlobex\nData Engineer  Jan 2018 - Feb 2021\n- Built the reporting warehouse\n- Cut storage costs by 30%\nInitech\nData Analyst  2015 - 2017\n- Automated weekly reports\n\nEDUCATION\nMSc Data Science, University of Leeds\n2014 - 2015\nBSc Mathematics, University of York\n2011 - 2014\n\nSKILLS\nPython, SQL, Spark, Airflow\n",
+    "expected": {
+      "name": "Omar Haddad",
+      "email": "person32@example.com",
+      "min_skills": 4,
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Senior Data Engineer",
+          "name": "Northwind",
+          "startDate": "Mar 2021",
+          "endDate": "Present",
+          "bullets": 3
+        },
+        {
+          "position": "Data Engineer",
+          "name": "Globex",
+          "startDate": "Jan 2018",
+          "endDate": "Feb 2021",
+          "bullets": 2
+        },
+        {
+          "position": "Data Analyst",
+          "name": "Initech",
+          "startDate": "2015",
+          "endDate": "2017",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "MSc Data Science",
+          "institution": "University of Leeds",
+          "endDate": "2015"
+        },
+        {
+          "studyType": "BSc Mathematics",
+          "institution": "University of York",
+          "endDate": "2014"
+        }
+      ]
+    }
+  },
+  {
+    "id": "multi_job_pdf_single_three_33",
+    "kind": "pdf_single",
+    "text": "Lena Fischer\nSenior Data Engineer\nperson33@example.com | +1 555 010 3030\n\nSUMMARY\nData engineer with ten years of experience.\n\nWORK EXPERIENCE\nSenior Data Engineer\nNorthwind\nMar 2021 - Present\n- Moved 40 pipelines to Spark\n- Halved nightly batch time\n- Mentored two engineers\nData Engineer\nGlobex\nJan 2018 - Feb 2021\n- Built the reporting warehouse\n- Cut storage costs by 30%\nData Analyst\nInitech\n2015 - 2017\n- Automated weekly reports\n\nEDUCATION\nMSc Data Science, University of Leeds\n2014 - 2015\nBSc Mathematics, University of York\n2011 - 2014\n\nSKILLS\nPython, SQL, Spark, Airflow\n",
+    "expected": {
+      "name": "Lena Fischer",
+      "email": "person33@example.com",
+      "min_skills": 4,
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Senior Data Engineer",
+          "name": "Northwind",
+          "startDate": "Mar 2021",
+          "endDate": "Present",
+          "bullets": 3
+        },
+        {
+          "position": "Data Engineer",
+          "name": "Globex",
+          "startDate": "Jan 2018",
+          "endDate": "Feb 2021",
+          "bullets": 2
+        },
+        {
+          "position": "Data Analyst",
+          "name": "Initech",
+          "startDate": "2015",
+          "endDate": "2017",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "MSc Data Science",
+          "institution": "University of Leeds",
+          "endDate": "2015"
+        },
+        {
+          "studyType": "BSc Mathematics",
+          "institution": "University of York",
+          "endDate": "2014"
+        }
+      ]
+    }
+  },
+  {
+    "id": "multi_job_docx_below_34",
+    "kind": "docx",
+    "text": "Ivy Tran\nSenior Data Engineer\nperson34@example.com | +1 555 010 3030\n\nSUMMARY\nData engineer with ten years of experience.\n\nWORK EXPERIENCE\nSenior Data Engineer, Northwind\nMar 2021 - Present\n- Moved 40 pipelines to Spark\n- Halved nightly batch time\n- Mentored two engineers\nData Engineer, Globex\nJan 2018 - Feb 2021\n- Built the reporting warehouse\n- Cut storage costs by 30%\nData Analyst, Initech\n2015 - 2017\n- Automated weekly reports\n\nEDUCATION\nMSc Data Science, University of Leeds\n2014 - 2015\nBSc Mathematics, University of York\n2011 - 2014\n\nSKILLS\nPython, SQL, Spark, Airflow\n",
+    "expected": {
+      "name": "Ivy Tran",
+      "email": "person34@example.com",
+      "min_skills": 4,
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Senior Data Engineer",
+          "name": "Northwind",
+          "startDate": "Mar 2021",
+          "endDate": "Present",
+          "bullets": 3
+        },
+        {
+          "position": "Data Engineer",
+          "name": "Globex",
+          "startDate": "Jan 2018",
+          "endDate": "Feb 2021",
+          "bullets": 2
+        },
+        {
+          "position": "Data Analyst",
+          "name": "Initech",
+          "startDate": "2015",
+          "endDate": "2017",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "MSc Data Science",
+          "institution": "University of Leeds",
+          "endDate": "2015"
+        },
+        {
+          "studyType": "BSc Mathematics",
+          "institution": "University of York",
+          "endDate": "2014"
+        }
+      ]
+    }
+  },
+  {
+    "id": "multi_job_docx_company_35",
+    "kind": "docx",
+    "text": "Noah Reed\nSenior Data Engineer\nperson35@example.com | +1 555 010 3030\n\nSUMMARY\nData engineer with ten years of experience.\n\nWORK EXPERIENCE\nNorthwind\nSenior Data Engineer  Mar 2021 - Present\n- Moved 40 pipelines to Spark\n- Halved nightly batch time\n- Mentored two engineers\nGlobex\nData Engineer  Jan 2018 - Feb 2021\n- Built the reporting warehouse\n- Cut storage costs by 30%\nInitech\nData Analyst  2015 - 2017\n- Automated weekly reports\n\nEDUCATION\nMSc Data Science, University of Leeds\n2014 - 2015\nBSc Mathematics, University of York\n2011 - 2014\n\nSKILLS\nPython, SQL, Spark, Airflow\n",
+    "expected": {
+      "name": "Noah Reed",
+      "email": "person35@example.com",
+      "min_skills": 4,
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Senior Data Engineer",
+          "name": "Northwind",
+          "startDate": "Mar 2021",
+          "endDate": "Present",
+          "bullets": 3
+        },
+        {
+          "position": "Data Engineer",
+          "name": "Globex",
+          "startDate": "Jan 2018",
+          "endDate": "Feb 2021",
+          "bullets": 2
+        },
+        {
+          "position": "Data Analyst",
+          "name": "Initech",
+          "startDate": "2015",
+          "endDate": "2017",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "MSc Data Science",
+          "institution": "University of Leeds",
+          "endDate": "2015"
+        },
+        {
+          "studyType": "BSc Mathematics",
+          "institution": "University of York",
+          "endDate": "2014"
+        }
+      ]
+    }
+  },
+  {
+    "id": "multi_job_docx_three_36",
+    "kind": "docx",
+    "text": "Zoë Müller\nSenior Data Engineer\nperson36@example.com | +1 555 010 3030\n\nSUMMARY\nData engineer with ten years of experience.\n\nWORK EXPERIENCE\nSenior Data Engineer\nNorthwind\nMar 2021 - Present\n- Moved 40 pipelines to Spark\n- Halved nightly batch time\n- Mentored two engineers\nData Engineer\nGlobex\nJan 2018 - Feb 2021\n- Built the reporting warehouse\n- Cut storage costs by 30%\nData Analyst\nInitech\n2015 - 2017\n- Automated weekly reports\n\nEDUCATION\nMSc Data Science, University of Leeds\n2014 - 2015\nBSc Mathematics, University of York\n2011 - 2014\n\nSKILLS\nPython, SQL, Spark, Airflow\n",
+    "expected": {
+      "name": "Zoë Müller",
+      "email": "person36@example.com",
+      "min_skills": 4,
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Senior Data Engineer",
+          "name": "Northwind",
+          "startDate": "Mar 2021",
+          "endDate": "Present",
+          "bullets": 3
+        },
+        {
+          "position": "Data Engineer",
+          "name": "Globex",
+          "startDate": "Jan 2018",
+          "endDate": "Feb 2021",
+          "bullets": 2
+        },
+        {
+          "position": "Data Analyst",
+          "name": "Initech",
+          "startDate": "2015",
+          "endDate": "2017",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "MSc Data Science",
+          "institution": "University of Leeds",
+          "endDate": "2015"
+        },
+        {
+          "studyType": "BSc Mathematics",
+          "institution": "University of York",
+          "endDate": "2014"
+        }
+      ]
+    }
+  },
+  {
+    "id": "multi_job_text_below_37",
+    "kind": "text",
+    "text": "Łukasz Dąbrowski\nSenior Data Engineer\nperson37@example.com | +1 555 010 3030\n\nSUMMARY\nData engineer with ten years of experience.\n\nWORK EXPERIENCE\nSenior Data Engineer, Northwind\nMar 2021 - Present\n- Moved 40 pipelines to Spark\n- Halved nightly batch time\n- Mentored two engineers\nData Engineer, Globex\nJan 2018 - Feb 2021\n- Built the reporting warehouse\n- Cut storage costs by 30%\nData Analyst, Initech\n2015 - 2017\n- Automated weekly reports\n\nEDUCATION\nMSc Data Science, University of Leeds\n2014 - 2015\nBSc Mathematics, University of York\n2011 - 2014\n\nSKILLS\nPython, SQL, Spark, Airflow\n",
+    "expected": {
+      "name": "Łukasz Dąbrowski",
+      "email": "person37@example.com",
+      "min_skills": 4,
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Senior Data Engineer",
+          "name": "Northwind",
+          "startDate": "Mar 2021",
+          "endDate": "Present",
+          "bullets": 3
+        },
+        {
+          "position": "Data Engineer",
+          "name": "Globex",
+          "startDate": "Jan 2018",
+          "endDate": "Feb 2021",
+          "bullets": 2
+        },
+        {
+          "position": "Data Analyst",
+          "name": "Initech",
+          "startDate": "2015",
+          "endDate": "2017",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "MSc Data Science",
+          "institution": "University of Leeds",
+          "endDate": "2015"
+        },
+        {
+          "studyType": "BSc Mathematics",
+          "institution": "University of York",
+          "endDate": "2014"
+        }
+      ]
+    }
+  },
+  {
+    "id": "multi_job_pdf_two_col_below_38",
+    "kind": "pdf_two_col",
+    "text": "Ruth Adeyemi\nSenior Data Engineer\nperson38@example.com | +1 555 010 3030\n\nSUMMARY\nData engineer with ten years of experience.\n\nWORK EXPERIENCE\nSenior Data Engineer, Northwind\nMar 2021 - Present\n- Moved 40 pipelines to Spark\n- Halved nightly batch time\n- Mentored two engineers\nData Engineer, Globex\nJan 2018 - Feb 2021\n- Built the reporting warehouse\n- Cut storage costs by 30%\nData Analyst, Initech\n2015 - 2017\n- Automated weekly reports\n\nEDUCATION\nMSc Data Science, University of Leeds\n2014 - 2015\nBSc Mathematics, University of York\n2011 - 2014\n\nSKILLS\nPython, SQL, Spark, Airflow\n",
+    "expected": {
+      "name": "Ruth Adeyemi",
+      "email": "person38@example.com",
+      "min_skills": 4,
+      "expect_stable_bullet_ids": true,
+      "work": [
+        {
+          "position": "Senior Data Engineer",
+          "name": "Northwind",
+          "startDate": "Mar 2021",
+          "endDate": "Present",
+          "bullets": 3
+        },
+        {
+          "position": "Data Engineer",
+          "name": "Globex",
+          "startDate": "Jan 2018",
+          "endDate": "Feb 2021",
+          "bullets": 2
+        },
+        {
+          "position": "Data Analyst",
+          "name": "Initech",
+          "startDate": "2015",
+          "endDate": "2017",
+          "bullets": 1
+        }
+      ],
+      "education": [
+        {
+          "studyType": "MSc Data Science",
+          "institution": "University of Leeds",
+          "endDate": "2015"
+        },
+        {
+          "studyType": "BSc Mathematics",
+          "institution": "University of York",
+          "endDate": "2014"
+        }
+      ]
     }
   }
 ]

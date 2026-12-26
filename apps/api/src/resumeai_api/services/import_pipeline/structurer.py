@@ -19,6 +19,7 @@ from resumeai_api.schemas.resume import (
     ResumeDocument,
     SkillItem,
     SocialProfile,
+    VolunteerItem,
     WorkItem,
 )
 from resumeai_api.services.import_pipeline.parsers import LinkedInExportData
@@ -30,19 +31,31 @@ PHONE_RE = re.compile(r"(?:\+?\d[\d\s\-().]{7,}\d)")
 URL_RE = re.compile(r"(?:https?://|www\.)[^\s,;)\]>]+", re.IGNORECASE)
 LINKEDIN_RE = re.compile(r"(?:https?://)?(?:www\.)?linkedin\.com/in/([A-Za-z0-9\-_%]+)", re.I)
 GITHUB_RE = re.compile(r"(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9\-_]+)", re.I)
-BULLET_PREFIX_RE = re.compile(r"^\s*(?:[•▪▸◦‣*\-–—]|\d+[.)])\s+")  # noqa: RUF001
+BULLET_PREFIX_RE = re.compile(r"^\s*(?:[•●○■▪▸◦‣∙·➢✓*\-–—]|\d+[.)])\s+")  # noqa: RUF001
 
+_MONTH = (
+    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|"
+    r"Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?"
+)
+_DATE = rf"(?:{_MONTH}\s+\d{{4}}|\d{{1,2}}/\d{{4}}|(?:19|20)\d{{2}}(?:-(?:0[1-9]|1[0-2]))?)"
 DATE_RANGE_RE = re.compile(
-    r"((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|"
-    r"Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}"
-    r"|\d{4}(?:-\d{2})?)"
-    r"\s*(?:[-–—]|to)\s*"  # noqa: RUF001
-    r"(Present|Current|Now|"
-    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|"
-    r"Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}"
-    r"|\d{4}(?:-\d{2})?)",
+    rf"\b({_DATE})\s*(?:[-–—]|\bto\b)\s*(Present|Current|Now|{_DATE})\b",  # noqa: RUF001
     re.IGNORECASE,
 )
+SINGLE_DATE_RE = re.compile(rf"\b((?:{_MONTH}\s+)?(?:19|20)\d{{2}})\b", re.IGNORECASE)
+YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
+SCORE_RE = re.compile(r"\b(?:GPA|CGPA|Grade)[:\s]*([0-9.]+(?:/[0-9.]+)?)", re.IGNORECASE)
+SCHOOL_RE = re.compile(
+    r"\b(?:universit|college|school|institut|academy|polytechnic)", re.IGNORECASE
+)
+JOB_TITLE_RE = re.compile(
+    r"\b(?:engineer|developer|manager|analyst|designer|intern|director|lead|consultant|scientist|"
+    r"officer|assistant|associate|specialist|coordinator|architect|administrator|teacher|nurse|"
+    r"accountant|representative|supervisor|technician|editor|writer|researcher|head|founder|"
+    r"president|executive|volunteer|tutor|mentor)\b",
+    re.IGNORECASE,
+)
+MAX_HEADER_CHARS = 140
 
 SECTION_HEADERS: dict[str, tuple[str, ...]] = {
     "summary": (
@@ -146,16 +159,19 @@ def _split_sections(text: str) -> tuple[list[str], dict[str, list[str]]]:
     return header_lines, sections
 
 
+def _clean_remainder(text: str) -> str:
+    """Tidy what is left of a line once its date is removed, such as empty brackets."""
+    without_brackets = re.sub(r"[(\[]\s*[)\]]", " ", text)
+    return re.sub(r"\s+", " ", without_brackets).strip(" |,-–—·•\t")  # noqa: RUF001
+
+
 def _parse_date_range(text: str) -> tuple[str | None, str | None, str]:
     match = DATE_RANGE_RE.search(text)
     if not match:
         return None, None, text.strip()
     start = match.group(1).strip()
     end = match.group(2).strip()
-    remainder = (text[: match.start()] + " " + text[match.end() :]).strip(
-        " |,-–—\t"  # noqa: RUF001
-    )
-    return start, end, remainder
+    return start, end, _clean_remainder(text[: match.start()] + " " + text[match.end() :])
 
 
 def _looks_like_name(line: str) -> bool:
@@ -228,19 +244,109 @@ def _extract_basics(header_lines: list[str], summary_lines: list[str]) -> Basics
     )
 
 
-def _split_blocks(lines: list[str]) -> list[list[str]]:
-    blocks: list[list[str]] = []
-    current: list[str] = []
-    for raw in lines:
-        if not raw.strip():
-            if current:
-                blocks.append(current)
-                current = []
+@dataclass(frozen=True)
+class _Line:
+    """A non-empty section line and how it relates to its neighbours."""
+
+    text: str
+    is_bullet: bool
+    blank_before: bool
+
+
+def _to_lines(raw_lines: list[str]) -> list[_Line]:
+    lines: list[_Line] = []
+    blank = False
+    pending_bullet = False
+    for raw in raw_lines:
+        text = raw.strip()
+        if not text:
+            blank = True
+            continue
+        # Some PDFs put the bullet symbol and its text on separate lines.
+        if len(text) == 1 and BULLET_PREFIX_RE.match(f"{text} "):
+            pending_bullet = True
+            continue
+        bullet_text = BULLET_PREFIX_RE.sub("", text).strip()
+        is_bullet = pending_bullet or bullet_text != text
+        lines.append(_Line(bullet_text if is_bullet else text, is_bullet, blank and bool(lines)))
+        blank = pending_bullet = False
+
+    # Double-spaced text has a blank line everywhere, so there it separates nothing.
+    if len(lines) > 2 and sum(ln.blank_before for ln in lines) >= 0.8 * (len(lines) - 1):
+        lines = [_Line(ln.text, ln.is_bullet, False) for ln in lines]
+    return lines
+
+
+def _looks_like_header(text: str) -> bool:
+    return len(text) <= 100 and not text.endswith((".", ";", ",")) and not text[0].islower()
+
+
+def _split_entries(raw_lines: list[str], date_re: re.Pattern[str]) -> list[list[_Line]]:
+    """Group section lines into entries (jobs, degrees, projects).
+
+    Dates mark entries. Resumes format every entry alike, so the number of lines above the first
+    date tells where the later entries begin, even without blank lines between them.
+    """
+    lines = _to_lines(raw_lines)
+    if not lines:
+        return []
+
+    dated = [
+        i
+        for i, ln in enumerate(lines)
+        if not ln.is_bullet and len(ln.text) <= MAX_HEADER_CHARS and date_re.search(ln.text)
+    ]
+    starts = {0}
+    header_size = 0
+    if dated:
+        while header_size < min(dated[0], 3) and not lines[dated[0] - header_size - 1].is_bullet:
+            header_size += 1
+
+    previous = dated[0] if dated else -1
+    for idx in dated[1:]:
+        floor = previous + 1
+        for i in range(previous + 1, idx):
+            if lines[i].is_bullet:
+                floor = i + 1
+        previous = idx
+        block_start = idx
+        while block_start > floor and not lines[block_start].blank_before:
+            block_start -= 1
+        if lines[block_start].blank_before and idx - block_start <= 3:
+            _, _, title = _parse_date_range(lines[idx].text)
+            if block_start < idx or title:
+                starts.add(block_start)
+                continue
+        starts.add(max(floor, idx - header_size))
+
+    # Entries without dates are only recognisable by the blank line above them.
+    for i in range(1, len(lines)):
+        if lines[i].is_bullet or not lines[i].blank_before or not _looks_like_header(lines[i].text):
+            continue
+        following = next((s for s in sorted(starts) if s > i), len(lines))
+        upcoming_date = next((d for d in dated if i <= d < following), None)
+        after_bullet = lines[i - 1].is_bullet
+        if upcoming_date is None and (after_bullet or not dated):
+            starts.add(i)
+
+    ordered = sorted(starts)
+    return [
+        lines[begin:end] for begin, end in zip(ordered, [*ordered[1:], len(lines)], strict=True)
+    ]
+
+
+def _split_entry(entry: list[_Line], confidence: float) -> tuple[list[str], list[BulletItem]]:
+    """Separate an entry's plain lines from its bullets, rejoining bullets that wrapped."""
+    plain: list[str] = []
+    bullets: list[str] = []
+    for line in entry:
+        if line.is_bullet:
+            bullets.append(line.text)
+        elif bullets and not line.blank_before:
+            bullets[-1] = f"{bullets[-1]} {line.text}"
         else:
-            current.append(raw.strip())
-    if current:
-        blocks.append(current)
-    return blocks
+            plain.append(line.text)
+    return plain, [BulletItem(id=_new_id(), text=b, confidence=confidence) for b in bullets if b]
 
 
 def _split_role_and_company(header_line: str) -> tuple[str, str]:
@@ -251,60 +357,51 @@ def _split_role_and_company(header_line: str) -> tuple[str, str]:
     return header_line.strip(), ""
 
 
+@dataclass(frozen=True)
+class _DatedEntry:
+    first: str
+    second: str
+    start: str | None
+    end: str | None
+    rest: list[str]
+
+
+def _read_header(plain: list[str]) -> _DatedEntry:
+    """Read the two names (role/company or degree/school) and the dates of an entry."""
+    start: str | None = None
+    end: str | None = None
+    names: list[str] = []
+    rest: list[str] = []
+    for text in plain:
+        if start is None and len(text) <= MAX_HEADER_CHARS:
+            start, end, remainder = _parse_date_range(text)
+            if start is not None:
+                if remainder:
+                    names.append(remainder)
+                continue
+        if len(names) < 2 and not rest and _looks_like_header(text):
+            names.append(text)
+        else:
+            rest.append(text)
+
+    first, second = _split_role_and_company(names[0]) if names else ("", "")
+    if len(names) > 1:
+        if second:
+            rest.insert(0, names[1])
+        else:
+            second = names[1]
+    return _DatedEntry(first, second, start, end, rest)
+
+
 def _extract_work(lines: list[str]) -> list[WorkItem]:
     items: list[WorkItem] = []
-    blocks = _split_blocks(lines)
-
-    # If lines weren't blank-line separated, group by new date-range headers.
-    if len(blocks) == 1 and len(blocks[0]) > 4:
-        regrouped: list[list[str]] = []
-        cur: list[str] = []
-        for ln in blocks[0]:
-            is_bullet = bool(BULLET_PREFIX_RE.match(ln))
-            has_date = bool(DATE_RANGE_RE.search(ln))
-            if has_date and not is_bullet and cur:
-                regrouped.append(cur)
-                cur = [ln]
-            else:
-                cur.append(ln)
-        if cur:
-            regrouped.append(cur)
-        blocks = regrouped
-
-    for block in blocks:
-        first = block[0]
-        start_date, end_date, remainder = _parse_date_range(first)
-        position, company = _split_role_and_company(remainder or first)
-        bullet_start = 1
-
-        if start_date is None and len(block) > 1 and not BULLET_PREFIX_RE.match(block[1]):
-            s2, e2, rem2 = _parse_date_range(block[1])
-            if s2 is not None:
-                start_date, end_date = s2, e2
-                if rem2 and not company:
-                    company = rem2
-                bullet_start = 2
-
-        bullets: list[BulletItem] = []
-        summary_parts: list[str] = []
-        for ln in block[bullet_start:]:
-            if BULLET_PREFIX_RE.match(ln):
-                cleaned = BULLET_PREFIX_RE.sub("", ln).strip()
-                if cleaned:
-                    bullets.append(
-                        BulletItem(
-                            id=_new_id(),
-                            text=cleaned,
-                            confidence=0.82,
-                        )
-                    )
-            else:
-                s_extra, e_extra, _ = _parse_date_range(ln)
-                if s_extra and start_date is None:
-                    start_date, end_date = s_extra, e_extra
-                else:
-                    summary_parts.append(ln)
-
+    for entry in _split_entries(lines, DATE_RANGE_RE):
+        plain, bullets = _split_entry(entry, 0.82)
+        header = _read_header(plain)
+        position, company = header.first, header.second
+        # Many resumes put the employer first.
+        if JOB_TITLE_RE.search(company) and not JOB_TITLE_RE.search(position):
+            position, company = company, position
         if not (position or company or bullets):
             continue
         items.append(
@@ -312,28 +409,55 @@ def _extract_work(lines: list[str]) -> list[WorkItem]:
                 id=_new_id(),
                 name=company,
                 position=position,
-                startDate=start_date,
-                endDate=end_date,
-                summary=" ".join(summary_parts) or None,
+                startDate=header.start,
+                endDate=header.end,
+                summary=" ".join(header.rest) or None,
                 highlights=bullets,
             )
         )
     return items
 
 
+def _extract_volunteer(lines: list[str]) -> list[VolunteerItem]:
+    return [
+        VolunteerItem(
+            id=item.id,
+            organization=item.name,
+            position=item.position,
+            startDate=item.startDate,
+            endDate=item.endDate,
+            summary=item.summary,
+            highlights=item.highlights,
+        )
+        for item in _extract_work(lines)
+    ]
+
+
 def _extract_education(lines: list[str]) -> list[EducationItem]:
     items: list[EducationItem] = []
-    for block in _split_blocks(lines):
-        joined = " | ".join(block)
-        start_date, end_date, remainder = _parse_date_range(block[0])
+    for entry in _split_entries(lines, YEAR_RE):
+        texts = [ln.text for ln in entry]
+        score_match = SCORE_RE.search(" | ".join(texts))
+        plain = [t for t in texts if not SCORE_RE.match(t)]
+        header = _read_header(plain)
+        study_type, institution = header.first, header.second
+        start_date, end_date = header.start, header.end
         if start_date is None:
-            year_match = re.search(r"\b(19\d{2}|20\d{2})\b", joined)
-            if year_match:
-                end_date = year_match.group(1)
-        study_type, institution = _split_role_and_company(remainder or block[0])
-        if not institution and len(block) > 1:
-            institution = block[1]
-        score_match = re.search(r"(?:GPA|CGPA|Grade)[:\s]*([0-9.]+(?:/[0-9.]+)?)", joined, re.I)
+            names: list[str] = []
+            for text in plain:
+                year = SINGLE_DATE_RE.search(text)
+                if year and end_date is None:
+                    end_date = year.group(1)
+                    text = _clean_remainder(text[: year.start()] + " " + text[year.end() :])
+                if text:
+                    names.append(text)
+            study_type, institution = _split_role_and_company(names[0]) if names else ("", "")
+            if not institution and len(names) > 1:
+                institution = names[1]
+        if SCHOOL_RE.search(study_type) and not SCHOOL_RE.search(institution):
+            study_type, institution = institution, study_type
+        if not (study_type or institution):
+            continue
         items.append(
             EducationItem(
                 id=_new_id(),
@@ -367,23 +491,27 @@ def _extract_skills(lines: list[str]) -> list[SkillItem]:
 
 def _extract_projects(lines: list[str]) -> list[ProjectItem]:
     items: list[ProjectItem] = []
-    for block in _split_blocks(lines):
-        name = block[0]
-        bullets: list[BulletItem] = []
-        desc_parts: list[str] = []
-        for ln in block[1:]:
-            if BULLET_PREFIX_RE.match(ln):
-                cleaned = BULLET_PREFIX_RE.sub("", ln).strip()
-                if cleaned:
-                    bullets.append(BulletItem(id=_new_id(), text=cleaned, confidence=0.8))
-            else:
-                desc_parts.append(ln)
+    parsed = _to_lines(lines)
+    # Project names rarely have dates, so a new one starts at each plain line after the bullets.
+    entries: list[list[_Line]] = []
+    for line in parsed:
+        starts_entry = not line.is_bullet and _looks_like_header(line.text)
+        after_bullet = bool(entries) and entries[-1][-1].is_bullet
+        if not entries or (starts_entry and (after_bullet or line.blank_before)):
+            entries.append([line])
+        else:
+            entries[-1].append(line)
+    for entry in entries:
+        plain, bullets = _split_entry(entry, 0.8)
+        start, end, name = _parse_date_range(plain[0]) if plain else (None, None, "")
         items.append(
             ProjectItem(
                 id=_new_id(),
                 name=name,
-                description=" ".join(desc_parts) or None,
+                description=" ".join(plain[1:]) or None,
                 highlights=bullets,
+                startDate=start,
+                endDate=end,
             )
         )
     return items
@@ -472,6 +600,7 @@ def structure_from_text(text: str) -> StructuringResult:
     projects = _extract_projects(sections.get("projects", []))
     certificates = _extract_certificates(sections.get("certificates", []))
     languages = _extract_languages(sections.get("languages", []))
+    volunteer = _extract_volunteer(sections.get("volunteer", []))
 
     doc = ResumeDocument(
         basics=basics,
@@ -481,6 +610,7 @@ def structure_from_text(text: str) -> StructuringResult:
         projects=projects,
         certificates=certificates,
         languages=languages,
+        volunteer=volunteer,
     )
     confidence, low = compute_confidence(doc)
     return StructuringResult(document=doc, confidence=confidence, low_confidence_fields=low)

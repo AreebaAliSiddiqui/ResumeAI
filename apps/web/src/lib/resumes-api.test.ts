@@ -5,6 +5,7 @@ import {
   createStableId,
   isLowConfidence,
   LOW_CONFIDENCE_THRESHOLD,
+  removeConfidenceEntry,
 } from './resumes-api';
 
 describe('resumes-api helpers', () => {
@@ -35,5 +36,28 @@ describe('resumes-api helpers', () => {
     const b = createStableId();
     expect(a.length).toBeGreaterThan(8);
     expect(a).not.toBe(b);
+  });
+
+  it('moves later confidence scores up when an entry is removed', () => {
+    const scores = {
+      'basics.name': 0.9,
+      'work.0.name': 0.1,
+      'work.1.name': 0.2,
+      'work.1.highlights.0': 0.3,
+      'work.1.highlights.1': 0.4,
+    };
+    expect(removeConfidenceEntry(scores, 'work', 0)).toEqual({
+      'basics.name': 0.9,
+      'work.0.name': 0.2,
+      'work.0.highlights.0': 0.3,
+      'work.0.highlights.1': 0.4,
+    });
+    expect(removeConfidenceEntry(scores, 'work.1.highlights', 0)).toEqual({
+      'basics.name': 0.9,
+      'work.0.name': 0.1,
+      'work.1.name': 0.2,
+      'work.1.highlights.0': 0.4,
+    });
+    expect(removeConfidenceEntry(null, 'work', 0)).toBeNull();
   });
 });

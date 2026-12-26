@@ -3,11 +3,13 @@
 import csv
 import io
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import zipfile
 from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from pathlib import PurePosixPath
 
 import mammoth  # type: ignore[import-untyped]
@@ -19,6 +21,7 @@ from resumeai_api.services.import_pipeline.errors import ResumeImportError
 MAX_UNPACKED_BYTES = 50 * 1024 * 1024  # 50 MiB zip-bomb guard
 MAX_ZIP_ENTRIES = 500
 MAX_PASTED_TEXT_CHARS = 200_000
+OCR_TIMEOUT_SECONDS = 120
 
 LINKEDIN_KNOWN_CSVS = frozenset(
     {
@@ -53,6 +56,8 @@ class LinkedInExportData:
 def normalize_text(raw: str) -> str:
     """Normalize line endings and strip non-printable control characters."""
     cleaned = raw.replace("\r\n", "\n").replace("\r", "\n")
+    # Bullets drawn with symbol fonts reach us as private-use characters or raw glyph numbers.
+    cleaned = re.sub(r"(?m)^(\s*)(?:\(cid:\d+\)|[\uf0b7\uf0a7\uf0d8\uf076])\s*", r"\1• ", cleaned)
     cleaned = "".join(ch for ch in cleaned if ch in ("\n", "\t") or ord(ch) >= 32)
     lines = [line.rstrip() for line in cleaned.split("\n")]
     # Collapse runs of 3+ blank lines to 1 blank line for readability.
@@ -214,22 +219,30 @@ def parse_scanned_pdf(raw_bytes: bytes) -> tuple[str, list[str]]:
         with open(src_path, "wb") as handle:
             handle.write(raw_bytes)
 
-        proc = subprocess.run(
-            [
-                ocrmypdf_bin,
-                "--skip-text",
-                "--optimize",
-                "0",
-                "--output-type",
-                "pdf",
-                src_path,
-                dst_path,
-            ],
-            capture_output=True,
-            text=True,
-            timeout=120,
-            check=False,
-        )
+        try:
+            proc = subprocess.run(
+                [
+                    ocrmypdf_bin,
+                    "--skip-text",
+                    "--optimize",
+                    "0",
+                    "--output-type",
+                    "pdf",
+                    src_path,
+                    dst_path,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=OCR_TIMEOUT_SECONDS,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise ResumeImportError(
+                "Reading this scanned PDF took too long. Please upload fewer pages, a text-based "
+                "PDF or DOCX, or paste the text.",
+                code="ocr_timeout",
+                status_code=422,
+            ) from exc
         if proc.returncode != 0 or not os.path.isfile(dst_path):
             raise ResumeImportError(
                 "OCR failed on the scanned PDF. Ensure the scan is legible and try again, "
@@ -249,6 +262,36 @@ def parse_scanned_pdf(raw_bytes: bytes) -> tuple[str, list[str]]:
         )
     warnings.append("Extracted text via OCRmyPDF; please review carefully for OCR typos.")
     return text, warnings
+
+
+class _DocxLines(HTMLParser):
+    """Turns mammoth's HTML into one line per paragraph, marking list items with a bullet."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.lines: list[str] = [""]
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "li":
+            self.lines.append("• ")
+        elif tag in ("p", "br", "h1", "h2", "h3", "h4", "h5", "h6") and self.lines[-1] != "• ":
+            self.lines.append("")
+
+    def handle_data(self, data: str) -> None:
+        self.lines[-1] += data
+
+
+def _read_docx(raw_bytes: bytes) -> str:
+    # Raw text extraction drops list markers and separates every paragraph with a blank line.
+    html = mammoth.convert_to_html(
+        io.BytesIO(raw_bytes),
+        ignore_empty_paragraphs=False,
+        convert_image=mammoth.images.img_element(lambda _image: {}),
+    ).value
+    parser = _DocxLines()
+    parser.feed(html)
+    parser.close()
+    return "\n".join(parser.lines)
 
 
 def parse_docx(raw_bytes: bytes) -> tuple[str, list[str]]:
@@ -279,21 +322,19 @@ def parse_docx(raw_bytes: bytes) -> tuple[str, list[str]]:
         ) from exc
 
     try:
-        result = mammoth.extract_raw_text(io.BytesIO(raw_bytes))
+        text = normalize_text(_read_docx(raw_bytes))
     except Exception as exc:
         raise ResumeImportError(
             "Could not extract text from the uploaded DOCX file.",
             code="invalid_docx",
         ) from exc
 
-    text = normalize_text(result.value or "")
     if not text:
         raise ResumeImportError(
             "The uploaded DOCX contains no readable text.",
             code="empty_document",
         )
-    warnings = [m.message for m in result.messages if m.type == "warning"][:5]
-    return text, warnings
+    return text, []
 
 
 def parse_pasted_text(text: str) -> tuple[str, list[str]]:
