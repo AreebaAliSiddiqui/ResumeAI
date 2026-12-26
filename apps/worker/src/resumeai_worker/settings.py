@@ -4,12 +4,13 @@ from typing import Literal
 from urllib.parse import urlparse
 
 from pydantic import Field, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import SettingsConfigDict
+from resumeai_llm.settings import LlmSettings
 
 LOCAL_REDIS_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
-class WorkerSettings(BaseSettings):
+class WorkerSettings(LlmSettings):
     """Typed worker configuration loaded from environment variables.
 
     Refuses to start in ``staging`` or ``production`` when ``REDIS_URL`` is
@@ -48,10 +49,7 @@ class WorkerSettings(BaseSettings):
     export_retention_days: int = 30
     upload_retention_hours: int = 24
     deleted_resume_retention_days: int = Field(default=30, ge=1)
-    llm_api_base_url: str = "https://api.openai.com/v1"
-    llm_api_key: str | None = None
-    llm_model: str = "gpt-4o-mini"
-    llm_timeout_seconds: float = 90.0
+    llm_timeout_seconds: float = Field(default=90.0, gt=0)
     max_upload_bytes: int = 10 * 1024 * 1024
 
     @model_validator(mode="after")

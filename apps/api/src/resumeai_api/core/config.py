@@ -4,7 +4,8 @@ from typing import Literal
 from urllib.parse import urlparse
 
 from pydantic import Field, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import SettingsConfigDict
+from resumeai_llm.settings import LlmSettings
 
 Environment = Literal["local", "staging", "production"]
 
@@ -12,7 +13,7 @@ MIN_AUTH_SECRET_LENGTH = 32
 LOCAL_REDIS_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
-class Settings(BaseSettings):
+class Settings(LlmSettings):
     """Typed application settings loaded from environment variables.
 
     Refuses to initialise when required secrets are missing or weak in
@@ -51,10 +52,9 @@ class Settings(BaseSettings):
     rate_limit_requests_per_minute: int = Field(default=120, ge=1)
     max_upload_bytes: int = Field(default=10 * 1024 * 1024, ge=1)
     upload_ttl_hours: int = Field(default=24, ge=1)
-    llm_api_base_url: str = Field(default="https://api.openai.com/v1")
-    llm_api_key: str | None = Field(default=None)
-    llm_model: str = Field(default="gpt-4o-mini")
-    llm_timeout_seconds: float = Field(default=60.0, gt=0)
+    ai_daily_run_limit: int = Field(
+        default=10, ge=1, description="AI runs that each user can start per UTC day."
+    )
 
     @property
     def cors_origin_list(self) -> list[str]:

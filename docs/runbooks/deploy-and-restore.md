@@ -88,3 +88,21 @@ export RESTIC_PASSWORD="..."
 ```
 
 Compare the printed table row counts (`users`, `files`, `jobs`, `audit_events`, `feature_flags`) against the source database before promoting or switching `DATABASE_URL`.
+
+## 6. AI Providers
+
+Set at least one key on the target host. Staging uses the same names with a `STAGING_` prefix. Providers without a key are skipped, and `LLM_PROVIDERS` sets the order.
+
+```bash
+LLM_PROVIDERS=gemini,groq,openrouter,custom
+GEMINI_API_KEY=<key>
+GROQ_API_KEY=<key>
+OPENROUTER_API_KEY=<key>
+AI_DAILY_RUN_LIMIT=10
+```
+
+Google may use content sent with a **free** Gemini key to improve its products. The Privacy Shield hides personal details, but the rest of the resume is still sent, so use a paid key in production.
+
+- **Failures:** `SELECT provider, status, count(*) FROM llm_calls WHERE created_at > now() - interval '1 hour' GROUP BY 1, 2;` The status `auth` means a wrong or missing key. Prompts and replies are never stored in this table or in the logs.
+- **All providers busy:** Quick Tailor jobs stay `queued` with a `run_after` time and fail after 6 hours. Failed runs are given back to the user.
+- **Memory:** The API and the worker each load a language model on first use, for the Privacy Shield.

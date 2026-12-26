@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import io
-import json
 import zipfile
 from unittest.mock import patch
 
-import httpx
 import pytest
 from docx import Document as DocxDocument
 from reportlab.lib.pagesizes import letter  # type: ignore[import-untyped]
@@ -23,10 +21,7 @@ from resumeai_api.services.import_pipeline.parsers import (
     parse_text_pdf,
 )
 from resumeai_api.services.import_pipeline.service import import_resume_file
-from resumeai_api.services.import_pipeline.structurer import (
-    structure_from_text,
-    structure_with_llm,
-)
+from resumeai_api.services.import_pipeline.structurer import structure_from_text
 
 
 def _sample_pdf(text: str) -> bytes:
@@ -133,37 +128,8 @@ def test_unsupported_file_type_error() -> None:
     assert exc_info.value.status_code == 415
 
 
-def test_structure_with_llm_and_fallback() -> None:
-    fallback = structure_from_text("Jane Doe\njane@example.com")
-    settings_no_key = Settings(environment="local", database_url="sqlite:///:memory:")
-    same = structure_with_llm("Jane Doe", settings_no_key, fallback=fallback)
-    assert same.used_llm is False
-
-    settings_with_key = Settings(
-        environment="local",
-        database_url="sqlite:///:memory:",
-        llm_api_key="test-key",
-    )
-    mock_payload = {
-        "choices": [
-            {
-                "message": {
-                    "content": json.dumps(
-                        {
-                            "document": {
-                                "basics": {"name": "Jane Doe", "email": "jane@example.com"},
-                                "work": [],
-                            },
-                            "confidence": {"basics.name": 0.99, "basics.email": 0.98},
-                        }
-                    )
-                }
-            }
-        ]
-    }
-    mock_resp = httpx.Response(200, json=mock_payload, request=httpx.Request("POST", "https://x"))
-    with patch("resumeai_api.services.import_pipeline.structurer.httpx.Client") as mock_client:
-        mock_client.return_value.__enter__.return_value.post.return_value = mock_resp
-        result = structure_with_llm("Jane Doe", settings_with_key, fallback=fallback)
-    assert result.used_llm is True
-    assert result.confidence["basics.name"] == 0.99
+def test_document_title_is_not_the_name() -> None:
+    basics = structure_from_text(
+        "Curriculum Vitae\nJane Doe\nNurse\njane@example.com"
+    ).document.basics
+    assert (basics.name, basics.label) == ("Jane Doe", "Nurse")

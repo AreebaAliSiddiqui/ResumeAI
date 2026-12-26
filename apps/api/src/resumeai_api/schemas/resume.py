@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from resumeai_api.schemas.ai import PrivacyReport
+
 
 def _new_id() -> str:
     return str(uuid.uuid4())
@@ -328,6 +330,7 @@ class ResumeImportResponse(BaseModel):
     low_confidence_fields: list[str]
     warnings: list[str] = Field(default_factory=list)
     used_llm: bool = False
+    privacy: PrivacyReport | None = None
     resume: ResumeResponse | None = None
 
 

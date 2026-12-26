@@ -1,3 +1,5 @@
+import type { PrivacyReport } from './ai';
+
 export interface BulletItem {
   id: string;
   text: string;
@@ -158,6 +160,7 @@ export interface ResumeImportResult {
   low_confidence_fields: string[];
   warnings: string[];
   used_llm: boolean;
+  privacy: PrivacyReport | null;
   resume: ResumeRecord | null;
 }
 
@@ -299,6 +302,26 @@ export function clearImportWarnings(resumeId: string): void {
     sessionStorage.removeItem(warningsKey(resumeId));
   } catch {
     // Nothing was stored.
+  }
+}
+
+const privacyKey = (resumeId: string): string => `import-privacy:${resumeId}`;
+
+/** Keeps the redacted text that an import sent to the AI, for the review page. */
+export function storeImportPrivacy(resumeId: string, report: PrivacyReport | null): void {
+  if (!report) return;
+  try {
+    sessionStorage.setItem(privacyKey(resumeId), JSON.stringify(report));
+  } catch {
+    // Storage can be blocked; the import itself still worked.
+  }
+}
+
+export function readImportPrivacy(resumeId: string): PrivacyReport | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(privacyKey(resumeId)) ?? 'null') as PrivacyReport;
+  } catch {
+    return null;
   }
 }
 

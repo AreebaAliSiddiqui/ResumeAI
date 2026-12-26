@@ -30,7 +30,16 @@ EXPECTED_TABLES = {
     "jwks",
 }
 
-USER_OWNED_TABLES = {"sessions", "accounts", "files", "jobs", "audit_events", "two_factors"}
+USER_OWNED_TABLES = {
+    "accounts",
+    "ai_usage_days",
+    "audit_events",
+    "files",
+    "jobs",
+    "llm_calls",
+    "sessions",
+    "two_factors",
+}
 
 
 def _alembic_config(db_url: str) -> Config:

@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from resumeai_api.models.file import FileRecord
 from resumeai_api.models.job import JobRecord
 from resumeai_api.repositories.entities import FileRepository, JobRepository
+from resumeai_api.schemas.ai import PrivacyReport
+from resumeai_api.services.ai_usage import require_ai_run
 from resumeai_api.services.storage import StorageService
 
 QUICK_TAILOR_JOB_TYPE = "quick_tailor"
@@ -44,6 +46,12 @@ class TailorJobResponse(BaseModel):
     error_message: str | None
     tailored_preview: str | None
     outputs: list[TailorOutputFile]
+    # Job requirements that the resume does not show.
+    gaps: list[str]
+    # How many values of each kind were hidden from the AI provider. None if no AI was used.
+    redactions: dict[str, int] | None
+    # Set while the job waits for a provider to become available.
+    run_after: datetime | None
     created_at: datetime
     updated_at: datetime
 
@@ -87,20 +95,29 @@ def _build_outputs(job: JobRecord, storage: StorageService | None) -> list[Tailo
     return outputs
 
 
+def _privacy_report(job: JobRecord) -> PrivacyReport | None:
+    raw = (job.result or {}).get("privacy")
+    return PrivacyReport.model_validate(raw) if isinstance(raw, dict) else None
+
+
 def to_tailor_job_response(job: JobRecord, storage: StorageService | None) -> TailorJobResponse:
     """Serialize a JobRecord into TailorJobResponse with signed output URLs."""
     stage, progress = _extract_stage_and_progress(job)
-    preview = None
-    if job.result and isinstance(job.result.get("tailored_text"), str):
-        preview = str(job.result["tailored_text"])
+    result = job.result or {}
+    preview = result.get("tailored_text")
+    gaps = result.get("gaps")
+    report = _privacy_report(job)
     return TailorJobResponse(
         id=job.id,
         status=job.status,
         stage=stage,
         progress=progress,
         error_message=job.error_message,
-        tailored_preview=preview,
+        tailored_preview=preview if isinstance(preview, str) else None,
         outputs=_build_outputs(job, storage),
+        gaps=[str(gap) for gap in gaps] if isinstance(gaps, list) else [],
+        redactions=report.redactions if report else None,
+        run_after=job.run_after if job.status == "queued" else None,
         created_at=job.created_at,
         updated_at=job.updated_at,
     )
@@ -110,6 +127,7 @@ def create_tailor_job(
     session: Session,
     user_id: uuid.UUID,
     payload: CreateTailorJobRequest,
+    daily_limit: int,
 ) -> TailorJobResponse:
     """Verify user owns the uploaded file and queue a Quick Tailor job."""
     file_repo = FileRepository(session)
@@ -120,6 +138,7 @@ def create_tailor_job(
             detail="Your uploaded resume was not found or has expired. Please upload it again.",
         )
 
+    quota_day = require_ai_run(session, user_id, daily_limit)
     job = JobRecord(
         user_id=user_id,
         job_type=QUICK_TAILOR_JOB_TYPE,
@@ -129,6 +148,9 @@ def create_tailor_job(
             "object_key": file_record.object_key,
             "original_filename": file_record.original_filename,
             "job_description": payload.job_description,
+            # The worker gives the run back if the job fails.
+            "quota_day": quota_day.isoformat(),
+            "queued_at": datetime.now(UTC).isoformat(),
             "stage": "reading",
             "progress": 25,
         },
@@ -156,6 +178,20 @@ def get_tailor_job(
     return to_tailor_job_response(job, storage)
 
 
+def get_tailor_privacy(session: Session, user_id: uuid.UUID, job_id: uuid.UUID) -> PrivacyReport:
+    """What a finished job sent to the AI provider."""
+    job = JobRepository(session).get(user_id=user_id, record_id=job_id)
+    report = (
+        _privacy_report(job) if job is not None and job.job_type == QUICK_TAILOR_JOB_TYPE else None
+    )
+    if report is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Nothing was sent to an AI provider for this job.",
+        )
+    return report
+
+
 def list_tailor_jobs(
     session: Session,
     user_id: uuid.UUID,
@@ -176,6 +212,7 @@ def retry_tailor_job(
     session: Session,
     user_id: uuid.UUID,
     job_id: uuid.UUID,
+    daily_limit: int,
 ) -> TailorJobResponse:
     """Reset a failed Quick Tailor job back to queued for retry."""
     repo = JobRepository(session)
@@ -201,12 +238,15 @@ def retry_tailor_job(
             status_code=status.HTTP_409_CONFLICT,
             detail="Your uploaded resume has expired. Please upload it again.",
         )
+    payload["quota_day"] = require_ai_run(session, user_id, daily_limit).isoformat()
+    payload["queued_at"] = datetime.now(UTC).isoformat()
     payload["stage"] = "reading"
     payload["progress"] = 25
     job.status = "queued"
     job.error_message = None
     # Otherwise the stage reached by the failed attempt would still be shown.
     job.result = None
+    job.run_after = None
     job.payload = payload
     session.commit()
     session.refresh(job)

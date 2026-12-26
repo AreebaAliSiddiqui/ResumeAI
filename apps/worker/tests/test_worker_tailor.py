@@ -5,10 +5,10 @@ import uuid
 from typing import Any
 from unittest.mock import MagicMock
 
-import httpx
 import pytest
 from docx import Document
 from pypdf import PdfReader, PdfWriter
+from resumeai_llm.gateway import LlmGateway
 
 from resumeai_worker.cleanup import (
     cleanup_expired_uploads,
@@ -20,7 +20,6 @@ from resumeai_worker.extract import (
     extract_resume_text,
     strip_control_chars,
 )
-from resumeai_worker.llm import TailorLlmError, tailor_resume_text
 from resumeai_worker.render import render_docx, render_pdf, resolve_fonts
 from resumeai_worker.settings import WorkerSettings
 from resumeai_worker.tailor import UNEXPECTED_ERROR, process_next_tailor_job
@@ -72,28 +71,6 @@ def test_extract_rejects_corrupted_encrypted_and_scanned_files() -> None:
         extract_resume_text(b"not-a-docx", "fake.docx")
 
 
-def test_llm_gateway_handles_timeout_empty_and_success() -> None:
-    settings = WorkerSettings(environment="local", llm_api_key="test-key")
-
-    timeout_client = MagicMock(spec=httpx.Client)
-    timeout_client.post.side_effect = httpx.ReadTimeout("timed out")
-    with pytest.raises(TailorLlmError, match="timed out"):
-        tailor_resume_text("Resume", "JD", settings, client=timeout_client)
-
-    empty_resp = MagicMock()
-    empty_resp.json.return_value = {"choices": [{"message": {"content": "   "}}]}
-    empty_client = MagicMock(spec=httpx.Client)
-    empty_client.post.return_value = empty_resp
-    with pytest.raises(TailorLlmError, match="empty response"):
-        tailor_resume_text("Resume", "JD", settings, client=empty_client)
-
-    ok_resp = MagicMock()
-    ok_resp.json.return_value = {"choices": [{"message": {"content": "Tailored Resume"}}]}
-    ok_client = MagicMock(spec=httpx.Client)
-    ok_client.post.return_value = ok_resp
-    assert tailor_resume_text("Resume", "JD", settings, client=ok_client) == "Tailored Resume"
-
-
 def test_process_next_tailor_job_and_cleanup() -> None:
     job_id = uuid.uuid4()
     user_id = uuid.uuid4()
@@ -126,7 +103,9 @@ def test_process_next_tailor_job_and_cleanup() -> None:
     }
     storage = _FakeStorage()
     settings = WorkerSettings(environment="local")
-    assert process_next_tailor_job(settings, conn=fake_conn, storage=storage) is True
+    assert (
+        process_next_tailor_job(settings, LlmGateway([]), conn=fake_conn, storage=storage) is True
+    )
     assert any(k.endswith(".pdf") for k in storage.uploaded)
     assert any(k.endswith(".docx") for k in storage.uploaded)
 
@@ -178,27 +157,6 @@ def test_pdf_keeps_non_latin1_letters() -> None:
     ]
 
 
-def test_llm_markdown_is_removed_and_long_or_cut_off_text_rejected() -> None:
-    settings = WorkerSettings(environment="local", llm_api_key="test-key")
-
-    def reply(content: str, finish_reason: str = "stop") -> MagicMock:
-        client = MagicMock(spec=httpx.Client)
-        client.post.return_value.json.return_value = {
-            "choices": [{"message": {"content": content}, "finish_reason": finish_reason}]
-        }
-        return client
-
-    markdown = "```\n## Skills\n- **Python** and C*\n---\n```"
-    assert (
-        tailor_resume_text("Resume", "JD", settings, client=reply(markdown))
-        == "SKILLS\n• Python and C*"
-    )
-    with pytest.raises(TailorLlmError, match="cut off"):
-        tailor_resume_text("Resume", "JD", settings, client=reply("Half", "length"))
-    with pytest.raises(TailorLlmError, match="too long"):
-        tailor_resume_text("x" * 60_001, "JD", settings, client=reply("unused"))
-
-
 def test_unexpected_failure_hides_details_and_removes_outputs() -> None:
     user_id = uuid.uuid4()
     conn = MagicMock()
@@ -221,7 +179,9 @@ def test_unexpected_failure_hides_details_and_removes_outputs() -> None:
     conn.execute.side_effect = execute
     storage = MagicMock()
     storage.download_bytes.return_value = _make_docx_bytes("Engineer")
-    process_next_tailor_job(WorkerSettings(environment="local"), conn=conn, storage=storage)
+    process_next_tailor_job(
+        WorkerSettings(environment="local"), LlmGateway([]), conn=conn, storage=storage
+    )
 
     keys = [call.args[0] for call in storage.upload_bytes.call_args_list]
     assert len(keys) == 2 and all(key.isascii() for key in keys)
@@ -255,47 +215,3 @@ def test_purge_only_removes_resumes_deleted_before_the_retention_period() -> Non
     assert "deleted_at IS NOT NULL" in query
     assert params == (7,)
     conn.commit.assert_called_once()
-
-
-def test_llm_retries_when_the_provider_is_busy(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("resumeai_worker.llm.time.sleep", lambda _seconds: None)
-    settings = WorkerSettings(environment="local", llm_api_key="test-key")
-    statuses: list[int] = []
-
-    def tailor(*replies: int) -> str:
-        statuses.clear()
-        queue = list(replies)
-
-        def handle(_request: httpx.Request) -> httpx.Response:
-            statuses.append(queue.pop(0))
-            body = {"choices": [{"message": {"content": "Tailored"}}]}
-            return httpx.Response(statuses[-1], json=body)
-
-        with httpx.Client(transport=httpx.MockTransport(handle)) as client:
-            return tailor_resume_text("Resume", "JD", settings, client=client)
-
-    assert tailor(503, 429, 200) == "Tailored"
-    with pytest.raises(TailorLlmError, match="busy"):
-        tailor(503, 503, 503)
-    with pytest.raises(TailorLlmError, match="failed"):
-        tailor(401)
-    assert statuses == [401]
-
-
-def test_output_with_only_control_characters_fails_the_job() -> None:
-    conn = MagicMock()
-    conn.execute.return_value.fetchone.return_value = {
-        "id": uuid.uuid4(),
-        "user_id": uuid.uuid4(),
-        "payload": {"object_key": "uploads/raw.docx", "original_filename": "cv.docx"},
-    }
-    storage = MagicMock()
-    storage.download_bytes.return_value = _make_docx_bytes("Engineer")
-    process_next_tailor_job(
-        WorkerSettings(environment="local"),
-        conn=conn,
-        storage=storage,
-        llm_fn=lambda _resume, _job, _settings: "\x00\x0c \n",
-    )
-    storage.upload_bytes.assert_not_called()
-    assert "empty response" in conn.execute.call_args.args[1][0]

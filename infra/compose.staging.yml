@@ -40,8 +40,8 @@ services:
   api:
     image: ${GHCR_REGISTRY:-ghcr.io}/${IMAGE_OWNER:-areebaalisiddiqui}/resumeai-api:${IMAGE_TAG:-latest}
     build:
-      context: ../apps/api
-      dockerfile: ../../infra/docker/api.Dockerfile
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
     environment:
       ENVIRONMENT: staging
       # Isolated Neon staging branch and dedicated staging R2 bucket
@@ -54,9 +54,17 @@ services:
       R2_REGION: ${STAGING_R2_REGION:-auto}
       R2_ACCESS_KEY_ID: ${STAGING_R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${STAGING_R2_SECRET_ACCESS_KEY:-}
+      LLM_PROVIDERS: ${STAGING_LLM_PROVIDERS:-gemini,groq,openrouter,custom}
+      GEMINI_API_KEY: ${STAGING_GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${STAGING_GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GROQ_API_KEY: ${STAGING_GROQ_API_KEY:-}
+      GROQ_MODEL: ${STAGING_GROQ_MODEL:-openai/gpt-oss-20b}
+      OPENROUTER_API_KEY: ${STAGING_OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${STAGING_OPENROUTER_MODEL:-anthropic/claude-haiku-5.5}
       LLM_API_BASE_URL: ${STAGING_LLM_API_BASE_URL:-https://api.openai.com/v1}
       LLM_API_KEY: ${STAGING_LLM_API_KEY:-}
       LLM_MODEL: ${STAGING_LLM_MODEL:-gpt-4o-mini}
+      AI_DAILY_RUN_LIMIT: ${AI_DAILY_RUN_LIMIT:-10}
       CORS_ORIGINS: https://${STAGING_DOMAIN}
       SENTRY_DSN: ${API_SENTRY_DSN:-}
       RELEASE_VERSION: ${IMAGE_TAG:-0.1.0}
@@ -79,8 +87,8 @@ services:
   worker:
     image: ${GHCR_REGISTRY:-ghcr.io}/${IMAGE_OWNER:-areebaalisiddiqui}/resumeai-worker:${IMAGE_TAG:-latest}
     build:
-      context: ../apps/worker
-      dockerfile: ../../infra/docker/worker.Dockerfile
+      context: ..
+      dockerfile: infra/docker/worker.Dockerfile
     environment:
       ENVIRONMENT: staging
       REDIS_URL: redis://valkey:6379/0
@@ -90,6 +98,13 @@ services:
       R2_REGION: ${STAGING_R2_REGION:-auto}
       R2_ACCESS_KEY_ID: ${STAGING_R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${STAGING_R2_SECRET_ACCESS_KEY:-}
+      LLM_PROVIDERS: ${STAGING_LLM_PROVIDERS:-gemini,groq,openrouter,custom}
+      GEMINI_API_KEY: ${STAGING_GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${STAGING_GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GROQ_API_KEY: ${STAGING_GROQ_API_KEY:-}
+      GROQ_MODEL: ${STAGING_GROQ_MODEL:-openai/gpt-oss-20b}
+      OPENROUTER_API_KEY: ${STAGING_OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${STAGING_OPENROUTER_MODEL:-anthropic/claude-haiku-5.5}
       LLM_API_BASE_URL: ${STAGING_LLM_API_BASE_URL:-https://api.openai.com/v1}
       LLM_API_KEY: ${STAGING_LLM_API_KEY:-}
       LLM_MODEL: ${STAGING_LLM_MODEL:-gpt-4o-mini}

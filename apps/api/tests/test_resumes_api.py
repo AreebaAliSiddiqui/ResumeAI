@@ -42,7 +42,7 @@ def _build_app(tmp_path: Path) -> tuple[TestClient, User, User]:
 
     app.dependency_overrides[get_current_user] = _override_user
     client = TestClient(app)
-    client._active_user = active_user
+    client._active_user = active_user  # type: ignore[attr-defined]
     return client, user_a, user_b
 
 
@@ -117,11 +117,11 @@ def test_resume_crud_versions_and_409_conflict(tmp_path: Path) -> None:
     assert v1_resp.json()["content"]["basics"]["name"] == ""
 
     # User isolation: Bob cannot access Alice's resume
-    client._active_user["current"] = user_b
+    client._active_user["current"] = user_b  # type: ignore[attr-defined]
     assert client.get(f"/v1/resumes/{resume_id}").status_code == 404
     assert client.delete(f"/v1/resumes/{resume_id}").status_code == 404
 
     # Alice deletes her own resume (cascades versions)
-    client._active_user["current"] = user_a
+    client._active_user["current"] = user_a  # type: ignore[attr-defined]
     assert client.delete(f"/v1/resumes/{resume_id}").status_code == 204
     assert client.get(f"/v1/resumes/{resume_id}").status_code == 404

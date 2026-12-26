@@ -121,6 +121,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AI runs used and left today */
+        get: operations["read_ai_usage_v1_ai_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/feature-flags/{flag_key}": {
         parameters: {
             query?: never;
@@ -415,6 +432,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tailor/jobs/{job_id}/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show the redacted text that a Quick Tailor job sent to the AI provider */
+        get: operations["read_tailor_privacy_v1_tailor_jobs__job_id__privacy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tailor/jobs/{job_id}/retry": {
         parameters: {
             query?: never;
@@ -529,6 +563,23 @@ export interface components {
             providers: string[];
             /** Two Factor Enabled */
             two_factor_enabled: boolean;
+        };
+        /**
+         * AiUsageResponse
+         * @description AI runs used today and when the count starts again.
+         */
+        AiUsageResponse: {
+            /** Limit */
+            limit: number;
+            /** Remaining */
+            remaining: number;
+            /**
+             * Resets At
+             * Format: date-time
+             */
+            resets_at: string;
+            /** Used */
+            used: number;
         };
         /**
          * BasicsSection
@@ -843,6 +894,22 @@ export interface components {
             };
         };
         /**
+         * PrivacyReport
+         * @description What was hidden from the AI provider, and the text that it received instead.
+         */
+        PrivacyReport: {
+            /** Model */
+            model: string;
+            /** Provider */
+            provider: string;
+            /** Redactions */
+            redactions: {
+                [key: string]: number;
+            };
+            /** Sent Text */
+            sent_text: string;
+        };
+        /**
          * ProjectItem
          * @description JSON Resume-compatible project entry with stable bullet IDs.
          */
@@ -983,6 +1050,7 @@ export interface components {
             content: components["schemas"]["ResumeDocument"];
             /** Low Confidence Fields */
             low_confidence_fields: string[];
+            privacy?: components["schemas"]["PrivacyReport"] | null;
             resume?: components["schemas"]["ResumeResponse"] | null;
             /** Source Text */
             source_text: string;
@@ -1236,6 +1304,8 @@ export interface components {
             created_at: string;
             /** Error Message */
             error_message: string | null;
+            /** Gaps */
+            gaps: string[];
             /**
              * Id
              * Format: uuid
@@ -1245,6 +1315,12 @@ export interface components {
             outputs: components["schemas"]["TailorOutputFile"][];
             /** Progress */
             progress: number;
+            /** Redactions */
+            redactions: {
+                [key: string]: number;
+            } | null;
+            /** Run After */
+            run_after: string | null;
             /** Stage */
             stage: string;
             /** Status */
@@ -1627,6 +1703,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_ai_usage_v1_ai_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageResponse"];
                 };
             };
         };
@@ -2308,6 +2404,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_tailor_privacy_v1_tailor_jobs__job_id__privacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyReport"];
                 };
             };
             /** @description Validation Error */

@@ -12,6 +12,12 @@ export interface TailorJob {
   error_message: string | null;
   tailored_preview: string | null;
   outputs: TailorOutput[];
+  /** Job requirements that the resume does not show. */
+  gaps: string[];
+  /** How many details of each kind were hidden from the AI. Null if no AI was used. */
+  redactions: Record<string, number> | null;
+  /** Set while the job waits because every AI provider is busy. */
+  run_after: string | null;
 }
 
 export class TailorApiError extends Error {

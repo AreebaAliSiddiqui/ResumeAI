@@ -54,7 +54,7 @@ def test_rename_duplicate_and_soft_delete_restore_preserves_versions(tmp_path: P
     assert [v["version"] for v in versions] == [3, 2, 1]
 
     # Bob cannot rename, duplicate, or restore Alice's resume
-    client._active_user["current"] = bob
+    client._active_user["current"] = bob  # type: ignore[attr-defined]
     assert client.patch(f"/v1/resumes/{resume_id}", json={"title": "Hack"}).status_code == 404
     assert client.post(f"/v1/resumes/{resume_id}/duplicate").status_code == 404
     assert client.post(f"/v1/resumes/{resume_id}/restore").status_code == 404

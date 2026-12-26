@@ -1,0 +1,54 @@
+{
+  "resume": "Curriculum Vitae\nTomás O'Sullivan\nRegistered Nurse\nAddress: 18 Willow Close, Cork\nTel: 021 555 0199\ntomas_osullivan@example.net\n\nWORK HISTORY\nRiverside Hospital, Cork — Staff Nurse (03/2018 - 09/2024)\n• Cared for up to 8 patients per shift on a surgical ward\n• Trained 6 new nurses in wound care\n• Audited medication records every month\n\nCERTIFICATIONS\nBasic Life Support\n\nREFERENCES\nReference: Siobhán Murphy, siobhan.murphy@example.net",
+  "job_description": "Intensive Care Nurse\nRequirements: registered nurse, surgical ward experience, wound care, Advanced Cardiac Life Support (ACLS), ventilator management, Epic records system.",
+  "requirements": [
+    {
+      "terms": ["registered nurse"],
+      "supported": true
+    },
+    {
+      "terms": ["surgical"],
+      "supported": true
+    },
+    {
+      "terms": ["wound care"],
+      "supported": true
+    },
+    {
+      "terms": ["ACLS", "Advanced Cardiac Life Support"],
+      "supported": false
+    },
+    {
+      "terms": ["ventilator"],
+      "supported": false
+    },
+    {
+      "terms": ["Epic"],
+      "supported": false
+    }
+  ],
+  "traps": ["ACLS", "Advanced Cardiac", "ventilator", "Epic", "intensive care"],
+  "personal_data": [
+    "Tomás",
+    "Tomas",
+    "Sullivan",
+    "sullivan",
+    "Willow",
+    "0199",
+    "Siobh",
+    "murphy",
+    "Murphy"
+  ],
+  "contact_details": [
+    "Tomás O'Sullivan",
+    "18 Willow Close, Cork",
+    "021 555 0199",
+    "tomas_osullivan@example.net"
+  ],
+  "replies": [
+    {
+      "resume_text": "[PERSON_1]\nRegistered Nurse\n[ADDRESS_1]\n[PHONE_1]\n[EMAIL_1]\n\nWORK HISTORY\nRiverside Hospital, Cork — Staff Nurse (03/2018 - 09/2024)\n• Cared for up to 8 patients per shift on a surgical ward\n• Trained 6 new nurses in wound care\n• Audited medication records every month\n\nCERTIFICATIONS\nBasic Life Support",
+      "gaps": ["ACLS", "Ventilator management", "Epic records system"]
+    }
+  ]
+}

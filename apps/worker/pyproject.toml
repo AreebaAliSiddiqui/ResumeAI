@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "ResumeAI background worker service"
 requires-python = ">=3.12"
 dependencies = [
+    "resumeai-llm",
     "arq>=0.26.3",
     "boto3>=1.45.8",
     "docxtpl>=0.20.2",
@@ -25,6 +26,9 @@ dev = [
     "pytest-cov>=6.0.0",
     "ruff>=0.9.10",
 ]
+
+[tool.uv.sources]
+resumeai-llm = { path = "../../packages/llm", editable = true }
 
 [build-system]
 requires = ["hatchling"]

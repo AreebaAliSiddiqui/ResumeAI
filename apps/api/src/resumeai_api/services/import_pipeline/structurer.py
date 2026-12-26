@@ -1,13 +1,15 @@
 """Deterministic + optional LLM-assisted resume structuring with confidence scores."""
 
-import json
+import logging
 import re
 import uuid
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
 
-import httpx
+from pydantic import BaseModel
 
-from resumeai_api.core.config import Settings
+from resumeai_api.schemas.ai import PrivacyReport
 from resumeai_api.schemas.resume import (
     BasicsSection,
     BulletItem,
@@ -24,7 +26,17 @@ from resumeai_api.schemas.resume import (
 )
 from resumeai_api.services.import_pipeline.parsers import LinkedInExportData
 
+if TYPE_CHECKING:
+    from resumeai_llm.gateway import CallRecord, LlmGateway
+
+logger = logging.getLogger("resumeai_api.import")
+
+# Longer resumes keep the parser's result, since a reply for them would be cut off.
+MAX_LLM_CHARS = 30_000
+LLM_DEADLINE_SECONDS = 90.0
+
 LOW_CONFIDENCE_THRESHOLD = 0.75
+DOCUMENT_TITLES = frozenset({"resume", "résumé", "cv", "curriculum vitae"})
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 PHONE_RE = re.compile(r"(?:\+?\d[\d\s\-().]{7,}\d)")
@@ -123,6 +135,7 @@ class StructuringResult:
     confidence: dict[str, float]
     low_confidence_fields: list[str]
     used_llm: bool = False
+    privacy: PrivacyReport | None = None
     warnings: list[str] | None = None
 
 
@@ -189,6 +202,8 @@ def _looks_like_name(line: str) -> bool:
 def _extract_basics(header_lines: list[str], summary_lines: list[str]) -> BasicsSection:
     joined_header = "\n".join(header_lines)
     non_empty = [ln.strip() for ln in header_lines if ln.strip()]
+    if non_empty and non_empty[0].casefold() in DOCUMENT_TITLES:
+        del non_empty[0]
 
     name = ""
     label: str | None = None
@@ -720,73 +735,73 @@ def structure_from_linkedin(data: LinkedInExportData) -> StructuringResult:
     return StructuringResult(document=doc, confidence=confidence, low_confidence_fields=low)
 
 
+class FieldConfidence(BaseModel):
+    """How sure the model is about one field."""
+
+    field: str
+    score: float
+
+
+class ImportedResume(BaseModel):
+    """Reply to the ``resume_import`` prompt."""
+
+    basics: BasicsSection
+    work: list[WorkItem]
+    education: list[EducationItem]
+    skills: list[SkillItem]
+    projects: list[ProjectItem]
+    certificates: list[CertificateItem]
+    languages: list[LanguageItem]
+    volunteer: list[VolunteerItem]
+    confidence: list[FieldConfidence]
+
+
 def structure_with_llm(
     text: str,
-    settings: Settings,
+    gateway: "LlmGateway | None",
     *,
     fallback: StructuringResult,
+    known_names: Iterable[str] = (),
+    on_call: "Callable[[CallRecord], None] | None" = None,
 ) -> StructuringResult:
-    """Optionally refine parsed resume via an OpenAI-compatible LLM endpoint."""
-    api_key = (settings.llm_api_key or "").strip()
-    if not api_key:
+    """Read the resume with an LLM, keeping the parser's result if that is not possible."""
+    if gateway is None:
         return fallback
-
-    base_url = settings.llm_api_base_url.rstrip("/")
-    prompt = (
-        "Extract this resume into strict JSON with keys: "
-        "document (JSON Resume compatible: basics, work, education, skills, projects, "
-        "certificates, languages, volunteer where every highlight is {id, text, confidence}) "
-        "and confidence (object mapping dotted field paths to float scores 0.0-1.0). "
-        "Do not fabricate experience.\n\n"
-        f"RESUME TEXT:\n{text[:30000]}"
-    )
-
     try:
-        with httpx.Client(timeout=settings.llm_timeout_seconds) as client:
-            resp = client.post(
-                f"{base_url}/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}"},
-                json={
-                    "model": settings.llm_model,
-                    "response_format": {"type": "json_object"},
-                    "temperature": 0.1,
-                    "messages": [
-                        {"role": "system", "content": "Return valid JSON only."},
-                        {"role": "user", "content": prompt},
-                    ],
-                },
-            )
-            resp.raise_for_status()
-            payload = resp.json()
-            raw_content = payload["choices"][0]["message"]["content"]
-            parsed = json.loads(raw_content)
-            doc_raw = parsed.get("document", parsed)
-            doc = ResumeDocument.model_validate(doc_raw)
-            conf_raw = parsed.get("confidence")
-            if isinstance(conf_raw, dict):
-                confidence = {
-                    str(k): max(0.0, min(1.0, float(v)))
-                    for k, v in conf_raw.items()
-                    if isinstance(v, (int, float))
-                }
-            else:
-                confidence, _ = compute_confidence(doc)
-            low = [f for f, s in confidence.items() if s < LOW_CONFIDENCE_THRESHOLD]
-            return StructuringResult(
-                document=doc,
-                confidence=confidence,
-                low_confidence_fields=low,
-                used_llm=True,
-            )
-    except Exception:
-        warnings = list(fallback.warnings or [])
-        warnings.append(
-            "LLM structuring was unavailable; fell back to deterministic parser output."
+        result = gateway.run(
+            "resume_import",
+            {"resume": text},
+            ImportedResume,
+            resume_input="resume",
+            known_names=[*known_names, fallback.document.basics.name],
+            omit_fields={"id"},
+            temperature=0.1,
+            deadline_seconds=LLM_DEADLINE_SECONDS,
+            on_call=on_call,
         )
-        return StructuringResult(
-            document=fallback.document,
-            confidence=fallback.confidence,
-            low_confidence_fields=fallback.low_confidence_fields,
-            used_llm=False,
-            warnings=warnings,
+    except Exception as exc:
+        # Only the type, since other details could contain resume text.
+        logger.warning("LLM structuring failed: %s", type(exc).__name__)
+        return replace(
+            fallback,
+            warnings=[
+                *(fallback.warnings or []),
+                "LLM structuring was unavailable; fell back to deterministic parser output.",
+            ],
         )
+    document = ResumeDocument.model_validate(result.output.model_dump(exclude={"confidence"}))
+    confidence = {
+        item.field: max(0.0, min(1.0, item.score)) for item in result.output.confidence
+    } or compute_confidence(document)[0]
+    return StructuringResult(
+        document=document,
+        confidence=confidence,
+        low_confidence_fields=[f for f, s in confidence.items() if s < LOW_CONFIDENCE_THRESHOLD],
+        used_llm=True,
+        privacy=PrivacyReport(
+            redactions=result.redactions,
+            provider=result.provider,
+            model=result.model,
+            sent_text=result.sent_text,
+        ),
+    )

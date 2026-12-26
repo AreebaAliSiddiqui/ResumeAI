@@ -93,6 +93,34 @@ jobs:
           uv run python scripts/export_openapi.py
           git diff --exit-code openapi.json
 
+  llm:
+    name: LLM gateway (lint, types, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/llm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 and dependencies
+        run: uv sync --frozen --python 3.12
+
+      - name: Ruff lint
+        run: uv run ruff check . ../../evals
+
+      - name: Ruff format check
+        run: uv run ruff format --check . ../../evals
+
+      - name: Mypy strict
+        run: uv run mypy . ../../evals/run.py
+
+      - name: Pytest with coverage
+        run: uv run pytest
+
   worker:
     name: Worker (lint, types, tests)
     runs-on: ubuntu-latest

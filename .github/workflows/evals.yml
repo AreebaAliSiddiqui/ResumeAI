@@ -1,0 +1,52 @@
+name: LLM evaluations
+
+on:
+  pull_request:
+    paths:
+      - 'prompts/**'
+      - 'packages/llm/**'
+      - 'evals/**'
+      - '.github/workflows/evals.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'prompts/**'
+      - 'packages/llm/**'
+      - 'evals/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    name: Golden set
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/llm
+    env:
+      # Not set for pull requests from forks, which only get the offline run.
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 and dependencies
+        run: uv sync --frozen --python 3.12
+
+      - name: Offline evaluation
+        run: uv run python ../../evals/run.py --mode offline --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Live evaluation
+        if: env.GEMINI_API_KEY != '' || env.GROQ_API_KEY != '' || env.OPENROUTER_API_KEY != ''
+        run: uv run python ../../evals/run.py --mode live --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Note that no model was asked
+        if: env.GEMINI_API_KEY == '' && env.GROQ_API_KEY == '' && env.OPENROUTER_API_KEY == ''
+        run: echo "::warning::No provider key is set, so prompt changes were not measured with a real model."

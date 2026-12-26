@@ -1,13 +1,17 @@
 # syntax=docker/dockerfile:1.7
+# Build from the repository root. The image keeps the repository's folders, because the shared
+# packages/llm is installed from its path and finds prompts/ next to it.
 FROM python:3.12.9-slim AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.6.6 /uv /usr/local/bin/uv
-WORKDIR /app
+WORKDIR /app/apps/worker
 
-COPY pyproject.toml uv.lock ./
+COPY packages/llm/pyproject.toml /app/packages/llm/
+COPY packages/llm/src /app/packages/llm/src
+COPY apps/worker/pyproject.toml apps/worker/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-COPY src ./src
+COPY apps/worker/src ./src
 RUN uv sync --frozen --no-dev
 
 FROM python:3.12.9-slim AS runtime
@@ -17,12 +21,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-co
   && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system appgroup && useradd --system --gid appgroup --create-home appuser
-WORKDIR /app
+WORKDIR /app/apps/worker
 
-COPY --from=builder --chown=appuser:appgroup /app/.venv /app/.venv
-COPY --from=builder --chown=appuser:appgroup /app/src /app/src
+COPY --from=builder --chown=appuser:appgroup /app/apps/worker/.venv /app/apps/worker/.venv
+COPY --from=builder --chown=appuser:appgroup /app/packages /app/packages
+COPY --chown=appuser:appgroup prompts /app/prompts
+COPY --from=builder --chown=appuser:appgroup /app/apps/worker/src /app/apps/worker/src
 
-ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
+ENV PATH="/app/apps/worker/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER appuser
 
 EXPOSE 8001

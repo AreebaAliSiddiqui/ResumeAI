@@ -32,6 +32,7 @@ import {
   ToastViewport,
 } from '@resumeai/ui';
 
+import { AiUsageNote, useAiUsage } from '@/components/ai-usage';
 import { ResumePageFrame } from '@/components/resume-page-frame';
 import {
   createBlankResume,
@@ -43,6 +44,7 @@ import {
   renameResume,
   restoreResume,
   ResumeApiError,
+  storeImportPrivacy,
   storeImportWarnings,
   type ResumeSummary,
 } from '@/lib/resumes-api';
@@ -73,6 +75,7 @@ export default function ResumesPage(): React.ReactElement {
   const [renameValue, setRenameValue] = React.useState('');
   const [deletedToast, setDeletedToast] = React.useState<ResumeSummary | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const { usage } = useAiUsage();
 
   async function refresh(): Promise<void> {
     setLoading(true);
@@ -111,6 +114,7 @@ export default function ResumesPage(): React.ReactElement {
       const result = await importResumeFile(file, title);
       if (result.resume) {
         storeImportWarnings(result.resume.id, result.warnings);
+        storeImportPrivacy(result.resume.id, result.privacy);
         router.push(`/app/resumes/${result.resume.id}`);
       }
     } catch (err: unknown) {
@@ -130,6 +134,7 @@ export default function ResumesPage(): React.ReactElement {
       const result = await importResumeText(pastedText, title);
       if (result.resume) {
         storeImportWarnings(result.resume.id, result.warnings);
+        storeImportPrivacy(result.resume.id, result.privacy);
         router.push(`/app/resumes/${result.resume.id}`);
       }
     } catch (err: unknown) {
@@ -211,6 +216,7 @@ export default function ResumesPage(): React.ReactElement {
             <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
               Import a PDF, scanned PDF, DOCX, LinkedIn export ZIP, or paste text—or start blank.
             </p>
+            <AiUsageNote usage={usage} whenEmpty="Imports still work, but without AI." />
           </div>
           <Button
             type="button"

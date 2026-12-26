@@ -1,16 +1,18 @@
 """Orchestrator for multi-format resume import."""
 
-import uuid
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import Session
 
 from resumeai_api.core.config import Settings
+from resumeai_api.models.user import User
 from resumeai_api.schemas.resume import (
     CreateResumeRequest,
     ResumeImportResponse,
     ResumeSourceType,
 )
+from resumeai_api.services.ai_usage import add_llm_calls, refund_ai_run, reserve_ai_run
 from resumeai_api.services.import_pipeline.errors import ResumeImportError
 from resumeai_api.services.import_pipeline.parsers import (
     parse_docx,
@@ -20,11 +22,16 @@ from resumeai_api.services.import_pipeline.parsers import (
     parse_text_pdf,
 )
 from resumeai_api.services.import_pipeline.structurer import (
+    MAX_LLM_CHARS,
+    StructuringResult,
     structure_from_linkedin,
     structure_from_text,
     structure_with_llm,
 )
 from resumeai_api.services.resumes import create_resume
+
+if TYPE_CHECKING:
+    from resumeai_llm.gateway import CallRecord, LlmGateway
 
 MAX_TITLE_CHARS = 255
 SUPPORTED_EXTENSIONS = frozenset({".pdf", ".docx", ".zip", ".txt"})
@@ -64,6 +71,42 @@ def _resolve_title(title: str | None, name: str, filename: str | None) -> str:
     return resolved[:MAX_TITLE_CHARS].strip()
 
 
+def _refine_with_llm(
+    text: str,
+    parsed: StructuringResult,
+    *,
+    gateway: "LlmGateway | None",
+    settings: Settings,
+    session: Session | None,
+    user: User | None,
+) -> StructuringResult:
+    """Improve the parser's result with an LLM, if one is set up and the user has runs left."""
+    if gateway is None or session is None or user is None:
+        return parsed
+    warnings = list(parsed.warnings or [])
+    if len(text) > MAX_LLM_CHARS:
+        parsed.warnings = [*warnings, "This resume is too long for AI import, so none was used."]
+        return parsed
+    day = reserve_ai_run(session, user.id, settings.ai_daily_run_limit)
+    # Also ends the transaction, so no database connection is held during the LLM calls.
+    session.commit()
+    if day is None:
+        parsed.warnings = [
+            *warnings,
+            "You have used all AI runs for today, so this resume was imported without AI.",
+        ]
+        return parsed
+    calls: list[CallRecord] = []
+    result = structure_with_llm(
+        text, gateway, fallback=parsed, known_names=[user.name], on_call=calls.append
+    )
+    add_llm_calls(session, user.id, calls)
+    if not result.used_llm:
+        refund_ai_run(session, user.id, day)
+    session.commit()
+    return result
+
+
 def import_resume_file(
     *,
     raw_bytes: bytes,
@@ -71,7 +114,8 @@ def import_resume_file(
     content_type: str | None,
     settings: Settings,
     session: Session | None = None,
-    user_id: uuid.UUID | None = None,
+    user: User | None = None,
+    gateway: "LlmGateway | None" = None,
     title: str | None = None,
     create_draft: bool = True,
     use_llm: bool = True,
@@ -111,17 +155,24 @@ def import_resume_file(
         structured = structure_from_text(source_text)
 
     if use_llm and source_type != "linkedin_zip":
-        structured = structure_with_llm(source_text, settings, fallback=structured)
+        structured = _refine_with_llm(
+            source_text,
+            structured,
+            gateway=gateway,
+            settings=settings,
+            session=session,
+            user=user,
+        )
     if structured.warnings:
         warnings.extend(structured.warnings)
 
     suggested_title = _resolve_title(title, structured.document.basics.name, filename)
 
     draft = None
-    if create_draft and session is not None and user_id is not None:
+    if create_draft and session is not None and user is not None:
         draft = create_resume(
             session,
-            user_id,
+            user.id,
             CreateResumeRequest(
                 title=suggested_title,
                 content=structured.document,
@@ -141,6 +192,7 @@ def import_resume_file(
         low_confidence_fields=structured.low_confidence_fields,
         warnings=warnings,
         used_llm=structured.used_llm,
+        privacy=structured.privacy,
         resume=draft,
     )
 
@@ -150,7 +202,8 @@ def import_resume_text(
     text: str,
     settings: Settings,
     session: Session | None = None,
-    user_id: uuid.UUID | None = None,
+    user: User | None = None,
+    gateway: "LlmGateway | None" = None,
     title: str | None = None,
     create_draft: bool = True,
     use_llm: bool = True,
@@ -159,17 +212,24 @@ def import_resume_text(
     source_text, warnings = parse_pasted_text(text)
     structured = structure_from_text(source_text)
     if use_llm:
-        structured = structure_with_llm(source_text, settings, fallback=structured)
+        structured = _refine_with_llm(
+            source_text,
+            structured,
+            gateway=gateway,
+            settings=settings,
+            session=session,
+            user=user,
+        )
     if structured.warnings:
         warnings.extend(structured.warnings)
 
     suggested_title = _resolve_title(title, structured.document.basics.name, None)
 
     draft = None
-    if create_draft and session is not None and user_id is not None:
+    if create_draft and session is not None and user is not None:
         draft = create_resume(
             session,
-            user_id,
+            user.id,
             CreateResumeRequest(
                 title=suggested_title,
                 content=structured.document,
@@ -189,5 +249,6 @@ def import_resume_text(
         low_confidence_fields=structured.low_confidence_fields,
         warnings=warnings,
         used_llm=structured.used_llm,
+        privacy=structured.privacy,
         resume=draft,
     )

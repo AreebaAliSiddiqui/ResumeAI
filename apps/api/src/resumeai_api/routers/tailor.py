@@ -12,12 +12,14 @@ from fastapi.responses import StreamingResponse
 
 from resumeai_api.core.auth import get_current_user
 from resumeai_api.models.user import User
+from resumeai_api.schemas.ai import PrivacyReport
 from resumeai_api.services.storage import StorageService, get_optional_storage_service
 from resumeai_api.services.tailor import (
     CreateTailorJobRequest,
     TailorJobResponse,
     create_tailor_job,
     get_tailor_job,
+    get_tailor_privacy,
     list_tailor_jobs,
     retry_tailor_job,
 )
@@ -44,7 +46,9 @@ def start_tailor_job(
     user: Annotated[User, Depends(get_current_user)],
 ) -> TailorJobResponse:
     with request.app.state.session_factory() as session:
-        return create_tailor_job(session, user.id, payload)
+        return create_tailor_job(
+            session, user.id, payload, request.app.state.settings.ai_daily_run_limit
+        )
 
 
 @router.get(
@@ -76,6 +80,20 @@ def read_tailor_job(
         return get_tailor_job(session, user.id, job_id, storage)
 
 
+@router.get(
+    "/{job_id}/privacy",
+    response_model=PrivacyReport,
+    summary="Show the redacted text that a Quick Tailor job sent to the AI provider",
+)
+def read_tailor_privacy(
+    job_id: uuid.UUID,
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+) -> PrivacyReport:
+    with request.app.state.session_factory() as session:
+        return get_tailor_privacy(session, user.id, job_id)
+
+
 @router.post(
     "/{job_id}/retry",
     response_model=TailorJobResponse,
@@ -88,7 +106,9 @@ def retry_job(
     user: Annotated[User, Depends(get_current_user)],
 ) -> TailorJobResponse:
     with request.app.state.session_factory() as session:
-        return retry_tailor_job(session, user.id, job_id)
+        return retry_tailor_job(
+            session, user.id, job_id, request.app.state.settings.ai_daily_run_limit
+        )
 
 
 @router.get(
@@ -112,7 +132,9 @@ async def stream_tailor_job_events(
         snapshot = first
         last_signature = ""
         for poll in range(STREAM_MAX_POLLS):
-            signature = f"{snapshot.status}:{snapshot.stage}:{snapshot.progress}"
+            signature = (
+                f"{snapshot.status}:{snapshot.stage}:{snapshot.progress}:{snapshot.run_after}"
+            )
             if signature != last_signature:
                 last_signature = signature
                 yield f"event: progress\ndata: {snapshot.model_dump_json()}\n\n"

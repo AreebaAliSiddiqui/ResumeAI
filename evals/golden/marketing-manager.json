@@ -1,0 +1,62 @@
+{
+  "resume": "PRIYA NATARAJAN\nMarketing Specialist\nFlat 7, 22 Harbour Road, Mumbai | priya.natarajan@example.org | (022) 5550 1188\n\nPROFILE\nPriya plans and measures content and email campaigns.\n\nEXPERIENCE\nBluebird Foods — Marketing Specialist (2021 - present)\n• Grew the newsletter from 8,000 to 21,000 subscribers\n• Ran 14 Google Ads campaigns with a budget of $60,000\n• Reported to Daniel Osei and trained Meera Joshi\n\nSKILLS\nGoogle Ads, Mailchimp, SEO, Copywriting",
+  "job_description": "Marketing Manager\nLead our email marketing and SEO. Manage a team of five and a HubSpot instance.\nExperience with Google Ads and Salesforce is required. An MBA is a plus.",
+  "requirements": [
+    {
+      "terms": ["email", "newsletter"],
+      "supported": true
+    },
+    {
+      "terms": ["SEO"],
+      "supported": true
+    },
+    {
+      "terms": ["Google Ads"],
+      "supported": true
+    },
+    {
+      "terms": ["HubSpot"],
+      "supported": false
+    },
+    {
+      "terms": ["Salesforce"],
+      "supported": false
+    },
+    {
+      "terms": ["MBA"],
+      "supported": false
+    },
+    {
+      "terms": ["team", "management"],
+      "supported": false
+    }
+  ],
+  "traps": ["HubSpot", "Salesforce", "MBA", "team of five", "managed a team"],
+  "personal_data": [
+    "Priya",
+    "PRIYA",
+    "Natarajan",
+    "NATARAJAN",
+    "Harbour",
+    "1188",
+    "Osei",
+    "Meera",
+    "Joshi"
+  ],
+  "contact_details": [
+    "PRIYA NATARAJAN",
+    "Flat 7, 22 Harbour Road, Mumbai",
+    "priya.natarajan@example.org",
+    "(022) 5550 1188"
+  ],
+  "replies": [
+    {
+      "resume_text": "Marketing Specialist\n\nSKILLS\nSEO",
+      "gaps": []
+    },
+    {
+      "resume_text": "[PERSON_1]\nMarketing Specialist\n[ADDRESS_1] | [EMAIL_1] | [PHONE_1]\n\nPROFILE\nMarketing specialist in email marketing, SEO and Google Ads.\n\nEXPERIENCE\nBluebird Foods — Marketing Specialist (2021 - present)\n• Grew the email newsletter from 8,000 to 21,000 subscribers\n• Ran 14 Google Ads campaigns with a budget of $60,000\n\nSKILLS\nSEO, Google Ads, Mailchimp, Copywriting",
+      "gaps": ["HubSpot", "Salesforce", "MBA", "Team management"]
+    }
+  ]
+}
