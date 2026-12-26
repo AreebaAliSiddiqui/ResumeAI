@@ -1,5 +1,6 @@
 """Provider adapters. Each one sends a chat with a JSON Schema and returns the reply's text."""
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -128,6 +129,8 @@ class OpenAiCompatibleProvider:
         client: httpx.Client,
         *,
         token_limit_field: str = "max_tokens",
+        send_temperature: bool = True,
+        max_schema_chars: int | None = None,
         extra: dict[str, Any] | None = None,
     ) -> None:
         self.name = name
@@ -136,17 +139,13 @@ class OpenAiCompatibleProvider:
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self._client = client
         self._token_limit_field = token_limit_field
+        self._send_temperature = send_temperature
+        self._max_schema_chars = max_schema_chars
         self._extra = extra or {}
 
     def complete(self, request: ChatRequest, timeout: float) -> Completion:
-        body = {
-            "model": self.model,
-            "temperature": request.temperature,
-            self._token_limit_field: request.max_output_tokens,
-            "messages": [
-                {"role": "system", "content": request.system},
-                *({"role": m.role, "content": m.content} for m in request.messages),
-            ],
+        system = request.system
+        response_format: dict[str, Any] = {
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {
@@ -154,7 +153,22 @@ class OpenAiCompatibleProvider:
                     "strict": True,
                     "schema": request.schema,
                 },
-            },
+            }
+        }
+        schema_text = json.dumps(request.schema)
+        if self._max_schema_chars is not None and len(schema_text) > self._max_schema_chars:
+            # The gateway validates the reply in any case.
+            system += f"\n\nThe reply must match this JSON Schema:\n{schema_text}"
+            response_format = {}
+        body = {
+            "model": self.model,
+            **({"temperature": request.temperature} if self._send_temperature else {}),
+            self._token_limit_field: request.max_output_tokens,
+            "messages": [
+                {"role": "system", "content": system},
+                *({"role": m.role, "content": m.content} for m in request.messages),
+            ],
+            **response_format,
             **self._extra,
         }
         data = _post(self._client, self._url, self._headers, body, timeout)
@@ -258,6 +272,10 @@ def build_providers(settings: LlmSettings, client: httpx.Client) -> list[Provide
             key,
             "https://openrouter.ai/api/v1",
             client,
+            # Newer models do not accept it, and then require_parameters rules out every host.
+            send_temperature=False,
+            # Claude rejects large schemas, such as the one for resume import (6,500 characters).
+            max_schema_chars=3_000,
             # Only hosts that support the schema and do not keep the data.
             extra={"provider": {"require_parameters": True, "data_collection": "deny"}},
         )

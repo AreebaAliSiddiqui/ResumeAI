@@ -17,7 +17,12 @@ from resumeai_llm.errors import (
 )
 from resumeai_llm.gateway import CallRecord, GatewayResult, LlmGateway
 from resumeai_llm.prompts import Prompt, load_prompt, prompts_dir
-from resumeai_llm.providers import ChatRequest, GeminiProvider, build_providers
+from resumeai_llm.providers import (
+    ChatRequest,
+    GeminiProvider,
+    OpenAiCompatibleProvider,
+    build_providers,
+)
 from resumeai_llm.quick_tailor import TailoredResume, tailor_resume
 from resumeai_llm.schema import strict_schema
 from resumeai_llm.settings import LlmSettings
@@ -159,6 +164,7 @@ def test_request_formats() -> None:
         "schema": schema,
     }
     assert "max_completion_tokens" in groq
+    assert "temperature" in groq and "temperature" not in openrouter
     assert openrouter["provider"] == {"require_parameters": True, "data_collection": "deny"}
 
 
@@ -342,3 +348,22 @@ def test_invalid_gemini_key_is_an_auth_failure() -> None:
     with pytest.raises(ProviderError) as caught:
         provider.complete(ChatRequest("", (), "task", {}, 0.0, 10), 1.0)
     assert caught.value.kind == "auth"
+
+
+def test_large_schema_is_sent_as_an_instruction() -> None:
+    sent: list[dict[str, Any]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handle))
+    provider = OpenAiCompatibleProvider(
+        "openrouter", "m", "key", "https://openrouter.ai", client, max_schema_chars=20
+    )
+    provider.complete(ChatRequest("Rules", (), "task", {"type": "object"}, 0.0, 10), 1.0)
+    large = {"type": "object", "description": "x" * 20}
+    provider.complete(ChatRequest("Rules", (), "task", large, 0.0, 10), 1.0)
+    assert "response_format" in sent[0] and sent[0]["messages"][0]["content"] == "Rules"
+    assert "response_format" not in sent[1]
+    assert json.dumps(large) in sent[1]["messages"][0]["content"]
