@@ -10,7 +10,11 @@ import pytest
 from docx import Document
 from pypdf import PdfReader, PdfWriter
 
-from resumeai_worker.cleanup import cleanup_expired_uploads, cleanup_unconfirmed_uploads
+from resumeai_worker.cleanup import (
+    cleanup_expired_uploads,
+    cleanup_unconfirmed_uploads,
+    purge_deleted_resumes,
+)
 from resumeai_worker.extract import (
     ResumeExtractionError,
     extract_resume_text,
@@ -240,6 +244,17 @@ def test_cleanup_keeps_records_it_cannot_delete_and_removes_unconfirmed_uploads(
     conn.execute.return_value.fetchone.side_effect = [{"?column?": 1}, None]
     assert cleanup_unconfirmed_uploads(settings, conn=conn, storage=storage) == 1
     storage.delete_object.assert_called_once_with("uploads/orphan.pdf")
+
+
+def test_purge_only_removes_resumes_deleted_before_the_retention_period() -> None:
+    conn = MagicMock()
+    conn.execute.return_value.rowcount = 2
+    settings = WorkerSettings(environment="local", deleted_resume_retention_days=7)
+    assert purge_deleted_resumes(settings, conn=conn) == 2
+    query, params = conn.execute.call_args.args
+    assert "deleted_at IS NOT NULL" in query
+    assert params == (7,)
+    conn.commit.assert_called_once()
 
 
 def test_llm_retries_when_the_provider_is_busy(monkeypatch: pytest.MonkeyPatch) -> None:

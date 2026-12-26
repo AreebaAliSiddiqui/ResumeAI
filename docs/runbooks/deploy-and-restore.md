@@ -40,6 +40,10 @@ These keys can read and delete every file in the Supabase project, so keep them 
 
 Supabase has no lifecycle rules, so the worker does all of the cleanup. Every 15 minutes it deletes uploads that were confirmed more than 24 hours ago, and uploads older than 25 hours that were never confirmed. **Nothing is deleted while the worker is down**, so monitor its `/healthz` endpoint and check its log for `Expired upload cleanup failed`.
 
+### Deleted resumes
+
+Deleting a resume only hides it, so that it can be restored. The worker permanently deletes it, with all of its versions, after 30 days (`DELETED_RESUME_RETENTION_DAYS`). Until then it is still included in the user's data export, with its `deleted_at` date.
+
 ### Moving to Cloudflare R2
 
 Supabase accepts browser uploads by default, but R2 blocks them until each bucket has a CORS policy (**R2 > bucket > Settings > CORS Policy**):

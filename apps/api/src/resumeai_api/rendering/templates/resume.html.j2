@@ -38,7 +38,7 @@
 {% for section in view.sections %}
 <section>
 <h2>{{ section.title }}</h2>
-{% for text in section.paragraphs %}<p dir="auto">{{ text }}</p>{% endfor %}
+{% for text in section.paragraphs_html %}<p dir="auto">{{ text | safe }}</p>{% endfor %}
 
 {% for line in section.lines %}<p dir="auto">{% if line.label %}<strong>{{ line.label }}:</strong> {% endif %}{{ line.text }}</p>{% endfor %}
 
@@ -49,9 +49,9 @@
 {% if entry.dates %}<span class="dates">{{ entry.dates }}</span>{% endif %}
 
 </div>
-{% for text in entry.paragraphs %}<p dir="auto">{{ text }}</p>{% endfor %}
+{% for text in entry.paragraphs_html %}<p dir="auto">{{ text | safe }}</p>{% endfor %}
 
-{% if entry.bullets %}<ul>{% for bullet in entry.bullets %}<li dir="auto">{{ bullet }}</li>{% endfor %}</ul>{% endif %}
+{% if entry.bullets_html %}<ul>{% for bullet in entry.bullets_html %}<li dir="auto">{{ bullet | safe }}</li>{% endfor %}</ul>{% endif %}
 
 </article>
 {% endfor %}

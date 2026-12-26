@@ -3,19 +3,62 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FilePlus2, FileText, Trash2, UploadCloud } from 'lucide-react';
-import { Badge, Button, Input } from '@resumeai/ui';
+import {
+  Copy,
+  FilePlus2,
+  FileText,
+  Palette,
+  Pencil,
+  Search,
+  Trash2,
+  Undo2,
+  UploadCloud,
+} from 'lucide-react';
+import {
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+  Input,
+  Toast,
+  ToastDescription,
+  ToastProvider,
+  ToastTitle,
+  ToastViewport,
+} from '@resumeai/ui';
 
+import { ResumePageFrame } from '@/components/resume-page-frame';
 import {
   createBlankResume,
   deleteResume,
+  duplicateResume,
   importResumeFile,
   importResumeText,
   listResumes,
+  renameResume,
+  restoreResume,
   ResumeApiError,
   storeImportWarnings,
   type ResumeSummary,
 } from '@/lib/resumes-api';
+
+const THUMBNAIL_GEOMETRY = { page_width_mm: 210, page_height_mm: 297, margin_mm: 16 };
+
+function formatUpdatedAt(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 export default function ResumesPage(): React.ReactElement {
   const router = useRouter();
@@ -25,6 +68,11 @@ export default function ResumesPage(): React.ReactElement {
   const [busy, setBusy] = React.useState(false);
   const [pastedText, setPastedText] = React.useState('');
   const [title, setTitle] = React.useState('');
+  const [query, setQuery] = React.useState('');
+  const [renameTarget, setRenameTarget] = React.useState<ResumeSummary | null>(null);
+  const [renameValue, setRenameValue] = React.useState('');
+  const [deletedToast, setDeletedToast] = React.useState<ResumeSummary | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   async function refresh(): Promise<void> {
     setLoading(true);
@@ -91,154 +139,391 @@ export default function ResumesPage(): React.ReactElement {
     }
   }
 
-  async function handleDelete(id: string): Promise<void> {
+  async function handleDelete(item: ResumeSummary): Promise<void> {
     setError(null);
     try {
-      await deleteResume(id);
-      setResumes((prev) => prev.filter((item) => item.id !== id));
+      await deleteResume(item.id);
+      setResumes((prev) => prev.filter((r) => r.id !== item.id));
+      setDeletedToast(item);
     } catch (err: unknown) {
       setError(err instanceof ResumeApiError ? err.message : 'Could not delete resume.');
     }
   }
 
+  async function handleUndoDelete(): Promise<void> {
+    if (!deletedToast) return;
+    const target = deletedToast;
+    setDeletedToast(null);
+    try {
+      await restoreResume(target.id);
+      await refresh();
+    } catch (err: unknown) {
+      setError(err instanceof ResumeApiError ? err.message : 'Could not restore resume.');
+    }
+  }
+
+  async function handleDuplicate(id: string): Promise<void> {
+    setError(null);
+    try {
+      await duplicateResume(id);
+      await refresh();
+    } catch (err: unknown) {
+      setError(err instanceof ResumeApiError ? err.message : 'Could not duplicate resume.');
+    }
+  }
+
+  async function handleRenameSubmit(e: React.FormEvent): Promise<void> {
+    e.preventDefault();
+    if (!renameTarget || !renameValue.trim()) return;
+    setError(null);
+    try {
+      const updated = await renameResume(renameTarget.id, renameValue.trim());
+      setResumes((prev) =>
+        prev.map((r) =>
+          r.id === updated.id
+            ? {
+                ...r,
+                title: updated.title,
+                version: updated.version,
+                updated_at: updated.updated_at,
+              }
+            : r,
+        ),
+      );
+      setRenameTarget(null);
+    } catch (err: unknown) {
+      setError(err instanceof ResumeApiError ? err.message : 'Could not rename resume.');
+    }
+  }
+
+  const filtered = resumes.filter((item) =>
+    item.title.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-            Resumes
-          </h1>
-          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-            Import a PDF, scanned PDF, DOCX, LinkedIn export ZIP, or paste text—or start blank.
-          </p>
+    <ToastProvider>
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
+              Resumes
+            </h1>
+            <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+              Import a PDF, scanned PDF, DOCX, LinkedIn export ZIP, or paste text—or start blank.
+            </p>
+          </div>
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              void handleStartBlank();
+            }}
+            className="gap-2"
+          >
+            <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+            Start Blank
+          </Button>
         </div>
-        <Button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            void handleStartBlank();
-          }}
-          className="gap-2"
-        >
-          <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-          Start Blank
-        </Button>
-      </div>
 
-      {error ? (
-        <div
-          role="alert"
-          className="rounded-[var(--radius-md)] border px-4 py-3 text-sm border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] text-[var(--color-danger)]"
-        >
-          {error}
-        </div>
-      ) : null}
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] px-4 py-3 text-sm text-[var(--color-danger)]"
+          >
+            {error}
+          </div>
+        ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-          <h2 className="mb-4 text-base font-semibold text-[var(--color-text)]">
-            Upload Resume File
-          </h2>
-          <div className="space-y-4">
-            <Input
-              placeholder="Optional document title"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-              }}
-            />
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border-2 border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)] px-6 py-8 text-center transition-colors hover:border-[var(--color-primary)]">
-              <UploadCloud
-                className="mb-2 h-7 w-7 text-[var(--color-primary)]"
-                aria-hidden="true"
-              />
-              <span className="text-sm font-medium text-[var(--color-text)]">
-                {busy ? 'Importing…' : 'Choose PDF, DOCX, LinkedIn ZIP, or TXT'}
-              </span>
-              <span className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                Parsed fields open side-by-side with source text for review.
-              </span>
-              <input
-                type="file"
-                accept=".pdf,.docx,.zip,.txt"
-                disabled={busy}
-                className="sr-only"
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+            <h2 className="mb-4 text-base font-semibold text-[var(--color-text)]">
+              Upload Resume File
+            </h2>
+            <div className="space-y-4">
+              <Input
+                placeholder="Optional document title"
+                value={title}
                 onChange={(e) => {
-                  void handleFileChange(e);
+                  setTitle(e.target.value);
                 }}
               />
-            </label>
-          </div>
-        </section>
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border-2 border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)] px-6 py-8 text-center transition-colors hover:border-[var(--color-primary)]">
+                <UploadCloud
+                  className="mb-2 h-7 w-7 text-[var(--color-primary)]"
+                  aria-hidden="true"
+                />
+                <span className="text-sm font-medium text-[var(--color-text)]">
+                  {busy ? 'Importing…' : 'Choose PDF, DOCX, LinkedIn ZIP, or TXT'}
+                </span>
+                <span className="mt-1 text-xs text-[var(--color-text-secondary)]">
+                  Parsed fields open side-by-side with source text for review.
+                </span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.docx,.zip,.txt"
+                  disabled={busy}
+                  className="sr-only"
+                  onChange={(e) => {
+                    void handleFileChange(e);
+                  }}
+                />
+              </label>
+            </div>
+          </section>
 
-        <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-          <h2 className="mb-4 text-base font-semibold text-[var(--color-text)]">
-            Paste Resume Text
-          </h2>
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              void handlePasteImport(e);
-            }}
-          >
-            <textarea
-              rows={5}
-              placeholder="Paste your resume text here…"
-              className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text)]"
-              value={pastedText}
-              onChange={(e) => {
-                setPastedText(e.target.value);
+          <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+            <h2 className="mb-4 text-base font-semibold text-[var(--color-text)]">
+              Paste Resume Text
+            </h2>
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                void handlePasteImport(e);
               }}
-            />
-            <Button type="submit" variant="outline" disabled={busy || !pastedText.trim()}>
-              {busy ? 'Structuring…' : 'Parse & Review Text'}
-            </Button>
-          </form>
-        </section>
-      </div>
+            >
+              <textarea
+                rows={5}
+                placeholder="Paste your resume text here…"
+                className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text)]"
+                value={pastedText}
+                onChange={(e) => {
+                  setPastedText(e.target.value);
+                }}
+              />
+              <Button type="submit" variant="outline" disabled={busy || !pastedText.trim()}>
+                {busy ? 'Structuring…' : 'Parse & Review Text'}
+              </Button>
+            </form>
+          </section>
+        </div>
 
-      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-        <h2 className="mb-4 text-base font-semibold text-[var(--color-text)]">Your Resumes</h2>
-        <div>
+        <section className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-[var(--color-text)]">Your Resumes</h2>
+            {resumes.length > 0 ? (
+              <div className="relative w-full sm:w-64">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]"
+                  aria-hidden="true"
+                />
+                <Input
+                  aria-label="Search resumes"
+                  placeholder="Search resumes…"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                  }}
+                  className="pl-9"
+                />
+              </div>
+            ) : null}
+          </div>
+
           {loading ? (
             <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>
           ) : resumes.length === 0 ? (
-            <p className="text-sm text-[var(--color-text-secondary)]">
-              No resumes yet. Upload a file, paste text, or click <strong>Start Blank</strong>.
-            </p>
-          ) : (
-            <ul className="divide-y divide-[var(--color-border)]">
-              {resumes.map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-4 py-3">
-                  <div className="min-w-0">
-                    <Link
-                      href={`/app/resumes/${item.id}`}
-                      className="flex items-center gap-2 text-sm font-medium text-[var(--color-text)] hover:text-[var(--color-primary)]"
-                    >
-                      <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{item.title}</span>
-                    </Link>
-                    <div className="mt-1 flex items-center gap-2 text-xs text-[var(--color-text-secondary)]">
-                      <Badge variant="outline">v{item.version}</Badge>
-                      {item.source_type ? <span>{item.source_type}</span> : null}
-                    </div>
-                  </div>
-                  <button
+            <EmptyState
+              icon={<FileText className="h-8 w-8" aria-hidden="true" />}
+              title="No resumes yet"
+              description="Import an existing resume or start from a blank structured outline."
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button
                     type="button"
-                    aria-label={`Delete ${item.title}`}
-                    className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                    Import Resume
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={busy}
                     onClick={() => {
-                      void handleDelete(item.id);
+                      void handleStartBlank();
                     }}
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </li>
+                    <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+                    Start Blank
+                  </Button>
+                </div>
+              }
+            />
+          ) : filtered.length === 0 ? (
+            <p className="py-6 text-center text-sm text-[var(--color-text-secondary)]">
+              No resumes match &ldquo;{query}&rdquo;.
+            </p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((item) => (
+                <article
+                  key={item.id}
+                  className="flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]"
+                >
+                  <Link
+                    href={`/app/resumes/${item.id}`}
+                    // The title below is the same link, so this one is only for pointers.
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    className="block border-b border-[var(--color-border)] bg-white"
+                  >
+                    {item.preview_html ? (
+                      <ResumePageFrame
+                        thumbnail
+                        title={`${item.title} thumbnail`}
+                        html={item.preview_html}
+                        geometry={THUMBNAIL_GEOMETRY}
+                      />
+                    ) : (
+                      <div className="flex aspect-[210/297] items-center justify-center bg-[var(--color-surface-muted)]">
+                        <FileText className="h-8 w-8 text-[var(--color-text-secondary)]" />
+                      </div>
+                    )}
+                  </Link>
+
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                    <div>
+                      <Link
+                        href={`/app/resumes/${item.id}`}
+                        className="line-clamp-1 text-sm font-semibold text-[var(--color-text)] hover:text-[var(--color-primary)]"
+                      >
+                        {item.title}
+                      </Link>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-secondary)]">
+                        <Badge variant="outline">v{item.version}</Badge>
+                        <span>Edited {formatUpdatedAt(item.updated_at)}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[var(--color-border)] pt-2">
+                      <div className="flex items-center gap-1">
+                        <Button asChild size="sm" variant="ghost">
+                          <Link
+                            href={`/app/resumes/${item.id}/design`}
+                            aria-label={`Design ${item.title}`}
+                          >
+                            <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Rename ${item.title}`}
+                          onClick={() => {
+                            setRenameTarget(item);
+                            setRenameValue(item.title);
+                          }}
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Duplicate ${item.title}`}
+                          onClick={() => {
+                            void handleDuplicate(item.id);
+                          }}
+                        >
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Button>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Delete ${item.title}`}
+                        className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
+                        onClick={() => {
+                          void handleDelete(item);
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                </article>
               ))}
-            </ul>
+            </div>
           )}
-        </div>
-      </section>
-    </div>
+        </section>
+
+        {/* Rename Dialog */}
+        <Dialog
+          open={renameTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setRenameTarget(null);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Rename Resume</DialogTitle>
+              <DialogDescription>Enter a new title for this resume.</DialogDescription>
+            </DialogHeader>
+            <form
+              onSubmit={(e) => {
+                void handleRenameSubmit(e);
+              }}
+              className="space-y-4"
+            >
+              <Input
+                aria-label="New resume title"
+                value={renameValue}
+                onChange={(e) => {
+                  setRenameValue(e.target.value);
+                }}
+                autoFocus
+              />
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setRenameTarget(null);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={!renameValue.trim()}>
+                  Save Title
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Undo Toast */}
+        <Toast
+          open={deletedToast !== null}
+          onOpenChange={(open) => {
+            if (!open) setDeletedToast(null);
+          }}
+          duration={8000}
+        >
+          <div className="flex flex-1 items-center justify-between gap-3">
+            <div>
+              <ToastTitle>Resume deleted</ToastTitle>
+              <ToastDescription>
+                {deletedToast ? `"${deletedToast.title}" was removed from your library.` : ''}
+              </ToastDescription>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void handleUndoDelete();
+              }}
+            >
+              <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Undo
+            </Button>
+          </div>
+        </Toast>
+        <ToastViewport />
+      </div>
+    </ToastProvider>
   );
 }

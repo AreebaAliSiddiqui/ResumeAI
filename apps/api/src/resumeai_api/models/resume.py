@@ -1,10 +1,12 @@
 """Structured resume and immutable snapshot version models."""
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    DateTime,
     ForeignKey,
     Integer,
     String,
@@ -39,6 +41,9 @@ class Resume(UUIDTimestampMixin, UserOwnedMixin, Base):
     confidence: Mapped[dict[str, float] | None] = mapped_column(JSON_TYPE, nullable=True)
     is_archived: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
     )
 
 
