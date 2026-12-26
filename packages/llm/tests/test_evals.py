@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from resumeai_llm.errors import ProviderError
 from resumeai_llm.privacy import PrivacyShield
 
 EVALS = Path(__file__).resolve().parents[3] / "evals"
@@ -63,3 +64,29 @@ def test_live_mode_needs_a_key(harness: ModuleType, monkeypatch: pytest.MonkeyPa
     for name in ("GEMINI", "GROQ", "OPENROUTER", "LLM"):
         monkeypatch.delenv(f"{name}_API_KEY", raising=False)
     assert harness.main(["--mode", "live"]) == 2
+
+
+def test_rate_limits_are_waited_out_and_do_not_count_as_invalid(
+    harness: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr(harness.time, "sleep", waits.append)
+    case = harness.load_cases()["backend-engineer"]
+
+    class Busy(harness.ScriptedProvider):  # type: ignore[name-defined, misc]
+        failures = 1
+
+        def complete(self, request: Any, timeout: float) -> Any:
+            if self.failures:
+                self.failures -= 1
+                raise ProviderError("rate_limited", retry_after=0.0)
+            return super().complete(request, timeout)
+
+    provider = Busy(case["replies"])
+    result = harness.evaluate("case", case, [provider])
+    assert result.error is None and result.first_reply_valid
+
+    provider.failures = 1000
+    result = harness.evaluate("case", case, [provider])
+    assert "unavailable" in result.error
+    assert len([wait for wait in waits if wait > 10]) == harness.MAX_WAITS

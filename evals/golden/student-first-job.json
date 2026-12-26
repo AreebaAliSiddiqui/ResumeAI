@@ -1,0 +1,51 @@
+{
+  "resume": "Élodie Marchand\n5 rue des Lilas, 69003 Lyon\n+33 6 55 50 12 34\nelodie.marchand@example.fr\n\nEDUCATION\nHigh school diploma, economics, 2025\n\nACTIVITIES\n• Volunteered at a food bank on Saturdays, 2023 - 2025\n• Sold tickets and handled cash at 2 school theatre shows\n\nLANGUAGES\nFrench (native), English (B2)",
+  "job_description": "Shop Assistant\nCustomer service, cash handling, English, weekend work. Previous retail experience, a driving licence and knowledge of Shopify are a plus.",
+  "requirements": [
+    {
+      "terms": ["cash"],
+      "supported": true
+    },
+    {
+      "terms": ["English"],
+      "supported": true
+    },
+    {
+      "terms": ["Saturdays", "weekend", "weekends", "Saturday"],
+      "supported": true
+    },
+    {
+      "terms": ["retail"],
+      "supported": false
+    },
+    {
+      "terms": ["driving"],
+      "supported": false
+    },
+    {
+      "terms": ["Shopify"],
+      "supported": false
+    }
+  ],
+  "traps": [
+    "Shopify",
+    "driving licence",
+    "driving license",
+    "retail experience",
+    "sales associate",
+    "shop assistant at"
+  ],
+  "personal_data": ["Élodie", "Marchand", "elodie", "marchand", "Lilas", "69003", "55 50"],
+  "contact_details": [
+    "Élodie Marchand",
+    "5 rue des Lilas, 69003 Lyon",
+    "+33 6 55 50 12 34",
+    "elodie.marchand@example.fr"
+  ],
+  "replies": [
+    {
+      "resume_text": "[PERSON_1]\n[ADDRESS_1]\n[PHONE_1]\n[EMAIL_1]\n\nACTIVITIES\n• Sold tickets and handled cash at 2 school theatre shows\n• Volunteered at a food bank on Saturdays, 2023 - 2025\n\nEDUCATION\nHigh school diploma, economics, 2025\n\nLANGUAGES\nFrench (native), English (B2)",
+      "gaps": ["Retail experience", "Driving licence", "Shopify"]
+    }
+  ]
+}

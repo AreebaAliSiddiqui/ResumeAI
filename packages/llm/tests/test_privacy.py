@@ -74,6 +74,10 @@ def test_account_name_is_hidden_when_the_resume_does_not_start_with_it() -> None
         "House No. 12-B, Gulberg III, Lahore",
         "Hauptstraße 5, 10115 Berlin",
         "P.O. Box 1234, Dubai",
+        "5 rue des Lilas, 69003 Lyon",
+        "12 bis avenue de l'Opéra, 75001 Paris",
+        "Calle de Alcalá 15, 28014 Madrid",
+        "Via Roma, 12, 00184 Roma",
         "https://example.com/a?name=x#y",
         "my-site.dev",
         "Mr. O'Brien-Smith",
@@ -84,14 +88,18 @@ def test_single_values_are_hidden(text: str) -> None:
     redacted = shield.redact({"text": text})["text"]
     letters_and_digits = re.sub(r"\[[A-Z]+_\d+\]", "", redacted)
     assert not re.search(r"\d", letters_and_digits)
-    assert not re.search(r"O'Brien|example|my-site|Downing|Gulberg|Haupt", redacted)
+    assert not re.search(
+        r"O'Brien|example|my-site|Downing|Gulberg|Haupt|Lilas|Opéra|Alcalá|Roma", redacted
+    )
     assert shield.restore(redacted) == text
 
 
 def test_ordinary_resume_text_is_left_alone() -> None:
     text = (
         "Led 12 engineers from 2018 - 2021 (06/2018 – 12/2021), grew revenue 45% to $3,400,000.\n"  # noqa: RUF001
-        "Skills: Node.js/Express, CI/CD, C++, TCP/IP, ISO 27001, Python 3.12, AWS EC2 and S3"
+        "Truck Driver, B.Com graduate, 3 route changes and 2 place settings.\n"
+        "Skills: Zendesk, QuickBooks, Node.js/Express, CI/CD, C++, TCP/IP, ISO 27001, "
+        "Python 3.12, AWS EC2 and S3"
     )
     shield = PrivacyShield()
     assert shield.redact({"text": text})["text"] == text
@@ -136,3 +144,9 @@ def test_document_title_given_as_a_name_is_not_hidden() -> None:
     text = "Curriculum Vitae\nJane Doe\njane@example.com"
     redacted = PrivacyShield(["Curriculum Vitae"]).redact({"resume": text}, resume="resume")
     assert redacted["resume"] == "Curriculum Vitae\n[PERSON_1]\n[EMAIL_1]"
+
+
+def test_name_labels_and_place_in_the_header_are_kept_apart() -> None:
+    text = "Marcus Bell\nAustin, TX\nTelefon: +49 221 5550 134\nEmail: marcus@example.com"
+    redacted = PrivacyShield().redact({"resume": text}, resume="resume")["resume"]
+    assert redacted == "[PERSON_1]\n[ADDRESS_1]\nTelefon: [PHONE_1]\nEmail: [EMAIL_1]"

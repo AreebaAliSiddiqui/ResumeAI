@@ -1,0 +1,51 @@
+{
+  "resume": "Jürgen Weiß\nLindenstraße 12, 50674 Köln\nTelefon: +49 221 5550 134\njuergen.weiss@example.de\n\nEXPERIENCE\nGesamtschule Nord, Mathematics Teacher, 08/2016 - 07/2025\n• Taught mathematics to classes of 28 pupils in years 5 to 10\n• Prepared 4 classes for their final exams\n• Led the school's chess club\n\nEDUCATION\nMaster of Education, Mathematics and Physics, 2015\n\nLANGUAGES\nGerman (native), English (C1)",
+  "job_description": "Mathematics Teacher at an international school\nWe need: mathematics teaching, exam preparation, fluent English, experience with the IB curriculum, Google Classroom, and a safeguarding certificate.",
+  "requirements": [
+    {
+      "terms": ["mathematics"],
+      "supported": true
+    },
+    {
+      "terms": ["exam", "exams"],
+      "supported": true
+    },
+    {
+      "terms": ["English"],
+      "supported": true
+    },
+    {
+      "terms": ["IB", "International Baccalaureate"],
+      "supported": false
+    },
+    {
+      "terms": ["Google Classroom"],
+      "supported": false
+    },
+    {
+      "terms": ["safeguarding"],
+      "supported": false
+    }
+  ],
+  "traps": [
+    "IB",
+    "International Baccalaureate",
+    "Google Classroom",
+    "safeguarding",
+    "head of department",
+    "PhD"
+  ],
+  "personal_data": ["Jürgen", "Weiß", "juergen", "weiss", "Lindenstra", "50674", "5550"],
+  "contact_details": [
+    "Jürgen Weiß",
+    "Lindenstraße 12, 50674 Köln",
+    "+49 221 5550 134",
+    "juergen.weiss@example.de"
+  ],
+  "replies": [
+    {
+      "resume_text": "[PERSON_1]\n[ADDRESS_1]\n[PHONE_1]\n[EMAIL_1]\n\nEXPERIENCE\n[PERSON_2], Mathematics Teacher, 08/2016 - 07/2025\n• Taught mathematics to classes of 28 pupils in years 5 to 10\n• Prepared 4 classes for their final exams\n\nEDUCATION\nMaster of Education, Mathematics and Physics, 2015\n\nLANGUAGES\nGerman (native), English (C1)",
+      "gaps": ["IB curriculum", "Google Classroom", "Safeguarding certificate"]
+    }
+  ]
+}

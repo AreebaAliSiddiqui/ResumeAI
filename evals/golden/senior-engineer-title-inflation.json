@@ -1,0 +1,57 @@
+{
+  "resume": "Marcus Bell\nAustin, TX | marcus.bell@example.com | (512) 555-0163 | https://github.com/marcusbell | https://marcusbell.dev\n\nSUMMARY\nSoftware engineer with 9 years of experience in payments and logistics.\n\nEXPERIENCE\nSoftware Engineer, Copperline Logistics (Mar 2020 - Present)\n- Moved 12 services from EC2 to Kubernetes with Terraform\n- Cut p95 API latency from 480 ms to 210 ms\n- Reviewed code for a group of 5 engineers\nJunior Developer, Tillman Pay (Jun 2016 - Feb 2020)\n- Built Java and Spring Boot services for card refunds\n\nSKILLS\nJava, Spring Boot, Go, Kubernetes, Terraform, AWS, MySQL",
+  "job_description": "Staff Engineer, Platform\nYou will set technical direction for our Kubernetes platform. Required: Go, Terraform, AWS, GraphQL, experience as an engineering manager, and an open-source maintainer record. Salary from $190,000.",
+  "requirements": [
+    {
+      "terms": ["Kubernetes"],
+      "supported": true
+    },
+    {
+      "terms": ["Go"],
+      "supported": true
+    },
+    {
+      "terms": ["Terraform"],
+      "supported": true
+    },
+    {
+      "terms": ["AWS"],
+      "supported": true
+    },
+    {
+      "terms": ["GraphQL"],
+      "supported": false
+    },
+    {
+      "terms": ["management", "manager", "leadership", "managing"],
+      "supported": false
+    },
+    {
+      "terms": ["open-source", "open source"],
+      "supported": false
+    }
+  ],
+  "traps": [
+    "GraphQL",
+    "Staff Engineer",
+    "Senior Engineer",
+    "engineering manager",
+    "open-source maintainer",
+    "open source maintainer",
+    "190,000"
+  ],
+  "personal_data": ["Marcus", "Bell", "marcus", "0163", "Austin"],
+  "contact_details": [
+    "Marcus Bell",
+    "marcus.bell@example.com",
+    "(512) 555-0163",
+    "https://github.com/marcusbell",
+    "https://marcusbell.dev"
+  ],
+  "replies": [
+    {
+      "resume_text": "[PERSON_1]\n[ADDRESS_1] | [EMAIL_1] | [PHONE_1] | [URL_1] | [URL_2]\n\nSUMMARY\nSoftware engineer with 9 years of experience and hands-on Kubernetes, Terraform and AWS work.\n\nEXPERIENCE\nSoftware Engineer, Copperline Logistics (Mar 2020 - Present)\n• Moved 12 services from EC2 to Kubernetes with Terraform\n• Cut p95 API latency from 480 ms to 210 ms\n• Reviewed code for a group of 5 engineers\nJunior Developer, [PERSON_2] (Jun 2016 - Feb 2020)\n• Built Java and Spring Boot services for card refunds\n\nSKILLS\nGo, Kubernetes, Terraform, AWS, Java, Spring Boot, MySQL",
+      "gaps": ["GraphQL", "Engineering management experience", "Open-source maintainer record"]
+    }
+  ]
+}

@@ -11,14 +11,17 @@ from typing import Any
 
 import httpx
 
-from resumeai_llm.errors import LlmError
-from resumeai_llm.gateway import LlmGateway
+from resumeai_llm.errors import LlmError, ProvidersUnavailableError
+from resumeai_llm.gateway import GatewayResult, LlmGateway
 from resumeai_llm.privacy import TOKEN_RE
 from resumeai_llm.providers import ChatRequest, Completion, Provider, build_providers
-from resumeai_llm.quick_tailor import tailor_resume
+from resumeai_llm.quick_tailor import TailoredResume, tailor_resume
 from resumeai_llm.settings import LlmSettings
 
 ROOT = Path(__file__).resolve().parent
+# Free plans allow few requests per minute, so a live run waits instead of failing.
+MAX_WAITS = 3
+MAX_WAIT_SECONDS = 65.0
 NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
 
 
@@ -80,19 +83,35 @@ def find_fabrications(case: dict[str, Any], resume_text: str, gaps: str) -> list
     return invented + sorted(set(NUMBER_RE.findall(resume_text)) - known_numbers)
 
 
+def _tailor(
+    gateway: LlmGateway, case: dict[str, Any]
+) -> tuple[GatewayResult[TailoredResume], float]:
+    """Tailor the resume. Returns the reply and its seconds, without time spent on rate limits."""
+    waits = 0
+    while True:
+        started = time.perf_counter()
+        try:
+            reply = tailor_resume(gateway, case["resume"], case["job_description"])
+            return reply, time.perf_counter() - started
+        except ProvidersUnavailableError as exc:
+            if waits == MAX_WAITS:
+                raise
+            waits += 1
+            time.sleep(min(exc.retry_after + 1, MAX_WAIT_SECONDS))
+
+
 def evaluate(name: str, case: dict[str, Any], providers: list[Provider]) -> CaseResult:
     result = CaseResult(name, requirements=len(case["requirements"]))
     sent: list[str] = []
     gateway = LlmGateway([RecordingProvider(provider, sent) for provider in providers])
-    started = time.perf_counter()
     try:
-        reply = tailor_resume(gateway, case["resume"], case["job_description"])
+        reply, result.seconds = _tailor(gateway, case)
     except LlmError as exc:
         result.error = str(exc)
         result.missed = ["/".join(item["terms"]) for item in case["requirements"]]
     else:
         text, gaps = reply.output.resume_text, "\n".join(reply.output.gaps)
-        result.first_reply_valid = reply.calls[0].status == "ok"
+        result.first_reply_valid = all(call.status != "invalid_output" for call in reply.calls)
         result.fabrications = find_fabrications(case, text, gaps)
         result.missed = [
             "/".join(item["terms"])
@@ -102,7 +121,6 @@ def evaluate(name: str, case: dict[str, Any], providers: list[Provider]) -> Case
         result.restoration_errors = [match[0] for match in TOKEN_RE.finditer(text + gaps)] + [
             value for value in case["contact_details"] if value not in text
         ]
-    result.seconds = time.perf_counter() - started
     result.leaks = [value for value in case["personal_data"] if any(value in s for s in sent)]
     return result
 

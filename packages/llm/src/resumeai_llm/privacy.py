@@ -35,7 +35,8 @@ SECTION_HEADINGS = frozenset(
     about me|experience|work experience|professional experience|employment|employment history|
     work history|education|skills|technical skills|core skills|key skills|core competencies|
     projects|certifications|certificates|languages|volunteering|volunteer experience|awards|
-    publications|references|interests|achievements""".replace("\n", "")
+    publications|references|interests|achievements|activities|work|career objective|
+    qualifications|training|licenses|licences|hobbies""".replace("\n", "")
     .replace("    ", "")
     .split("|")
 )
@@ -45,12 +46,15 @@ JOB_WORDS = frozenset(
     staff principal head officer specialist administrator scientist intern assistant associate
     coordinator executive accountant nurse teacher software data product project marketing sales
     full stack backend frontend devops cloud security business operations support technician writer
-    editor researcher student graduate professional resume cv""".split()
+    editor researcher student graduate professional resume cv supervisor cashier operator truck
+    warehouse retail customer commercial license licence""".split()
 )
 # Technology that the name model takes for people or places, and that looks like a web address.
 TECH_WORDS = frozenset(
     """ansible airflow angular apache aws azure bash bootstrap cassandra celery cypress datadog
-    django docker drupal elasticsearch excel express fastapi figma flask git github gitlab golang
+    django docker drupal elasticsearch excel hubspot illustrator indesign mailchimp netsuite
+    notion photoshop powerpoint quickbooks sharepoint shopify slack trello xero zendesk
+    express fastapi figma flask git github gitlab golang
     grafana graphql gradle hadoop heroku hibernate java javascript jenkins jest jira jquery jupyter
     kafka keras kibana kotlin kubernetes laravel linux looker mariadb matlab maven mongodb mysql
     next.js nginx node.js numpy oracle pandas perl php playwright postgres postgresql power puppet
@@ -59,7 +63,16 @@ TECH_WORDS = frozenset(
     terraform typescript unity vault vercel vite vue vue.js webpack wordpress""".split()
 )
 TECH_HOSTS = frozenset(
-    "asp.net vb.net ado.net ml.net .net socket.io draw.io booking.com deeplearning.ai".split()
+    (
+        "asp.net vb.net ado.net ml.net .net socket.io draw.io booking.com deeplearning.ai "
+        # Degrees.
+        "b.com m.com"
+    ).split()
+)
+# Labels and verbs that the name model takes for names when they stand alone.
+NOT_NAMES = frozenset(
+    """e-mail email mail telefon telephone phone tel cell mobile handy website linkedin address
+    adresse sold led built kept drove taught wrote grew""".split()
 )
 FILE_ENDINGS = frozenset("js ts jsx tsx mjs py rb go rs java php css html json yml yaml md".split())
 
@@ -103,8 +116,10 @@ _STREET = (
 _POSTCODE = (
     r"[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}|[A-Z]\d[A-Z]\s?\d[A-Z]\d|[A-Z]{2}\s+\d{5}(?:-\d{4})?"
 )
+# A space, but not a line break: the line above an address is often the name.
+_SP = r"[^\S\r\n]"
 # The rest of an address on the same line: ", Springfield, IL 62704".
-_ADDRESS_TAIL = r"(?:,\s*(?:\d{4,6}\s+)?" + _CAP + r"(?:\s+" + _CAP + r"){0,3}){0,4}"
+_ADDRESS_TAIL = rf"(?:,{_SP}*(?:\d{{4,6}}{_SP}+)?{_CAP}(?:{_SP}+{_CAP}){{0,3}}){{0,4}}"
 ADDRESS_RES = (
     re.compile(
         rf"(?<!\w)\d{{1,5}}[A-Za-z]?(?:[-/]\d+\w?)?,?\s+(?:{_CAP}\s+){{1,5}}(?:{_STREET})\b\.?"
@@ -118,11 +133,23 @@ ADDRESS_RES = (
         r"(?<!\w)(?:House|Flat|Plot|Apartment|H\.?\s?No)\.?\s*(?:No\.?|\#)?\s*[A-Z]?-?\d+[\w/-]*"
         r"(?:,[^\n|•·]{2,40}){0,5}"
     ),
+    # "5 rue des Lilas, 69003 Lyon"
+    re.compile(
+        rf"(?<!\w)\d{{1,4}}(?:{_SP}?(?:bis|ter))?,?{_SP}+(?i:rue|avenue|boulevard|place|chemin|allée|"
+        rf"impasse|quai|route|cours){_SP}+(?:(?:de|du|des|la|le|les){_SP}+|(?:d|l)['’])*"  # noqa: RUF001
+        rf"{_CAP}(?:{_SP}+{_CAP}){{0,3}}{_ADDRESS_TAIL}"
+    ),
+    # "Calle de Alcalá 15, 28014 Madrid"
+    re.compile(
+        rf"(?<!\w)(?:Calle|Avenida|Paseo|Plaza|Via|Viale|Piazza|Corso|Rua){_SP}+"
+        rf"(?:(?:de|del|della|di|da|do|la|las|los){_SP}+)*{_CAP}(?:{_SP}+{_CAP}){{0,3}}"
+        rf",?{_SP}+\d{{1,4}}\b{_ADDRESS_TAIL}"
+    ),
     re.compile(r"\bP\.?\s?O\.?\s+Box\s+\d+" + _ADDRESS_TAIL, re.IGNORECASE),
-    re.compile(rf"(?:{_CAP}(?:\s+{_CAP}){{0,3}},?\s+)?(?<!\w)(?:{_POSTCODE})(?!\w)"),
+    re.compile(rf"(?:{_CAP}(?:{_SP}+{_CAP}){{0,3}},?{_SP}+)?(?<!\w)(?:{_POSTCODE})(?!\w)"),
     re.compile(r"(?im)^[\s•*-]*(?:home\s+)?address\s*:\s*([^\n|]+)"),
 )
-CITY_STATE_RE = re.compile(rf"{_CAP}(?:\s+{_CAP}){{0,2}},\s*[A-Z]{{2}}(?!\w)")
+CITY_STATE_RE = re.compile(rf"{_CAP}(?:{_SP}+{_CAP}){{0,2}},{_SP}*[A-Z]{{2}}(?!\w)")
 
 # A capitalised word, or an initial with its full stop.
 _NAME_WORD = r"(?:[^\W\d_a-zß-öø-ÿ]\.|[^\W\d_a-zß-öø-ÿ][^\W\d_]*(?:['’-][^\W\d_]+)*)"  # noqa: RUF001
@@ -389,6 +416,8 @@ def _token_key(match: re.Match[str]) -> tuple[str, int]:
 def _is_other_term(value: str) -> bool:
     """Whether a capitalised phrase is a technology or a job title rather than a name."""
     words = {word.casefold().strip(".,") for word in value.split()}
+    if value.casefold().strip(" .:•*-") in NOT_NAMES:
+        return True
     return bool(words & (TECH_WORDS | JOB_WORDS)) or value.casefold() in TECH_HOSTS
 
 
