@@ -74,7 +74,8 @@ def safe_url(value: str | None) -> str:
     return url if parts.scheme.lower() in ("http", "https") and parts.netloc else ""
 
 
-_INLINE_TAG_RE = re.compile(r"</?(?:strong|b|em|i|a|p)(?:\s+[^>]*)?>", re.IGNORECASE)
+# A line without any of these is plain text. INLINE_TAG in the web app's inline-html.ts must match.
+_INLINE_TAG_RE = re.compile(r"</?(?:strong|b|em|i|a|p)(?:\s+[^>]*)?>")
 
 
 class _InlineSanitizer(HTMLParser):
@@ -90,6 +91,9 @@ class _InlineSanitizer(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         t = tag.lower()
+        if t == "p" and self.text_parts:
+            # Paragraphs in one bullet share a line, so keep their words apart.
+            self.handle_data(" ")
         if t not in self._ALLOWED:
             return
         if t == "a":

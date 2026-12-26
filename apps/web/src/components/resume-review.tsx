@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   DndContext,
   KeyboardSensor,
@@ -60,25 +61,19 @@ import {
 } from '@/lib/editor-history';
 import {
   clearImportWarnings,
-  clearOfflineDraft,
   createStableId,
   getResume,
   isLowConfidence,
   listTemplates,
   previewResume,
   readImportWarnings,
-  readOfflineDraft,
-  removeConfidenceEntry,
   ResumeApiError,
-  ResumeConflictError,
-  saveResumeVersion,
-  storeOfflineDraft,
-  type ResumeConflictPayload,
   type ResumeDocument,
   type ResumePreview,
   type ResumeRecord,
   type ResumeTemplate,
 } from '@/lib/resumes-api';
+import { useResumeAutosave, type ResumeDraft } from '@/lib/use-resume-autosave';
 
 export { KeywordsInput };
 
@@ -86,56 +81,52 @@ interface ResumeReviewProps {
   resumeId: string;
 }
 
-type SaveStatus = 'saved' | 'saving' | 'offline' | 'error';
-
-const AUTOSAVE_MS = 800;
 const PREVIEW_MS = 250;
 
 export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElement {
+  const router = useRouter();
   const [record, setRecord] = React.useState<ResumeRecord | null>(null);
   const [templates, setTemplates] = React.useState<ResumeTemplate[]>([]);
   const [title, setTitle] = React.useState('');
   const [history, setHistory] = React.useState<HistoryState | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [saveStatus, setSaveStatus] = React.useState<SaveStatus>('saved');
   const [savedNotice, setSavedNotice] = React.useState<string | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [conflict, setConflict] = React.useState<ResumeConflictPayload | null>(null);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const [showSource, setShowSource] = React.useState(false);
   const [warnings, setWarnings] = React.useState<string[]>([]);
   const [preview, setPreview] = React.useState<ResumePreview | null>(null);
   const [splitPct, setSplitPct] = React.useState(54);
   const [mobilePane, setMobilePane] = React.useState<'edit' | 'preview'>('edit');
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
-  const [isOnline, setIsOnline] = React.useState(
-    typeof navigator !== 'undefined' ? navigator.onLine : true,
-  );
 
   const splitContainerRef = React.useRef<HTMLDivElement>(null);
-  const dirtyRef = React.useRef(false);
-  const savingRef = React.useRef(false);
 
-  const doc = history?.present ?? null;
+  const doc = history?.present.content ?? null;
+  const confidence = history?.present.confidence ?? null;
+
+  const draft = React.useMemo(
+    () => (doc ? { title, content: doc, confidence } : null),
+    [title, doc, confidence],
+  );
+  const {
+    status: saveStatus,
+    error,
+    conflict,
+    load,
+    hasUnsavedChanges,
+    flush,
+    keepMine,
+    discardMine,
+  } = useResumeAutosave(resumeId, draft, setRecord);
+
+  const showDraft = React.useCallback((next: ResumeDraft) => {
+    setTitle(next.title);
+    setHistory(createHistory({ content: next.content, confidence: next.confidence }));
+  }, []);
 
   React.useEffect(() => {
     setWarnings(readImportWarnings(resumeId));
   }, [resumeId]);
-
-  React.useEffect(() => {
-    function handleOnline(): void {
-      setIsOnline(true);
-    }
-    function handleOffline(): void {
-      setIsOnline(false);
-      setSaveStatus('offline');
-    }
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
 
   React.useEffect(() => {
     let active = true;
@@ -144,24 +135,13 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
       .then(([res, tplList]) => {
         if (!active) return;
         setTemplates(tplList);
-        const offlineDraft = readOfflineDraft(resumeId);
-        if (offlineDraft && offlineDraft.version >= res.version) {
-          setRecord({ ...res, confidence: offlineDraft.confidence });
-          setTitle(offlineDraft.title);
-          setHistory(createHistory(offlineDraft.content));
-          dirtyRef.current = true;
-          setSaveStatus(navigator.onLine ? 'saving' : 'offline');
-        } else {
-          setRecord(res);
-          setTitle(res.title);
-          setHistory(createHistory(res.content));
-          dirtyRef.current = false;
-          setSaveStatus(navigator.onLine ? 'saved' : 'offline');
-        }
+        setRecord(res);
+        showDraft(load(res));
+        setShowSource(Boolean(res.source_text) && res.version === 1);
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setError(err instanceof ResumeApiError ? err.message : 'Unable to load resume.');
+        setLoadError(err instanceof ResumeApiError ? err.message : 'Unable to load resume.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -169,7 +149,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
     return () => {
       active = false;
     };
-  }, [resumeId]);
+  }, [resumeId, load, showDraft]);
 
   const activeTemplateSlug = React.useMemo(() => {
     const matched = templates.find((t) => t.id === record?.template_id);
@@ -195,112 +175,33 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
     };
   }, [doc, activeTemplateSlug]);
 
-  const persistDraft = React.useCallback(
-    async (
-      currentRecord: ResumeRecord,
-      nextTitle: string,
-      nextDoc: ResumeDocument,
-      manual = false,
-    ): Promise<void> => {
-      if (savingRef.current) return;
-      if (!navigator.onLine) {
-        storeOfflineDraft(resumeId, {
-          version: currentRecord.version,
-          title: nextTitle.trim() || currentRecord.title,
-          content: nextDoc,
-          confidence: currentRecord.confidence,
-          updatedAt: Date.now(),
-        });
-        setSaveStatus('offline');
-        return;
-      }
+  const saveNow = React.useCallback(async (): Promise<void> => {
+    setSavedNotice(null);
+    const version = await flush();
+    if (version !== null) setSavedNotice(`Saved version ${String(version)}.`);
+  }, [flush]);
 
-      savingRef.current = true;
-      setSaveStatus('saving');
-      setError(null);
-      setConflict(null);
-      try {
-        const updated = await saveResumeVersion(resumeId, {
-          version: currentRecord.version,
-          title: nextTitle.trim() || currentRecord.title,
-          content: nextDoc,
-          confidence: currentRecord.confidence,
-          change_summary: manual ? 'Saved resume edits' : 'Autosaved edits',
-        });
-        dirtyRef.current = false;
-        clearOfflineDraft(resumeId);
-        setRecord(updated);
-        setTitle(updated.title);
-        setSaveStatus('saved');
-        if (manual) {
-          setSavedNotice(`Saved version ${String(updated.version)}.`);
-        }
-      } catch (err: unknown) {
-        if (err instanceof ResumeConflictError) {
-          setConflict(err.conflict);
-          setSaveStatus('error');
-        } else if (!(err instanceof ResumeApiError)) {
-          storeOfflineDraft(resumeId, {
-            version: currentRecord.version,
-            title: nextTitle.trim() || currentRecord.title,
-            content: nextDoc,
-            confidence: currentRecord.confidence,
-            updatedAt: Date.now(),
-          });
-          setSaveStatus('offline');
-        } else {
-          setError(err instanceof ResumeApiError ? err.message : 'Failed to save resume.');
-          setSaveStatus('error');
-        }
-      } finally {
-        savingRef.current = false;
-      }
+  const updateDoc = React.useCallback(
+    (content: ResumeDocument, scores?: Record<string, number> | null) => {
+      setSavedNotice(null);
+      setHistory((prev) =>
+        prev
+          ? pushHistory(prev, {
+              content,
+              confidence: scores === undefined ? prev.present.confidence : scores,
+            })
+          : prev,
+      );
     },
-    [resumeId],
+    [],
   );
 
-  // Debounced autosave & automatic reconnect flush
-  React.useEffect(() => {
-    if (!record || !doc || !dirtyRef.current) return;
-    if (!isOnline) {
-      storeOfflineDraft(resumeId, {
-        version: record.version,
-        title: title.trim() || record.title,
-        content: doc,
-        confidence: record.confidence,
-        updatedAt: Date.now(),
-      });
-      setSaveStatus('offline');
-      return;
-    }
-    const timer = setTimeout(() => {
-      void persistDraft(record, title, doc, false);
-    }, AUTOSAVE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [record, doc, title, isOnline, resumeId, persistDraft]);
-
-  const updateDoc = React.useCallback((nextDoc: ResumeDocument) => {
-    dirtyRef.current = true;
-    setSavedNotice(null);
-    setHistory((prev) => (prev ? pushHistory(prev, nextDoc) : createHistory(nextDoc)));
-  }, []);
-
   const handleUndo = React.useCallback(() => {
-    setHistory((prev) => {
-      if (!prev || prev.past.length === 0) return prev;
-      dirtyRef.current = true;
-      return undoHistory(prev);
-    });
+    setHistory((prev) => prev && undoHistory(prev));
   }, []);
 
   const handleRedo = React.useCallback(() => {
-    setHistory((prev) => {
-      if (!prev || prev.future.length === 0) return prev;
-      dirtyRef.current = true;
-      return redoHistory(prev);
-    });
+    setHistory((prev) => prev && redoHistory(prev));
   }, []);
 
   // Global keyboard shortcuts (Undo/Redo, Save, Help)
@@ -317,7 +218,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        if (record && doc) void persistDraft(record, title, doc, true);
+        void saveNow();
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !inInput) {
@@ -335,7 +236,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [record, doc, title, persistDraft, handleUndo, handleRedo]);
+  }, [saveNow, handleUndo, handleRedo]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -362,22 +263,18 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
   function handleReloadLatest(): void {
     if (!conflict) return;
     const latest = conflict.current_resume;
-    clearOfflineDraft(resumeId);
-    dirtyRef.current = false;
     setRecord(latest);
-    setTitle(latest.title);
-    setHistory(createHistory(latest.content));
-    setConflict(null);
-    setSaveStatus('saved');
+    showDraft(discardMine(latest));
     setSavedNotice(`Reloaded latest server copy (v${String(latest.version)}).`);
   }
 
-  function dropConfidence(listPath: string, index: number): void {
-    setRecord((prev) =>
-      prev
-        ? { ...prev, confidence: removeConfidenceEntry(prev.confidence, listPath, index) }
-        : prev,
-    );
+  function handleOpenDesign(e: React.MouseEvent): void {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || !hasUnsavedChanges()) return;
+    // The design page loads the saved resume, so the edits have to reach the server first.
+    e.preventDefault();
+    void flush().then((version) => {
+      if (version !== null) router.push(`/app/resumes/${resumeId}/design`);
+    });
   }
 
   if (loading) {
@@ -388,10 +285,10 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
     );
   }
 
-  if (error && !doc) {
+  if (loadError) {
     return (
       <section className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-        <p className="text-sm text-[var(--color-danger)]">{error}</p>
+        <p className="text-sm text-[var(--color-danger)]">{loadError}</p>
         <Link href="/app/resumes" className="text-sm font-medium text-[var(--color-primary)]">
           ← Back to Resumes
         </Link>
@@ -401,7 +298,6 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
 
   if (!doc || !record) return <></>;
 
-  const confidence = record.confidence;
   const lowCount = confidence
     ? Object.keys(confidence).filter((k) => isLowConfidence(confidence, k)).length
     : 0;
@@ -571,6 +467,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
 
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">Edit resume</h1>
       {/* Top Editor Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
         <div className="min-w-0 flex-1 space-y-1">
@@ -586,8 +483,11 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
               aria-label="Resume title"
               value={title}
               onChange={(e) => {
-                dirtyRef.current = true;
                 setTitle(e.target.value);
+              }}
+              onBlur={() => {
+                // An empty title is never saved, so show the one that is kept.
+                if (!title.trim()) setTitle(record.title);
               }}
               className="max-w-xs text-base font-semibold"
             />
@@ -674,11 +574,11 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
               }}
             >
               <Eye className="h-4 w-4" aria-hidden="true" />
-              {showSource ? 'Hide Source' : 'Source'}
+              {showSource ? 'Show Preview' : 'Show Source'}
             </Button>
           ) : null}
           <Button asChild size="sm" variant="outline">
-            <Link href={`/app/resumes/${resumeId}/design`}>
+            <Link href={`/app/resumes/${resumeId}/design`} onClick={handleOpenDesign}>
               <Palette className="h-4 w-4" aria-hidden="true" />
               Design &amp; Export
             </Link>
@@ -687,9 +587,8 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
             type="button"
             size="sm"
             variant="primary"
-            disabled={saveStatus === 'saving'}
             onClick={() => {
-              void persistDraft(record, title, doc, true);
+              void saveNow();
             }}
           >
             <Save className="h-4 w-4" aria-hidden="true" />
@@ -720,7 +619,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
             setMobilePane('preview');
           }}
         >
-          Live Preview
+          {showSource ? 'Original Source' : 'Live Preview'}
         </Button>
       </div>
 
@@ -731,7 +630,10 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
         >
           <p className="font-semibold">Version Conflict Detected</p>
           <p className="mt-1">{conflict.detail}</p>
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="primary" onClick={keepMine}>
+              Keep My Version
+            </Button>
             <Button type="button" size="sm" variant="outline" onClick={handleReloadLatest}>
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Reload Latest Server Version (v{conflict.current_version})
@@ -780,17 +682,6 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
         >
           {error}
         </div>
-      ) : null}
-
-      {showSource && record.source_text ? (
-        <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-            Original Imported Source ({record.source_type ?? 'text'})
-          </h2>
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] p-3 font-mono text-xs text-[var(--color-text)]">
-            {record.source_text}
-          </pre>
-        </section>
       ) : null}
 
       {/* Resizable Split-View Workspace */}
@@ -842,7 +733,6 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                       doc={doc}
                       confidence={confidence}
                       onChangeDoc={updateDoc}
-                      onDropConfidence={dropConfidence}
                     />
                   </SortableSectionCard>
                 ))}
@@ -874,19 +764,33 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
             mobilePane === 'edit' ? 'hidden lg:block' : 'block'
           }`}
         >
-          <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]">
-            {preview?.pages[activeTemplateSlug] ? (
-              <ResumePageFrame
-                title="Live resume preview"
-                html={preview.pages[activeTemplateSlug] ?? ''}
-                geometry={preview}
-              />
-            ) : (
-              <p className="py-24 text-center text-sm text-[var(--color-text-secondary)]">
-                Rendering preview…
-              </p>
-            )}
-          </div>
+          {showSource && record.source_text ? (
+            <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <h2 className="mb-2 text-sm font-semibold text-[var(--color-text)]">
+                Original Source Text ({record.source_type ?? 'text'})
+              </h2>
+              <pre
+                tabIndex={0}
+                className="max-h-[75vh] overflow-auto whitespace-pre-wrap rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] p-3 font-mono text-xs text-[var(--color-text)]"
+              >
+                {record.source_text}
+              </pre>
+            </section>
+          ) : (
+            <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]">
+              {preview?.pages[activeTemplateSlug] ? (
+                <ResumePageFrame
+                  title="Live resume preview"
+                  html={preview.pages[activeTemplateSlug] ?? ''}
+                  geometry={preview}
+                />
+              ) : (
+                <p className="py-24 text-center text-sm text-[var(--color-text-secondary)]">
+                  Rendering preview…
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

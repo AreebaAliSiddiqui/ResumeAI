@@ -38,19 +38,25 @@ export function normalizeSectionOrder(order: string[] | undefined): SectionKey[]
   return unique;
 }
 
+/** Import scores are keyed by position, so they have to be undone together with the content. */
+export interface EditorSnapshot {
+  content: ResumeDocument;
+  confidence: Record<string, number> | null;
+}
+
 export interface HistoryState {
-  past: ResumeDocument[];
-  present: ResumeDocument;
-  future: ResumeDocument[];
+  past: EditorSnapshot[];
+  present: EditorSnapshot;
+  future: EditorSnapshot[];
 }
 
 const MAX_HISTORY = 50;
 
-export function createHistory(initial: ResumeDocument): HistoryState {
+export function createHistory(initial: EditorSnapshot): HistoryState {
   return { past: [], present: initial, future: [] };
 }
 
-export function pushHistory(state: HistoryState, next: ResumeDocument): HistoryState {
+export function pushHistory(state: HistoryState, next: EditorSnapshot): HistoryState {
   if (JSON.stringify(state.present) === JSON.stringify(next)) return state;
   const past = [...state.past, state.present].slice(-MAX_HISTORY);
   return { past, present: next, future: [] };

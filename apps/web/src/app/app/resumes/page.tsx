@@ -363,6 +363,9 @@ export default function ResumesPage(): React.ReactElement {
                 >
                   <Link
                     href={`/app/resumes/${item.id}`}
+                    // The title below is the same link, so this one is only for pointers.
+                    aria-hidden="true"
+                    tabIndex={-1}
                     className="block border-b border-[var(--color-border)] bg-white"
                   >
                     {item.preview_html ? (
@@ -503,7 +506,7 @@ export default function ResumesPage(): React.ReactElement {
             <div>
               <ToastTitle>Resume deleted</ToastTitle>
               <ToastDescription>
-                {deletedToast ? `Moved "${deletedToast.title}" to trash.` : ''}
+                {deletedToast ? `"${deletedToast.title}" was removed from your library.` : ''}
               </ToastDescription>
             </div>
             <Button

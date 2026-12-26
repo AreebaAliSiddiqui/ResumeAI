@@ -6,7 +6,9 @@ import {
   estimatePageCount,
   isLowConfidence,
   LOW_CONFIDENCE_THRESHOLD,
+  moveConfidenceEntry,
   removeConfidenceEntry,
+  sameResumeContent,
 } from './resumes-api';
 
 describe('resumes-api helpers', () => {
@@ -37,6 +39,39 @@ describe('resumes-api helpers', () => {
     const b = createStableId();
     expect(a.length).toBeGreaterThan(8);
     expect(a).not.toBe(b);
+  });
+
+  it('moves confidence scores with a reordered entry', () => {
+    const scores = {
+      'basics.name': 0.9,
+      'work.0.name': 0.1,
+      'work.1.name': 0.2,
+      'work.2.name': 0.3,
+    };
+    expect(moveConfidenceEntry(scores, 'work', 0, 2)).toEqual({
+      'basics.name': 0.9,
+      'work.0.name': 0.2,
+      'work.1.name': 0.3,
+      'work.2.name': 0.1,
+    });
+    expect(moveConfidenceEntry(scores, 'work', 2, 0)).toEqual({
+      'basics.name': 0.9,
+      'work.0.name': 0.3,
+      'work.1.name': 0.1,
+      'work.2.name': 0.2,
+    });
+  });
+
+  it('compares resumes without the empty fields that the server fills in', () => {
+    const content = createBlankDocument();
+    const filled = { ...content, basics: { ...content.basics, label: null } };
+    expect(sameResumeContent({ title: 'CV ', content }, { title: 'CV', content: filled })).toBe(
+      true,
+    );
+    const renamed = { ...content, basics: { ...content.basics, name: 'Ada' } };
+    expect(sameResumeContent({ title: 'CV', content }, { title: 'CV', content: renamed })).toBe(
+      false,
+    );
   });
 
   it('moves later confidence scores up when an entry is removed', () => {

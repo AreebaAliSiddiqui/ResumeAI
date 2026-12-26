@@ -99,3 +99,31 @@ def test_hidden_sections_and_inline_rich_text_sanitization() -> None:
     text = render_text(view)
     assert "Built fast APIs with docs bad" in text
     assert "<strong>" not in text
+
+
+def test_plain_text_and_paragraphs_survive_rendering() -> None:
+    doc = ResumeDocument.model_validate(
+        {
+            "basics": {"name": "Alice", "summary": "R&D lead\n<strong>Q&amp;A</strong> host"},
+            "work": [
+                {
+                    "id": "w1",
+                    "name": "Acme",
+                    "highlights": [
+                        {"id": "b1", "text": "Uses List<String> & Map<A> daily"},
+                        {"id": "b2", "text": "<p>First.</p><p>Second.</p>"},
+                    ],
+                }
+            ],
+        }
+    )
+    view = build_view(doc)
+    assert view["sections"][0]["paragraphs"] == ["R&D lead", "Q&A host"]
+    assert view["sections"][1]["entries"][0]["bullets"] == [
+        "Uses List<String> & Map<A> daily",
+        "First. Second.",
+    ]
+    html = render_html(view, resolve_style(None, ResumeStyle()), embed_fonts=False)
+    assert "R&amp;D lead" in html
+    assert "&amp;amp;" not in html
+    assert "List&lt;String&gt; &amp; Map&lt;A&gt;" in html

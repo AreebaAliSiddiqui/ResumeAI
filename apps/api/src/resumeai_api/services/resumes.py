@@ -272,9 +272,10 @@ def rename_resume(
     session: Session, user_id: uuid.UUID, resume_id: uuid.UUID, title: str
 ) -> ResumeResponse:
     row = session.scalar(
-        select(Resume).where(
-            Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None)
-        )
+        select(Resume)
+        .where(Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None))
+        # An autosave may be adding the same next version at this moment.
+        .with_for_update()
     )
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")

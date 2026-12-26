@@ -217,6 +217,55 @@ export function removeConfidenceEntry(
   return next;
 }
 
+/** Moves one list entry's scores with it when the list is reordered. */
+export function moveConfidenceEntry(
+  confidence: Record<string, number> | null,
+  listPath: string,
+  from: number,
+  to: number,
+): Record<string, number> | null {
+  if (!confidence) return null;
+  const prefix = `${listPath}.`;
+  const next: Record<string, number> = {};
+  for (const [path, score] of Object.entries(confidence)) {
+    const [position = '', ...rest] = path.startsWith(prefix)
+      ? path.slice(prefix.length).split('.')
+      : [];
+    if (!/^\d+$/.test(position)) {
+      next[path] = score;
+      continue;
+    }
+    let index = Number(position);
+    if (index === from) index = to;
+    else if (from < index && index <= to) index -= 1;
+    else if (to <= index && index < from) index += 1;
+    next[[listPath, String(index), ...rest].join('.')] = score;
+  }
+  return next;
+}
+
+/** Drops empty values, which the server fills with defaults, and ignores key order. */
+function withoutEmpty(value: unknown): unknown {
+  if (Array.isArray(value)) return value.length > 0 ? value.map(withoutEmpty) : undefined;
+  if (value === null || value === '') return undefined;
+  if (typeof value !== 'object') return value;
+  const entries = Object.entries(value)
+    .map(([key, item]) => [key, withoutEmpty(item)] as const)
+    .filter(([, item]) => item !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+export function sameResumeContent(
+  a: { title: string; content: ResumeDocument },
+  b: { title: string; content: ResumeDocument },
+): boolean {
+  return (
+    a.title.trim() === b.title.trim() &&
+    JSON.stringify(withoutEmpty(a.content)) === JSON.stringify(withoutEmpty(b.content))
+  );
+}
+
 export function parseKeywords(text: string): string[] {
   return text
     .split(',')

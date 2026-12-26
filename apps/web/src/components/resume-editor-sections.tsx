@@ -27,7 +27,9 @@ import { SECTION_LABELS, type SectionKey } from '@/lib/editor-history';
 import {
   createStableId,
   isLowConfidence,
+  moveConfidenceEntry,
   parseKeywords,
+  removeConfidenceEntry,
   type BulletItem,
   type ResumeDocument,
 } from '@/lib/resumes-api';
@@ -81,6 +83,8 @@ export function ConfidenceBadge({
     </span>
   );
 }
+
+type Confidence = Record<string, number> | null;
 
 function SortableBullet({
   bullet,
@@ -138,17 +142,15 @@ function SortableBullet({
 function BulletListEditor({
   bullets,
   sectionLabel,
-  confidencePathPrefix,
+  confidencePath,
   confidence,
   onChange,
-  onDropConfidence,
 }: {
   bullets: BulletItem[];
   sectionLabel: string;
-  confidencePathPrefix?: string;
+  confidencePath: string;
   confidence: Record<string, number> | null;
-  onChange: (next: BulletItem[]) => void;
-  onDropConfidence?: (index: number) => void;
+  onChange: (next: BulletItem[], confidence?: Confidence) => void;
 }): React.ReactElement {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -161,7 +163,10 @@ function BulletListEditor({
     const oldIndex = bullets.findIndex((b) => b.id === active.id);
     const newIndex = bullets.findIndex((b) => b.id === over.id);
     if (oldIndex !== -1 && newIndex !== -1) {
-      onChange(arrayMove(bullets, oldIndex, newIndex));
+      onChange(
+        arrayMove(bullets, oldIndex, newIndex),
+        moveConfidenceEntry(confidence, confidencePath, oldIndex, newIndex),
+      );
     }
   }
 
@@ -195,8 +200,9 @@ function BulletListEditor({
             },
             onDragOver: ({ active, over }) => {
               if (!over) return '';
+              const idx = bullets.findIndex((b) => b.id === active.id);
               const overIdx = bullets.findIndex((b) => b.id === over.id);
-              return `${sectionLabel} bullet ${String(active.id)} moved to position ${String(overIdx + 1)}.`;
+              return `${sectionLabel} bullet ${String(idx + 1)} moved to position ${String(overIdx + 1)}.`;
             },
             onDragEnd: ({ over }) => {
               if (!over) return 'Bullet drop cancelled.';
@@ -214,19 +220,17 @@ function BulletListEditor({
                 key={bullet.id}
                 bullet={bullet}
                 label={`${sectionLabel} bullet ${String(bIdx + 1)}`}
-                lowConfidence={
-                  confidencePathPrefix
-                    ? isLowConfidence(confidence, `${confidencePathPrefix}.${String(bIdx)}`)
-                    : false
-                }
+                lowConfidence={isLowConfidence(confidence, `${confidencePath}.${String(bIdx)}`)}
                 onChange={(text) => {
                   const next = [...bullets];
                   next[bIdx] = { ...bullet, text };
                   onChange(next);
                 }}
                 onRemove={() => {
-                  onChange(bullets.filter((b) => b.id !== bullet.id));
-                  onDropConfidence?.(bIdx);
+                  onChange(
+                    bullets.filter((b) => b.id !== bullet.id),
+                    removeConfidenceEntry(confidence, confidencePath, bIdx),
+                  );
                 }}
               />
             ))}
@@ -310,8 +314,8 @@ interface SectionBodyProps {
   sectionKey: SectionKey;
   doc: ResumeDocument;
   confidence: Record<string, number> | null;
-  onChangeDoc: (next: ResumeDocument) => void;
-  onDropConfidence: (listPath: string, index: number) => void;
+  /** The scores are only passed when entries were moved or removed. */
+  onChangeDoc: (next: ResumeDocument, confidence?: Confidence) => void;
 }
 
 export function SectionBody({
@@ -319,7 +323,6 @@ export function SectionBody({
   doc,
   confidence,
   onChangeDoc,
-  onDropConfidence,
 }: SectionBodyProps): React.ReactElement {
   function fieldClass(fieldPath: string): string {
     return isLowConfidence(confidence, fieldPath)
@@ -435,6 +438,7 @@ export function SectionBody({
             </label>
             <RichTextInline
               ariaLabel="Summary"
+              multiline
               placeholder="Concise career summary…"
               value={doc.basics.summary ?? ''}
               onChange={(next) => {
@@ -465,8 +469,10 @@ export function SectionBody({
                   aria-label={`Remove role ${String(rIdx + 1)}`}
                   className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                   onClick={() => {
-                    onChangeDoc({ ...doc, work: doc.work.filter((w) => w.id !== role.id) });
-                    onDropConfidence('work', rIdx);
+                    onChangeDoc(
+                      { ...doc, work: doc.work.filter((w) => w.id !== role.id) },
+                      removeConfidenceEntry(confidence, 'work', rIdx),
+                    );
                   }}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -553,15 +559,12 @@ export function SectionBody({
               <BulletListEditor
                 bullets={role.highlights}
                 sectionLabel={`Role ${String(rIdx + 1)}`}
-                confidencePathPrefix={`work.${String(rIdx)}.highlights`}
+                confidencePath={`work.${String(rIdx)}.highlights`}
                 confidence={confidence}
-                onChange={(highlights) => {
+                onChange={(highlights, scores) => {
                   const next = [...doc.work];
                   next[rIdx] = { ...role, highlights };
-                  onChangeDoc({ ...doc, work: next });
-                }}
-                onDropConfidence={(bIdx) => {
-                  onDropConfidence(`work.${String(rIdx)}.highlights`, bIdx);
+                  onChangeDoc({ ...doc, work: next }, scores);
                 }}
               />
             </div>
@@ -640,11 +643,10 @@ export function SectionBody({
                   aria-label={`Remove education ${String(eIdx + 1)}`}
                   className="mb-2 text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                   onClick={() => {
-                    onChangeDoc({
-                      ...doc,
-                      education: doc.education.filter((x) => x.id !== edu.id),
-                    });
-                    onDropConfidence('education', eIdx);
+                    onChangeDoc(
+                      { ...doc, education: doc.education.filter((x) => x.id !== edu.id) },
+                      removeConfidenceEntry(confidence, 'education', eIdx),
+                    );
                   }}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -786,11 +788,12 @@ export function SectionBody({
               <BulletListEditor
                 bullets={proj.highlights}
                 sectionLabel={`Project ${String(pIdx + 1)}`}
+                confidencePath={`projects.${String(pIdx)}.highlights`}
                 confidence={confidence}
-                onChange={(highlights) => {
+                onChange={(highlights, scores) => {
                   const next = [...doc.projects];
                   next[pIdx] = { ...proj, highlights };
-                  onChangeDoc({ ...doc, projects: next });
+                  onChangeDoc({ ...doc, projects: next }, scores);
                 }}
               />
             </div>
@@ -971,11 +974,12 @@ export function SectionBody({
               <BulletListEditor
                 bullets={vol.highlights}
                 sectionLabel={`Volunteer ${String(vIdx + 1)}`}
+                confidencePath={`volunteer.${String(vIdx)}.highlights`}
                 confidence={confidence}
-                onChange={(highlights) => {
+                onChange={(highlights, scores) => {
                   const next = [...doc.volunteer];
                   next[vIdx] = { ...vol, highlights };
-                  onChangeDoc({ ...doc, volunteer: next });
+                  onChangeDoc({ ...doc, volunteer: next }, scores);
                 }}
               />
             </div>

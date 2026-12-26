@@ -8,20 +8,7 @@ import { Bold, Italic, Link2, Unlink } from 'lucide-react';
 
 import { Button, Input } from '@resumeai/ui';
 
-function toEditorHtml(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) return '<p></p>';
-  if (/^<p[\s>]/i.test(trimmed)) return trimmed;
-  return `<p>${trimmed}</p>`;
-}
-
-export function fromEditorHtml(html: string): string {
-  const cleaned = html
-    .replace(/^<p>/i, '')
-    .replace(/<\/p>$/i, '')
-    .trim();
-  return cleaned === '<br>' ? '' : cleaned;
-}
+import { fromEditorHtml, toEditorHtml } from '@/lib/inline-html';
 
 interface RichTextInlineProps {
   value: string;
@@ -29,6 +16,8 @@ interface RichTextInlineProps {
   ariaLabel: string;
   placeholder?: string;
   className?: string;
+  /** Allows more than one paragraph. Without it, Enter does nothing. */
+  multiline?: boolean;
 }
 
 /**
@@ -40,11 +29,13 @@ export function RichTextInline({
   ariaLabel,
   placeholder = 'Write here…',
   className = '',
+  multiline = false,
 }: RichTextInlineProps): React.ReactElement {
   const [linkOpen, setLinkOpen] = React.useState(false);
   const [linkUrl, setLinkUrl] = React.useState('');
   const latestOnChange = React.useRef(onChange);
   latestOnChange.current = onChange;
+  const separator = multiline ? '\n' : ' ';
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -59,6 +50,11 @@ export function RichTextInline({
         horizontalRule: false,
         hardBreak: false,
         strike: false,
+        underline: false,
+        listItem: false,
+        listKeymap: false,
+        // Configured separately below.
+        link: false,
       }),
       LinkExtension.configure({
         openOnClick: false,
@@ -71,6 +67,7 @@ export function RichTextInline({
     ],
     content: toEditorHtml(value),
     editorProps: {
+      handleKeyDown: (view, event) => !multiline && !view.composing && event.key === 'Enter',
       attributes: {
         'aria-label': ariaLabel,
         'data-placeholder': placeholder,
@@ -79,17 +76,17 @@ export function RichTextInline({
       },
     },
     onUpdate: ({ editor: instance }) => {
-      latestOnChange.current(fromEditorHtml(instance.getHTML()));
+      latestOnChange.current(fromEditorHtml(instance.getHTML(), separator));
     },
   });
 
   React.useEffect(() => {
     if (!editor) return;
-    const current = fromEditorHtml(editor.getHTML());
+    const current = fromEditorHtml(editor.getHTML(), separator);
     if (current !== value) {
       editor.commands.setContent(toEditorHtml(value), { emitUpdate: false });
     }
-  }, [editor, value]);
+  }, [editor, value, separator]);
 
   function openLinkEditor(): void {
     if (!editor) return;
