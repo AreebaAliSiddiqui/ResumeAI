@@ -98,12 +98,10 @@ def list_resumes(session: Session, user_id: uuid.UUID) -> list[ResumeSummaryResp
         .order_by(Resume.updated_at.desc(), Resume.created_at.desc())
     ).all()
     slugs = {
-        tpl_id: slug
-        for tpl_id, slug in session.execute(select(Template.id, Template.slug)).all()
+        tpl_id: slug for tpl_id, slug in session.execute(select(Template.id, Template.slug)).all()
     }
     return [
-        _to_summary(row, slugs.get(row.template_id) if row.template_id else None)
-        for row in rows
+        _to_summary(row, slugs.get(row.template_id) if row.template_id else None) for row in rows
     ]
 
 

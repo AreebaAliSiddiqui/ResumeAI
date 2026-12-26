@@ -73,7 +73,7 @@ def test_hidden_sections_and_inline_rich_text_sanitization() -> None:
                         {
                             "id": "b1",
                             "text": (
-                                'Built <strong>fast</strong> <em>APIs</em> with '
+                                "Built <strong>fast</strong> <em>APIs</em> with "
                                 '<a href="https://example.com">docs</a> '
                                 '<a href="javascript:alert(1)">bad</a> '
                                 "<script>alert(1)</script>"
