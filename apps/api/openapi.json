@@ -967,6 +967,22 @@
         "title": "ReadinessStatus",
         "type": "object"
       },
+      "RenameResumeRequest": {
+        "description": "Payload to rename a resume from the library.",
+        "properties": {
+          "title": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "RenameResumeRequest",
+        "type": "object"
+      },
       "ResumeConflictResponse": {
         "description": "Payload returned with HTTP 409 when saving a stale resume version.",
         "properties": {
@@ -1206,6 +1222,13 @@
       "ResumeMeta": {
         "description": "Schema & rendering metadata stored alongside resume content.",
         "properties": {
+          "hiddenSections": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hiddensections",
+            "type": "array"
+          },
           "locale": {
             "default": "en",
             "title": "Locale",
@@ -1399,6 +1422,17 @@
           "is_archived": {
             "title": "Is Archived",
             "type": "boolean"
+          },
+          "preview_html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Html"
           },
           "source_type": {
             "anyOf": [
@@ -2722,7 +2756,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Delete a resume and all its version snapshots",
+        "summary": "Soft-delete a resume (can be restored via /restore)",
         "tags": [
           "resumes"
         ]
@@ -2764,6 +2798,57 @@
           }
         },
         "summary": "Fetch a resume with structured content, source text, and confidence scores",
+        "tags": [
+          "resumes"
+        ]
+      },
+      "patch": {
+        "operationId": "rename_resume_endpoint_v1_resumes__resume_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameResumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename a resume",
         "tags": [
           "resumes"
         ]
@@ -2879,6 +2964,49 @@
         ]
       }
     },
+    "/v1/resumes/{resume_id}/duplicate": {
+      "post": {
+        "operationId": "duplicate_resume_endpoint_v1_resumes__resume_id__duplicate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Duplicate a resume into a new draft",
+        "tags": [
+          "resumes"
+        ]
+      }
+    },
     "/v1/resumes/{resume_id}/exports": {
       "post": {
         "operationId": "start_export_v1_resumes__resume_id__exports_post",
@@ -2982,6 +3110,49 @@
         "summary": "Get the status and download link of an export",
         "tags": [
           "resume-exports"
+        ]
+      }
+    },
+    "/v1/resumes/{resume_id}/restore": {
+      "post": {
+        "operationId": "restore_resume_endpoint_v1_resumes__resume_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore a soft-deleted resume and its version history",
+        "tags": [
+          "resumes"
         ]
       }
     },

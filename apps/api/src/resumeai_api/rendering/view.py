@@ -1,6 +1,8 @@
 """Turns a resume document into the display structure that every output format shares."""
 
+import html
 import re
+from html.parser import HTMLParser
 from typing import TypedDict
 from urllib.parse import urlsplit
 
@@ -21,7 +23,9 @@ class EntryView(TypedDict):
     subtitle: str
     dates: str
     paragraphs: list[str]
+    paragraphs_html: list[str]
     bullets: list[str]
+    bullets_html: list[str]
 
 
 class LineView(TypedDict):
@@ -33,6 +37,7 @@ class SectionView(TypedDict):
     key: str
     title: str
     paragraphs: list[str]
+    paragraphs_html: list[str]
     entries: list[EntryView]
     lines: list[LineView]
 
@@ -69,6 +74,68 @@ def safe_url(value: str | None) -> str:
     return url if parts.scheme.lower() in ("http", "https") and parts.netloc else ""
 
 
+# A line without any of these is plain text. INLINE_TAG in the web app's inline-html.ts must match.
+_INLINE_TAG_RE = re.compile(r"</?(?:strong|b|em|i|a|p)(?:\s+[^>]*)?>")
+
+
+class _InlineSanitizer(HTMLParser):
+    """Allow only bold, italic, and safe http/https links from Tiptap inline HTML."""
+
+    _ALLOWED = frozenset({"b", "strong", "i", "em", "a"})
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.html_parts: list[str] = []
+        self.text_parts: list[str] = []
+        self._open_links: list[bool] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if t == "p" and self.text_parts:
+            # Paragraphs in one bullet share a line, so keep their words apart.
+            self.handle_data(" ")
+        if t not in self._ALLOWED:
+            return
+        if t == "a":
+            href = safe_url(dict(attrs).get("href"))
+            if href:
+                self.html_parts.append(f'<a href="{html.escape(href, quote=True)}">')
+                self._open_links.append(True)
+            else:
+                self._open_links.append(False)
+        else:
+            self.html_parts.append(f"<{t}>")
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t not in self._ALLOWED:
+            return
+        if t == "a":
+            if self._open_links and self._open_links.pop():
+                self.html_parts.append("</a>")
+        else:
+            self.html_parts.append(f"</{t}>")
+
+    def handle_data(self, data: str) -> None:
+        self.html_parts.append(html.escape(data, quote=False))
+        self.text_parts.append(data)
+
+
+def _format_inline(raw: str) -> tuple[str, str]:
+    """Return (plain_text, sanitized_html) for a bullet or paragraph."""
+    cleaned = _clean(raw)
+    if not cleaned:
+        return "", ""
+    if not _INLINE_TAG_RE.search(cleaned):
+        return cleaned, html.escape(cleaned, quote=False)
+    parser = _InlineSanitizer()
+    parser.feed(cleaned)
+    parser.close()
+    plain = "".join(parser.text_parts).strip()
+    rich = "".join(parser.html_parts).strip()
+    return plain, rich
+
+
 def _entry(
     title: str | None,
     subtitle: str | None,
@@ -78,12 +145,17 @@ def _entry(
     bullets: list[BulletItem] | None = None,
 ) -> EntryView | None:
     names = [cleaned for part in (title, subtitle) if (cleaned := _clean(part))]
+    raw_paragraphs = _paragraphs(text)
+    formatted_paragraphs = [_format_inline(p) for p in raw_paragraphs]
+    formatted_bullets = [pair for b in bullets or [] if (pair := _format_inline(b.text))[0]]
     entry = EntryView(
         title=names[0] if names else "",
         subtitle=names[1] if len(names) > 1 else "",
         dates=_join([start, end], " – "),  # noqa: RUF001
-        paragraphs=_paragraphs(text),
-        bullets=[cleaned for bullet in bullets or [] if (cleaned := _clean(bullet.text))],
+        paragraphs=[p[0] for p in formatted_paragraphs if p[0]],
+        paragraphs_html=[p[1] for p in formatted_paragraphs if p[0]],
+        bullets=[b[0] for b in formatted_bullets],
+        bullets_html=[b[1] for b in formatted_bullets],
     )
     has_content = names or entry["paragraphs"] or entry["bullets"]
     return entry if has_content else None
@@ -97,10 +169,12 @@ def _section(
     entries: list[EntryView | None] | None = None,
     lines: list[LineView] | None = None,
 ) -> SectionView:
+    formatted_paragraphs = [pair for p in paragraphs or [] if (pair := _format_inline(p))[0]]
     return SectionView(
         key=key,
         title=title,
-        paragraphs=paragraphs or [],
+        paragraphs=[p[0] for p in formatted_paragraphs],
+        paragraphs_html=[p[1] for p in formatted_paragraphs],
         entries=[entry for entry in entries or [] if entry is not None],
         lines=[line for line in lines or [] if line["text"]],
     )
@@ -215,6 +289,7 @@ def build_view(doc: ResumeDocument) -> ResumeView:
         ),
     }
     # Sections missing from the saved order still appear, so nothing silently disappears.
+    hidden = set(doc.meta.hiddenSections)
     order = dict.fromkeys([*(k for k in doc.meta.sectionOrder if k in sections), *sections])
     return ResumeView(
         name=_clean(doc.basics.name),
@@ -224,6 +299,7 @@ def build_view(doc: ResumeDocument) -> ResumeView:
         sections=[
             section
             for key in order
-            if (section := sections[key])["paragraphs"] or section["entries"] or section["lines"]
+            if key not in hidden
+            and ((section := sections[key])["paragraphs"] or section["entries"] or section["lines"])
         ],
     )

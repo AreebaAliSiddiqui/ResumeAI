@@ -236,11 +236,12 @@ export interface paths {
         /** Save a resume with optimistic concurrency version checking */
         put: operations["save_resume_v1_resumes__resume_id__put"];
         post?: never;
-        /** Delete a resume and all its version snapshots */
+        /** Soft-delete a resume (can be restored via /restore) */
         delete: operations["remove_resume_v1_resumes__resume_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename a resume */
+        patch: operations["rename_resume_endpoint_v1_resumes__resume_id__patch"];
         trace?: never;
     };
     "/v1/resumes/{resume_id}/download/{text_format}": {
@@ -254,6 +255,23 @@ export interface paths {
         get: operations["download_text_v1_resumes__resume_id__download__text_format__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/{resume_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplicate a resume into a new draft */
+        post: operations["duplicate_resume_endpoint_v1_resumes__resume_id__duplicate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -288,6 +306,23 @@ export interface paths {
         get: operations["read_export_v1_resumes__resume_id__exports__job_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/{resume_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a soft-deleted resume and its version history */
+        post: operations["restore_resume_endpoint_v1_resumes__resume_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -866,6 +901,14 @@ export interface components {
             status: "ready" | "not_ready";
         };
         /**
+         * RenameResumeRequest
+         * @description Payload to rename a resume from the library.
+         */
+        RenameResumeRequest: {
+            /** Title */
+            title: string;
+        };
+        /**
          * ResumeConflictResponse
          * @description Payload returned with HTTP 409 when saving a stale resume version.
          */
@@ -963,6 +1006,8 @@ export interface components {
          * @description Schema & rendering metadata stored alongside resume content.
          */
         ResumeMeta: {
+            /** Hiddensections */
+            hiddenSections?: string[];
             /**
              * Locale
              * @default en
@@ -1054,6 +1099,8 @@ export interface components {
             id: string;
             /** Is Archived */
             is_archived: boolean;
+            /** Preview Html */
+            preview_html?: string | null;
             /** Source Type */
             source_type: string | null;
             /** Template Id */
@@ -1902,6 +1949,41 @@ export interface operations {
             };
         };
     };
+    rename_resume_endpoint_v1_resumes__resume_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameResumeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_text_v1_resumes__resume_id__download__text_format__get: {
         parameters: {
             query?: never;
@@ -1920,6 +2002,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_resume_endpoint_v1_resumes__resume_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -1986,6 +2099,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResumeExportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_resume_endpoint_v1_resumes__resume_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeResponse"];
                 };
             };
             /** @description Validation Error */

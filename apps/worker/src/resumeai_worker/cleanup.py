@@ -1,4 +1,4 @@
-"""24-hour raw upload expiration cleanup worker."""
+"""Cleanup worker for expired uploads and exports, and for deleted resumes."""
 
 import logging
 import threading
@@ -142,8 +142,31 @@ def cleanup_unconfirmed_uploads(
     return deleted
 
 
+def purge_deleted_resumes(
+    settings: WorkerSettings,
+    *,
+    conn: psycopg.Connection[DictRow] | None = None,
+) -> int:
+    """Permanently delete resumes, with their versions, that were deleted long enough ago."""
+    if conn is None:
+        if not settings.database_url:
+            return 0
+        dsn = settings.database_url.replace("postgresql+psycopg://", "postgresql://")
+        with psycopg.connect(dsn, row_factory=dict_row) as managed_conn:
+            return purge_deleted_resumes(settings, conn=managed_conn)
+
+    # Versions are removed by the foreign key's ON DELETE CASCADE.
+    purged = conn.execute(
+        "DELETE FROM resumes WHERE deleted_at IS NOT NULL "
+        "AND deleted_at < now() - make_interval(days => %s)",
+        (settings.deleted_resume_retention_days,),
+    ).rowcount
+    conn.commit()
+    return purged
+
+
 def run_cleanup_loop(settings: WorkerSettings, stop_event: threading.Event) -> None:
-    """Periodically clean up expired raw uploads every 15 minutes."""
+    """Clean up expired uploads and deleted resumes every 15 minutes."""
     while not stop_event.is_set():
         try:
             removed = batch = cleanup_expired_uploads(settings)
@@ -155,4 +178,10 @@ def run_cleanup_loop(settings: WorkerSettings, stop_event: threading.Event) -> N
                 logger.info("Cleaned up %d expired raw upload(s)", removed)
         except Exception:
             logger.exception("Expired upload cleanup failed")
+        try:
+            purged = purge_deleted_resumes(settings)
+            if purged:
+                logger.info("Permanently deleted %d resume(s)", purged)
+        except Exception:
+            logger.exception("Deleted resume cleanup failed")
         stop_event.wait(timeout=900.0)

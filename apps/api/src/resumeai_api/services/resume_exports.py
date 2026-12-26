@@ -82,7 +82,11 @@ def render_preview(payload: PreviewRequest) -> PreviewResponse:
 
 
 def _get_resume(session: Session, user_id: uuid.UUID, resume_id: uuid.UUID) -> Resume:
-    resume = session.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user_id))
+    resume = session.scalar(
+        select(Resume).where(
+            Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None)
+        )
+    )
     if resume is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Resume not found.")
     return resume

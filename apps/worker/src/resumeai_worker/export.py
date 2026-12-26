@@ -51,8 +51,8 @@ EXPORT_QUERIES = {
         "FROM files WHERE user_id = %s ORDER BY created_at"
     ),
     "resumes": (
-        "SELECT id, title, version, content, source_text, source_type, is_archived, created_at, "
-        "updated_at FROM resumes WHERE user_id = %s ORDER BY created_at"
+        "SELECT id, title, version, content, source_text, source_type, is_archived, deleted_at, "
+        "created_at, updated_at FROM resumes WHERE user_id = %s ORDER BY created_at"
     ),
     "resume_versions": (
         "SELECT resume_id, version, title, content, change_summary, created_at "
