@@ -1,0 +1,175 @@
+'use client';
+
+import * as React from 'react';
+import LinkExtension from '@tiptap/extension-link';
+import StarterKit from '@tiptap/starter-kit';
+import { EditorContent, useEditor } from '@tiptap/react';
+import { Bold, Italic, Link2, Unlink } from 'lucide-react';
+
+import { Button, Input } from '@resumeai/ui';
+
+function toEditorHtml(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '<p></p>';
+  if (/^<p[\s>]/i.test(trimmed)) return trimmed;
+  return `<p>${trimmed}</p>`;
+}
+
+export function fromEditorHtml(html: string): string {
+  const cleaned = html
+    .replace(/^<p>/i, '')
+    .replace(/<\/p>$/i, '')
+    .trim();
+  return cleaned === '<br>' ? '' : cleaned;
+}
+
+interface RichTextInlineProps {
+  value: string;
+  onChange: (next: string) => void;
+  ariaLabel: string;
+  placeholder?: string;
+  className?: string;
+}
+
+/**
+ * Inline rich-text editor restricted to bold, italic, and links (Tiptap).
+ */
+export function RichTextInline({
+  value,
+  onChange,
+  ariaLabel,
+  placeholder = 'Write here…',
+  className = '',
+}: RichTextInlineProps): React.ReactElement {
+  const [linkOpen, setLinkOpen] = React.useState(false);
+  const [linkUrl, setLinkUrl] = React.useState('');
+  const latestOnChange = React.useRef(onChange);
+  latestOnChange.current = onChange;
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions: [
+      StarterKit.configure({
+        heading: false,
+        blockquote: false,
+        codeBlock: false,
+        code: false,
+        bulletList: false,
+        orderedList: false,
+        horizontalRule: false,
+        hardBreak: false,
+        strike: false,
+      }),
+      LinkExtension.configure({
+        openOnClick: false,
+        autolink: true,
+        HTMLAttributes: {
+          rel: 'noopener noreferrer',
+          class: 'underline text-[var(--color-primary)]',
+        },
+      }),
+    ],
+    content: toEditorHtml(value),
+    editorProps: {
+      attributes: {
+        'aria-label': ariaLabel,
+        'data-placeholder': placeholder,
+        class:
+          'min-h-[2.25rem] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]',
+      },
+    },
+    onUpdate: ({ editor: instance }) => {
+      latestOnChange.current(fromEditorHtml(instance.getHTML()));
+    },
+  });
+
+  React.useEffect(() => {
+    if (!editor) return;
+    const current = fromEditorHtml(editor.getHTML());
+    if (current !== value) {
+      editor.commands.setContent(toEditorHtml(value), { emitUpdate: false });
+    }
+  }, [editor, value]);
+
+  function openLinkEditor(): void {
+    if (!editor) return;
+    const existing = editor.getAttributes('link').href as string | undefined;
+    setLinkUrl(existing ?? 'https://');
+    setLinkOpen((prev) => !prev);
+  }
+
+  function applyLink(e: React.FormEvent): void {
+    e.preventDefault();
+    if (!editor) return;
+    const trimmed = linkUrl.trim();
+    if (!trimmed) {
+      editor.chain().focus().unsetLink().run();
+    } else {
+      editor.chain().focus().extendMarkRange('link').setLink({ href: trimmed }).run();
+    }
+    setLinkOpen(false);
+  }
+
+  return (
+    <div className={`space-y-1.5 ${className}`}>
+      <div className="flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          aria-label={`Bold ${ariaLabel}`}
+          aria-pressed={editor?.isActive('bold') ?? false}
+          onClick={() => editor?.chain().focus().toggleBold().run()}
+          className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--color-border)] text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] aria-pressed:border-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)]/10 aria-pressed:text-[var(--color-primary)]"
+        >
+          <Bold className="h-3 w-3" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={`Italic ${ariaLabel}`}
+          aria-pressed={editor?.isActive('italic') ?? false}
+          onClick={() => editor?.chain().focus().toggleItalic().run()}
+          className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--color-border)] text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] aria-pressed:border-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)]/10 aria-pressed:text-[var(--color-primary)]"
+        >
+          <Italic className="h-3 w-3" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={`Link ${ariaLabel}`}
+          aria-pressed={editor?.isActive('link') ?? false}
+          onClick={openLinkEditor}
+          className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--color-border)] text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] aria-pressed:border-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)]/10 aria-pressed:text-[var(--color-primary)]"
+        >
+          <Link2 className="h-3 w-3" aria-hidden="true" />
+        </button>
+        {editor?.isActive('link') ? (
+          <button
+            type="button"
+            aria-label={`Remove link ${ariaLabel}`}
+            onClick={() => editor.chain().focus().unsetLink().run()}
+            className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--color-border)] text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)]"
+          >
+            <Unlink className="h-3 w-3" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+
+      {linkOpen ? (
+        <form onSubmit={applyLink} className="flex items-center gap-1.5">
+          <Input
+            aria-label="Link URL"
+            placeholder="https://example.com"
+            value={linkUrl}
+            onChange={(e) => {
+              setLinkUrl(e.target.value);
+            }}
+            className="h-7 text-xs"
+          />
+          <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">
+            Apply
+          </Button>
+        </form>
+      ) : null}
+
+      <EditorContent editor={editor} />
+    </div>
+  );
+}

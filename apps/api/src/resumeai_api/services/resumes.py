@@ -1,6 +1,7 @@
 """CRUD service for structured resumes, immutable versions, and optimistic locking."""
 
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from fastapi.responses import JSONResponse
@@ -9,6 +10,9 @@ from sqlalchemy.orm import Session
 
 from resumeai_api.models.resume import Resume, ResumeVersion
 from resumeai_api.models.template import Template
+from resumeai_api.rendering.design import resolve_style
+from resumeai_api.rendering.render import render_html
+from resumeai_api.rendering.view import build_view
 from resumeai_api.schemas.resume import (
     CreateResumeRequest,
     ResumeConflictResponse,
@@ -39,7 +43,10 @@ def _to_resume_response(row: Resume) -> ResumeResponse:
     )
 
 
-def _to_summary(row: Resume) -> ResumeSummaryResponse:
+def _to_summary(row: Resume, template_slug: str | None = None) -> ResumeSummaryResponse:
+    doc = ResumeDocument.model_validate(row.content or {})
+    style = resolve_style(template_slug, doc.meta.style)
+    preview_html = render_html(build_view(doc), style, embed_fonts=False)
     return ResumeSummaryResponse(
         id=row.id,
         title=row.title,
@@ -49,6 +56,7 @@ def _to_summary(row: Resume) -> ResumeSummaryResponse:
         is_archived=row.is_archived,
         created_at=row.created_at,
         updated_at=row.updated_at,
+        preview_html=preview_html,
     )
 
 
@@ -86,14 +94,25 @@ def list_templates(session: Session) -> list[TemplateResponse]:
 def list_resumes(session: Session, user_id: uuid.UUID) -> list[ResumeSummaryResponse]:
     rows = session.scalars(
         select(Resume)
-        .where(Resume.user_id == user_id)
+        .where(Resume.user_id == user_id, Resume.deleted_at.is_(None))
         .order_by(Resume.updated_at.desc(), Resume.created_at.desc())
     ).all()
-    return [_to_summary(row) for row in rows]
+    slugs = {
+        tpl_id: slug
+        for tpl_id, slug in session.execute(select(Template.id, Template.slug)).all()
+    }
+    return [
+        _to_summary(row, slugs.get(row.template_id) if row.template_id else None)
+        for row in rows
+    ]
 
 
 def get_resume(session: Session, user_id: uuid.UUID, resume_id: uuid.UUID) -> ResumeResponse:
-    row = session.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user_id))
+    row = session.scalar(
+        select(Resume).where(
+            Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None)
+        )
+    )
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
     return _to_resume_response(row)
@@ -150,7 +169,9 @@ def update_resume(
     payload: UpdateResumeRequest,
 ) -> ResumeResponse | JSONResponse:
     existing = session.scalar(
-        select(Resume).where(Resume.id == resume_id, Resume.user_id == user_id)
+        select(Resume).where(
+            Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None)
+        )
     )
     if existing is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
@@ -188,7 +209,9 @@ def update_resume(
     if result.rowcount != 1:
         session.rollback()
         latest = session.scalar(
-            select(Resume).where(Resume.id == resume_id, Resume.user_id == user_id)
+            select(Resume).where(
+                Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None)
+            )
         )
         if latest is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
@@ -225,19 +248,105 @@ def update_resume(
 
 
 def delete_resume(session: Session, user_id: uuid.UUID, resume_id: uuid.UUID) -> None:
-    row = session.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user_id))
+    row = session.scalar(
+        select(Resume).where(
+            Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None)
+        )
+    )
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
     discard_exports(session, user_id, resume_id)
-    session.delete(row)
+    row.deleted_at = datetime.now(UTC)
     session.commit()
+
+
+def restore_resume(session: Session, user_id: uuid.UUID, resume_id: uuid.UUID) -> ResumeResponse:
+    row = session.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user_id))
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
+    row.deleted_at = None
+    session.commit()
+    session.refresh(row)
+    return _to_resume_response(row)
+
+
+def rename_resume(
+    session: Session, user_id: uuid.UUID, resume_id: uuid.UUID, title: str
+) -> ResumeResponse:
+    row = session.scalar(
+        select(Resume).where(
+            Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None)
+        )
+    )
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
+    cleaned = title.strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Title cannot be empty.",
+        )
+    row.title = cleaned[:255]
+    row.version += 1
+    session.add(
+        ResumeVersion(
+            user_id=user_id,
+            resume_id=row.id,
+            version=row.version,
+            title=row.title,
+            content=row.content or {},
+            change_summary="Renamed resume",
+        )
+    )
+    session.commit()
+    session.refresh(row)
+    return _to_resume_response(row)
+
+
+def duplicate_resume(session: Session, user_id: uuid.UUID, resume_id: uuid.UUID) -> ResumeResponse:
+    row = session.scalar(
+        select(Resume).where(
+            Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None)
+        )
+    )
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
+    suffix = " (Copy)"
+    copy_title = f"{row.title[: 255 - len(suffix)].rstrip()}{suffix}"
+    copy = Resume(
+        user_id=user_id,
+        title=copy_title,
+        template_id=row.template_id,
+        version=1,
+        content=row.content or {},
+        source_text=row.source_text,
+        source_type=row.source_type,
+        confidence=row.confidence,
+    )
+    session.add(copy)
+    session.flush()
+    session.add(
+        ResumeVersion(
+            user_id=user_id,
+            resume_id=copy.id,
+            version=1,
+            title=copy.title,
+            content=copy.content,
+            change_summary=f"Duplicated from '{row.title[:180]}'",
+        )
+    )
+    session.commit()
+    session.refresh(copy)
+    return _to_resume_response(copy)
 
 
 def list_resume_versions(
     session: Session, user_id: uuid.UUID, resume_id: uuid.UUID
 ) -> list[ResumeVersionSummaryResponse]:
     exists = session.scalar(
-        select(Resume.id).where(Resume.id == resume_id, Resume.user_id == user_id)
+        select(Resume.id).where(
+            Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None)
+        )
     )
     if exists is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")

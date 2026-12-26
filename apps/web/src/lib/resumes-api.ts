@@ -115,6 +115,7 @@ export interface ResumeMeta {
   schemaVersion: string;
   locale: string;
   style?: ResumeStyle;
+  hiddenSections?: string[];
   sectionOrder: string[];
 }
 
@@ -139,6 +140,7 @@ export interface ResumeSummary {
   is_archived: boolean;
   created_at: string;
   updated_at: string;
+  preview_html?: string | null;
 }
 
 export interface ResumeRecord extends ResumeSummary {
@@ -420,6 +422,67 @@ export async function importResumeText(text: string, title?: string): Promise<Re
 
 export async function deleteResume(resumeId: string): Promise<void> {
   await requestJson<undefined>(`/resumes/${resumeId}`, { method: 'DELETE' });
+}
+
+export async function restoreResume(resumeId: string): Promise<ResumeRecord> {
+  return requestJson<ResumeRecord>(`/resumes/${resumeId}/restore`, { method: 'POST' });
+}
+
+export async function renameResume(resumeId: string, title: string): Promise<ResumeRecord> {
+  return requestJson<ResumeRecord>(`/resumes/${resumeId}`, {
+    method: 'PATCH',
+    body: { title },
+  });
+}
+
+export async function duplicateResume(resumeId: string): Promise<ResumeRecord> {
+  return requestJson<ResumeRecord>(`/resumes/${resumeId}/duplicate`, { method: 'POST' });
+}
+
+export interface OfflineDraft {
+  version: number;
+  title: string;
+  content: ResumeDocument;
+  confidence: Record<string, number> | null;
+  updatedAt: number;
+}
+
+const offlineDraftKey = (resumeId: string): string => `resume-offline:${resumeId}`;
+
+export function storeOfflineDraft(resumeId: string, draft: OfflineDraft): void {
+  try {
+    localStorage.setItem(offlineDraftKey(resumeId), JSON.stringify(draft));
+  } catch {
+    // Storage may be unavailable in private mode.
+  }
+}
+
+export function readOfflineDraft(resumeId: string): OfflineDraft | null {
+  try {
+    const raw = localStorage.getItem(offlineDraftKey(resumeId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<OfflineDraft>;
+    if (typeof parsed.version !== 'number' || typeof parsed.title !== 'string' || !parsed.content) {
+      return null;
+    }
+    return {
+      version: parsed.version,
+      title: parsed.title,
+      content: parsed.content,
+      confidence: parsed.confidence ?? null,
+      updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearOfflineDraft(resumeId: string): void {
+  try {
+    localStorage.removeItem(offlineDraftKey(resumeId));
+  } catch {
+    // Ignore storage errors.
+  }
 }
 
 export interface ResumeTemplate {

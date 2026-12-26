@@ -1,0 +1,986 @@
+'use client';
+
+import * as React from 'react';
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { AlertTriangle, Eye, EyeOff, GripVertical, Plus, Trash2 } from 'lucide-react';
+
+import { Button, Input } from '@resumeai/ui';
+
+import { RichTextInline } from '@/components/rich-text-inline';
+import { SECTION_LABELS, type SectionKey } from '@/lib/editor-history';
+import {
+  createStableId,
+  isLowConfidence,
+  parseKeywords,
+  type BulletItem,
+  type ResumeDocument,
+} from '@/lib/resumes-api';
+
+/** Keeps the typed text as is, so commas and spaces survive until the next keyword is typed. */
+export function KeywordsInput({
+  keywords,
+  onChange,
+}: {
+  keywords: string[];
+  onChange: (keywords: string[]) => void;
+}): React.ReactElement {
+  const [text, setText] = React.useState(keywords.join(', '));
+  const current = keywords.join(',');
+  // Follow changes made elsewhere, such as reloading the server copy or undo/redo.
+  if (parseKeywords(text).join(',') !== current) setText(keywords.join(', '));
+  return (
+    <Input
+      aria-label="Skills in this group"
+      placeholder="Comma-separated skills"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(parseKeywords(e.target.value));
+      }}
+    />
+  );
+}
+
+export function ConfidenceBadge({
+  confidence,
+  fieldPath,
+}: {
+  confidence: Record<string, number> | null;
+  fieldPath: string;
+}): React.ReactElement | null {
+  if (!confidence || typeof confidence[fieldPath] !== 'number') return null;
+  const score = confidence[fieldPath];
+  const pct = Math.round(score * 100);
+  if (isLowConfidence(confidence, fieldPath)) {
+    return (
+      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-[var(--color-gold)]/15 px-2 py-0.5 text-[11px] font-medium text-[var(--color-text)]">
+        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+        Review ({pct}%)
+      </span>
+    );
+  }
+  return (
+    <span className="ml-2 inline-flex items-center rounded-full bg-[var(--color-success-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-success)]">
+      {pct}%
+    </span>
+  );
+}
+
+function SortableBullet({
+  bullet,
+  label,
+  lowConfidence,
+  onChange,
+  onRemove,
+}: {
+  bullet: BulletItem;
+  label: string;
+  lowConfidence: boolean;
+  onChange: (text: string) => void;
+  onRemove: () => void;
+}): React.ReactElement {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: bullet.id,
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`flex items-start gap-2 rounded-[var(--radius-sm)] ${isDragging ? 'opacity-60' : ''} ${
+        lowConfidence ? 'ring-1 ring-[var(--color-gold)]' : ''
+      }`}
+    >
+      <button
+        type="button"
+        aria-label={`Reorder ${label}`}
+        className="mt-7 shrink-0 cursor-grab rounded p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:cursor-grabbing"
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <div className="min-w-0 flex-1">
+        <RichTextInline
+          ariaLabel={label}
+          placeholder="Describe measurable impact…"
+          value={bullet.text}
+          onChange={onChange}
+        />
+      </div>
+      <button
+        type="button"
+        aria-label={`Remove ${label}`}
+        className="mt-7 shrink-0 rounded p-1 text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
+        onClick={onRemove}
+      >
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function BulletListEditor({
+  bullets,
+  sectionLabel,
+  confidencePathPrefix,
+  confidence,
+  onChange,
+  onDropConfidence,
+}: {
+  bullets: BulletItem[];
+  sectionLabel: string;
+  confidencePathPrefix?: string;
+  confidence: Record<string, number> | null;
+  onChange: (next: BulletItem[]) => void;
+  onDropConfidence?: (index: number) => void;
+}): React.ReactElement {
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  function handleDragEnd(event: DragEndEvent): void {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = bullets.findIndex((b) => b.id === active.id);
+    const newIndex = bullets.findIndex((b) => b.id === over.id);
+    if (oldIndex !== -1 && newIndex !== -1) {
+      onChange(arrayMove(bullets, oldIndex, newIndex));
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium text-[var(--color-text-secondary)]">
+          Highlights / Bullets
+        </span>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            onChange([...bullets, { id: createStableId(), text: '', confidence: 1.0 }]);
+          }}
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          Add bullet
+        </Button>
+      </div>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+        accessibility={{
+          announcements: {
+            onDragStart: ({ active }) => {
+              const idx = bullets.findIndex((b) => b.id === active.id);
+              return `Picked up ${sectionLabel} bullet ${String(idx + 1)}.`;
+            },
+            onDragOver: ({ active, over }) => {
+              if (!over) return '';
+              const overIdx = bullets.findIndex((b) => b.id === over.id);
+              return `${sectionLabel} bullet ${String(active.id)} moved to position ${String(overIdx + 1)}.`;
+            },
+            onDragEnd: ({ over }) => {
+              if (!over) return 'Bullet drop cancelled.';
+              const overIdx = bullets.findIndex((b) => b.id === over.id);
+              return `Dropped ${sectionLabel} bullet at position ${String(overIdx + 1)}.`;
+            },
+            onDragCancel: () => 'Bullet reorder cancelled.',
+          },
+        }}
+      >
+        <SortableContext items={bullets.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+          <div className="space-y-2">
+            {bullets.map((bullet, bIdx) => (
+              <SortableBullet
+                key={bullet.id}
+                bullet={bullet}
+                label={`${sectionLabel} bullet ${String(bIdx + 1)}`}
+                lowConfidence={
+                  confidencePathPrefix
+                    ? isLowConfidence(confidence, `${confidencePathPrefix}.${String(bIdx)}`)
+                    : false
+                }
+                onChange={(text) => {
+                  const next = [...bullets];
+                  next[bIdx] = { ...bullet, text };
+                  onChange(next);
+                }}
+                onRemove={() => {
+                  onChange(bullets.filter((b) => b.id !== bullet.id));
+                  onDropConfidence?.(bIdx);
+                }}
+              />
+            ))}
+          </div>
+        </SortableContext>
+      </DndContext>
+    </div>
+  );
+}
+
+export function SortableSectionCard({
+  sectionKey,
+  hidden,
+  onToggleHidden,
+  action,
+  children,
+}: {
+  sectionKey: SectionKey;
+  hidden: boolean;
+  onToggleHidden: () => void;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}): React.ReactElement {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: sectionKey,
+  });
+  const label = SECTION_LABELS[sectionKey];
+
+  return (
+    <section
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      data-section-key={sectionKey}
+      className={`space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 ${
+        isDragging ? 'opacity-60 shadow-lg' : ''
+      } ${hidden ? 'opacity-65' : ''}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={`Reorder ${label} section`}
+            className="cursor-grab rounded p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:cursor-grabbing"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <h2 className="text-base font-semibold text-[var(--color-text)]">{label}</h2>
+          {hidden ? (
+            <span className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[11px] text-[var(--color-text-secondary)]">
+              Hidden
+            </span>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            aria-label={hidden ? `Show ${label} section` : `Hide ${label} section`}
+            aria-pressed={hidden}
+            onClick={onToggleHidden}
+          >
+            {hidden ? (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span className="sr-only sm:not-sr-only">{hidden ? 'Show' : 'Hide'}</span>
+          </Button>
+          {action}
+        </div>
+      </div>
+      {!hidden ? children : null}
+    </section>
+  );
+}
+
+interface SectionBodyProps {
+  sectionKey: SectionKey;
+  doc: ResumeDocument;
+  confidence: Record<string, number> | null;
+  onChangeDoc: (next: ResumeDocument) => void;
+  onDropConfidence: (listPath: string, index: number) => void;
+}
+
+export function SectionBody({
+  sectionKey,
+  doc,
+  confidence,
+  onChangeDoc,
+  onDropConfidence,
+}: SectionBodyProps): React.ReactElement {
+  function fieldClass(fieldPath: string): string {
+    return isLowConfidence(confidence, fieldPath)
+      ? 'border-[var(--color-gold)] bg-[var(--color-gold)]/15'
+      : '';
+  }
+
+  switch (sectionKey) {
+    case 'basics':
+      return (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+              Full Name
+              <ConfidenceBadge confidence={confidence} fieldPath="basics.name" />
+            </label>
+            <Input
+              aria-label="Full Name"
+              className={fieldClass('basics.name')}
+              value={doc.basics.name}
+              onChange={(e) => {
+                onChangeDoc({ ...doc, basics: { ...doc.basics, name: e.target.value } });
+              }}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+              Headline
+            </label>
+            <Input
+              aria-label="Headline"
+              value={doc.basics.label ?? ''}
+              onChange={(e) => {
+                onChangeDoc({
+                  ...doc,
+                  basics: { ...doc.basics, label: e.target.value || null },
+                });
+              }}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+              Email
+              <ConfidenceBadge confidence={confidence} fieldPath="basics.email" />
+            </label>
+            <Input
+              aria-label="Email"
+              className={fieldClass('basics.email')}
+              value={doc.basics.email ?? ''}
+              onChange={(e) => {
+                onChangeDoc({
+                  ...doc,
+                  basics: { ...doc.basics, email: e.target.value || null },
+                });
+              }}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+              Phone
+              <ConfidenceBadge confidence={confidence} fieldPath="basics.phone" />
+            </label>
+            <Input
+              aria-label="Phone"
+              className={fieldClass('basics.phone')}
+              value={doc.basics.phone ?? ''}
+              onChange={(e) => {
+                onChangeDoc({
+                  ...doc,
+                  basics: { ...doc.basics, phone: e.target.value || null },
+                });
+              }}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+              Website
+            </label>
+            <Input
+              aria-label="Website"
+              placeholder="https://example.com"
+              value={doc.basics.url ?? ''}
+              onChange={(e) => {
+                onChangeDoc({
+                  ...doc,
+                  basics: { ...doc.basics, url: e.target.value || null },
+                });
+              }}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+              City
+            </label>
+            <Input
+              aria-label="City"
+              value={doc.basics.location.city ?? ''}
+              onChange={(e) => {
+                onChangeDoc({
+                  ...doc,
+                  basics: {
+                    ...doc.basics,
+                    location: { ...doc.basics.location, city: e.target.value || null },
+                  },
+                });
+              }}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+              Summary
+              <ConfidenceBadge confidence={confidence} fieldPath="basics.summary" />
+            </label>
+            <RichTextInline
+              ariaLabel="Summary"
+              placeholder="Concise career summary…"
+              value={doc.basics.summary ?? ''}
+              onChange={(next) => {
+                onChangeDoc({
+                  ...doc,
+                  basics: { ...doc.basics, summary: next || null },
+                });
+              }}
+            />
+          </div>
+        </div>
+      );
+
+    case 'work':
+      return (
+        <div className="space-y-4">
+          {doc.work.map((role, rIdx) => (
+            <div
+              key={role.id}
+              className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
+                  Role #{rIdx + 1}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Remove role ${String(rIdx + 1)}`}
+                  className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
+                  onClick={() => {
+                    onChangeDoc({ ...doc, work: doc.work.filter((w) => w.id !== role.id) });
+                    onDropConfidence('work', rIdx);
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                    Role / Title
+                    <ConfidenceBadge
+                      confidence={confidence}
+                      fieldPath={`work.${String(rIdx)}.position`}
+                    />
+                  </label>
+                  <Input
+                    aria-label={`Work role ${String(rIdx + 1)}`}
+                    className={fieldClass(`work.${String(rIdx)}.position`)}
+                    value={role.position}
+                    onChange={(e) => {
+                      const next = [...doc.work];
+                      next[rIdx] = { ...role, position: e.target.value };
+                      onChangeDoc({ ...doc, work: next });
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                    Company
+                    <ConfidenceBadge
+                      confidence={confidence}
+                      fieldPath={`work.${String(rIdx)}.name`}
+                    />
+                  </label>
+                  <Input
+                    aria-label={`Work company ${String(rIdx + 1)}`}
+                    className={fieldClass(`work.${String(rIdx)}.name`)}
+                    value={role.name}
+                    onChange={(e) => {
+                      const next = [...doc.work];
+                      next[rIdx] = { ...role, name: e.target.value };
+                      onChangeDoc({ ...doc, work: next });
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                    Start Date
+                    <ConfidenceBadge
+                      confidence={confidence}
+                      fieldPath={`work.${String(rIdx)}.startDate`}
+                    />
+                  </label>
+                  <Input
+                    aria-label={`Work start date ${String(rIdx + 1)}`}
+                    className={fieldClass(`work.${String(rIdx)}.startDate`)}
+                    value={role.startDate ?? ''}
+                    onChange={(e) => {
+                      const next = [...doc.work];
+                      next[rIdx] = { ...role, startDate: e.target.value || null };
+                      onChangeDoc({ ...doc, work: next });
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                    End Date
+                    <ConfidenceBadge
+                      confidence={confidence}
+                      fieldPath={`work.${String(rIdx)}.endDate`}
+                    />
+                  </label>
+                  <Input
+                    aria-label={`Work end date ${String(rIdx + 1)}`}
+                    className={fieldClass(`work.${String(rIdx)}.endDate`)}
+                    value={role.endDate ?? ''}
+                    onChange={(e) => {
+                      const next = [...doc.work];
+                      next[rIdx] = { ...role, endDate: e.target.value || null };
+                      onChangeDoc({ ...doc, work: next });
+                    }}
+                  />
+                </div>
+              </div>
+              <BulletListEditor
+                bullets={role.highlights}
+                sectionLabel={`Role ${String(rIdx + 1)}`}
+                confidencePathPrefix={`work.${String(rIdx)}.highlights`}
+                confidence={confidence}
+                onChange={(highlights) => {
+                  const next = [...doc.work];
+                  next[rIdx] = { ...role, highlights };
+                  onChangeDoc({ ...doc, work: next });
+                }}
+                onDropConfidence={(bIdx) => {
+                  onDropConfidence(`work.${String(rIdx)}.highlights`, bIdx);
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'education':
+      return (
+        <div className="space-y-3">
+          {doc.education.map((edu, eIdx) => (
+            <div
+              key={edu.id}
+              className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-3"
+            >
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                  Degree / Program
+                  <ConfidenceBadge
+                    confidence={confidence}
+                    fieldPath={`education.${String(eIdx)}.studyType`}
+                  />
+                </label>
+                <Input
+                  aria-label={`Education degree ${String(eIdx + 1)}`}
+                  className={fieldClass(`education.${String(eIdx)}.studyType`)}
+                  value={edu.studyType ?? ''}
+                  onChange={(e) => {
+                    const next = [...doc.education];
+                    next[eIdx] = { ...edu, studyType: e.target.value || null };
+                    onChangeDoc({ ...doc, education: next });
+                  }}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                  Institution
+                  <ConfidenceBadge
+                    confidence={confidence}
+                    fieldPath={`education.${String(eIdx)}.institution`}
+                  />
+                </label>
+                <Input
+                  aria-label={`Education institution ${String(eIdx + 1)}`}
+                  className={fieldClass(`education.${String(eIdx)}.institution`)}
+                  value={edu.institution}
+                  onChange={(e) => {
+                    const next = [...doc.education];
+                    next[eIdx] = { ...edu, institution: e.target.value };
+                    onChangeDoc({ ...doc, education: next });
+                  }}
+                />
+              </div>
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                    Graduation Year
+                    <ConfidenceBadge
+                      confidence={confidence}
+                      fieldPath={`education.${String(eIdx)}.endDate`}
+                    />
+                  </label>
+                  <Input
+                    aria-label={`Education year ${String(eIdx + 1)}`}
+                    className={fieldClass(`education.${String(eIdx)}.endDate`)}
+                    value={edu.endDate ?? ''}
+                    onChange={(e) => {
+                      const next = [...doc.education];
+                      next[eIdx] = { ...edu, endDate: e.target.value || null };
+                      onChangeDoc({ ...doc, education: next });
+                    }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Remove education ${String(eIdx + 1)}`}
+                  className="mb-2 text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
+                  onClick={() => {
+                    onChangeDoc({
+                      ...doc,
+                      education: doc.education.filter((x) => x.id !== edu.id),
+                    });
+                    onDropConfidence('education', eIdx);
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'skills':
+      return (
+        <div className="space-y-3">
+          {doc.skills.map((skill, sIdx) => (
+            <div
+              key={skill.id}
+              className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[180px_1fr_auto]"
+            >
+              <Input
+                aria-label={`Skill group ${String(sIdx + 1)}`}
+                placeholder="Category"
+                value={skill.name}
+                onChange={(e) => {
+                  const next = [...doc.skills];
+                  next[sIdx] = { ...skill, name: e.target.value };
+                  onChangeDoc({ ...doc, skills: next });
+                }}
+              />
+              <KeywordsInput
+                keywords={skill.keywords}
+                onChange={(keywords) => {
+                  const next = [...doc.skills];
+                  next[sIdx] = { ...skill, keywords };
+                  onChangeDoc({ ...doc, skills: next });
+                }}
+              />
+              <button
+                type="button"
+                aria-label={`Remove skill group ${String(sIdx + 1)}`}
+                className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
+                onClick={() => {
+                  onChangeDoc({
+                    ...doc,
+                    skills: doc.skills.filter((x) => x.id !== skill.id),
+                  });
+                }}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'projects':
+      return (
+        <div className="space-y-4">
+          {doc.projects.map((proj, pIdx) => (
+            <div
+              key={proj.id}
+              className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
+                  Project #{pIdx + 1}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Remove project ${String(pIdx + 1)}`}
+                  className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
+                  onClick={() => {
+                    onChangeDoc({
+                      ...doc,
+                      projects: doc.projects.filter((p) => p.id !== proj.id),
+                    });
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                    Project Name
+                  </label>
+                  <Input
+                    aria-label={`Project name ${String(pIdx + 1)}`}
+                    value={proj.name}
+                    onChange={(e) => {
+                      const next = [...doc.projects];
+                      next[pIdx] = { ...proj, name: e.target.value };
+                      onChangeDoc({ ...doc, projects: next });
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                    Start Date
+                  </label>
+                  <Input
+                    aria-label={`Project start date ${String(pIdx + 1)}`}
+                    value={proj.startDate ?? ''}
+                    onChange={(e) => {
+                      const next = [...doc.projects];
+                      next[pIdx] = { ...proj, startDate: e.target.value || null };
+                      onChangeDoc({ ...doc, projects: next });
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                    End Date
+                  </label>
+                  <Input
+                    aria-label={`Project end date ${String(pIdx + 1)}`}
+                    value={proj.endDate ?? ''}
+                    onChange={(e) => {
+                      const next = [...doc.projects];
+                      next[pIdx] = { ...proj, endDate: e.target.value || null };
+                      onChangeDoc({ ...doc, projects: next });
+                    }}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
+                  Description
+                </label>
+                <Input
+                  aria-label={`Project description ${String(pIdx + 1)}`}
+                  value={proj.description ?? ''}
+                  onChange={(e) => {
+                    const next = [...doc.projects];
+                    next[pIdx] = { ...proj, description: e.target.value || null };
+                    onChangeDoc({ ...doc, projects: next });
+                  }}
+                />
+              </div>
+              <BulletListEditor
+                bullets={proj.highlights}
+                sectionLabel={`Project ${String(pIdx + 1)}`}
+                confidence={confidence}
+                onChange={(highlights) => {
+                  const next = [...doc.projects];
+                  next[pIdx] = { ...proj, highlights };
+                  onChangeDoc({ ...doc, projects: next });
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'certificates':
+      return (
+        <div className="space-y-3">
+          {doc.certificates.map((cert, cIdx) => (
+            <div
+              key={cert.id}
+              className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[1fr_1fr_120px_auto]"
+            >
+              <Input
+                aria-label={`Certificate name ${String(cIdx + 1)}`}
+                placeholder="Certification name"
+                value={cert.name}
+                onChange={(e) => {
+                  const next = [...doc.certificates];
+                  next[cIdx] = { ...cert, name: e.target.value };
+                  onChangeDoc({ ...doc, certificates: next });
+                }}
+              />
+              <Input
+                aria-label={`Certificate issuer ${String(cIdx + 1)}`}
+                placeholder="Issuer"
+                value={cert.issuer ?? ''}
+                onChange={(e) => {
+                  const next = [...doc.certificates];
+                  next[cIdx] = { ...cert, issuer: e.target.value || null };
+                  onChangeDoc({ ...doc, certificates: next });
+                }}
+              />
+              <Input
+                aria-label={`Certificate date ${String(cIdx + 1)}`}
+                placeholder="Year"
+                value={cert.date ?? ''}
+                onChange={(e) => {
+                  const next = [...doc.certificates];
+                  next[cIdx] = { ...cert, date: e.target.value || null };
+                  onChangeDoc({ ...doc, certificates: next });
+                }}
+              />
+              <button
+                type="button"
+                aria-label={`Remove certificate ${String(cIdx + 1)}`}
+                className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
+                onClick={() => {
+                  onChangeDoc({
+                    ...doc,
+                    certificates: doc.certificates.filter((x) => x.id !== cert.id),
+                  });
+                }}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'languages':
+      return (
+        <div className="space-y-3">
+          {doc.languages.map((lang, lIdx) => (
+            <div
+              key={lang.id}
+              className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[1fr_1fr_auto]"
+            >
+              <Input
+                aria-label={`Language ${String(lIdx + 1)}`}
+                placeholder="Language"
+                value={lang.language}
+                onChange={(e) => {
+                  const next = [...doc.languages];
+                  next[lIdx] = { ...lang, language: e.target.value };
+                  onChangeDoc({ ...doc, languages: next });
+                }}
+              />
+              <Input
+                aria-label={`Fluency ${String(lIdx + 1)}`}
+                placeholder="Fluency (e.g. Native, C1)"
+                value={lang.fluency ?? ''}
+                onChange={(e) => {
+                  const next = [...doc.languages];
+                  next[lIdx] = { ...lang, fluency: e.target.value || null };
+                  onChangeDoc({ ...doc, languages: next });
+                }}
+              />
+              <button
+                type="button"
+                aria-label={`Remove language ${String(lIdx + 1)}`}
+                className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
+                onClick={() => {
+                  onChangeDoc({
+                    ...doc,
+                    languages: doc.languages.filter((x) => x.id !== lang.id),
+                  });
+                }}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'volunteer':
+      return (
+        <div className="space-y-4">
+          {doc.volunteer.map((vol, vIdx) => (
+            <div
+              key={vol.id}
+              className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
+                  Volunteering #{vIdx + 1}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Remove volunteer ${String(vIdx + 1)}`}
+                  className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
+                  onClick={() => {
+                    onChangeDoc({
+                      ...doc,
+                      volunteer: doc.volunteer.filter((v) => v.id !== vol.id),
+                    });
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input
+                  aria-label={`Volunteer role ${String(vIdx + 1)}`}
+                  placeholder="Role"
+                  value={vol.position}
+                  onChange={(e) => {
+                    const next = [...doc.volunteer];
+                    next[vIdx] = { ...vol, position: e.target.value };
+                    onChangeDoc({ ...doc, volunteer: next });
+                  }}
+                />
+                <Input
+                  aria-label={`Volunteer organization ${String(vIdx + 1)}`}
+                  placeholder="Organization"
+                  value={vol.organization}
+                  onChange={(e) => {
+                    const next = [...doc.volunteer];
+                    next[vIdx] = { ...vol, organization: e.target.value };
+                    onChangeDoc({ ...doc, volunteer: next });
+                  }}
+                />
+                <Input
+                  aria-label={`Volunteer start date ${String(vIdx + 1)}`}
+                  placeholder="Start date"
+                  value={vol.startDate ?? ''}
+                  onChange={(e) => {
+                    const next = [...doc.volunteer];
+                    next[vIdx] = { ...vol, startDate: e.target.value || null };
+                    onChangeDoc({ ...doc, volunteer: next });
+                  }}
+                />
+                <Input
+                  aria-label={`Volunteer end date ${String(vIdx + 1)}`}
+                  placeholder="End date"
+                  value={vol.endDate ?? ''}
+                  onChange={(e) => {
+                    const next = [...doc.volunteer];
+                    next[vIdx] = { ...vol, endDate: e.target.value || null };
+                    onChangeDoc({ ...doc, volunteer: next });
+                  }}
+                />
+              </div>
+              <BulletListEditor
+                bullets={vol.highlights}
+                sectionLabel={`Volunteer ${String(vIdx + 1)}`}
+                confidence={confidence}
+                onChange={(highlights) => {
+                  const next = [...doc.volunteer];
+                  next[vIdx] = { ...vol, highlights };
+                  onChangeDoc({ ...doc, volunteer: next });
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      );
+  }
+}

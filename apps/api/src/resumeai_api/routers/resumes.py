@@ -11,6 +11,7 @@ from resumeai_api.models.user import User
 from resumeai_api.schemas.resume import (
     CreateResumeRequest,
     ImportTextRequest,
+    RenameResumeRequest,
     ResumeConflictResponse,
     ResumeImportResponse,
     ResumeResponse,
@@ -25,11 +26,14 @@ from resumeai_api.services.import_pipeline.service import import_resume_file, im
 from resumeai_api.services.resumes import (
     create_resume,
     delete_resume,
+    duplicate_resume,
     get_resume,
     get_resume_version,
     list_resume_versions,
     list_resumes,
     list_templates,
+    rename_resume,
+    restore_resume,
     update_resume,
 )
 
@@ -166,7 +170,7 @@ def save_resume(
 @router.delete(
     "/{resume_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Delete a resume and all its version snapshots",
+    summary="Soft-delete a resume (can be restored via /restore)",
 )
 def remove_resume(
     resume_id: uuid.UUID,
@@ -175,6 +179,50 @@ def remove_resume(
 ) -> None:
     with request.app.state.session_factory() as session:
         delete_resume(session, user.id, resume_id)
+
+
+@router.patch(
+    "/{resume_id}",
+    response_model=ResumeResponse,
+    summary="Rename a resume",
+)
+def rename_resume_endpoint(
+    resume_id: uuid.UUID,
+    payload: RenameResumeRequest,
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+) -> ResumeResponse:
+    with request.app.state.session_factory() as session:
+        return rename_resume(session, user.id, resume_id, payload.title)
+
+
+@router.post(
+    "/{resume_id}/duplicate",
+    response_model=ResumeResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Duplicate a resume into a new draft",
+)
+def duplicate_resume_endpoint(
+    resume_id: uuid.UUID,
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+) -> ResumeResponse:
+    with request.app.state.session_factory() as session:
+        return duplicate_resume(session, user.id, resume_id)
+
+
+@router.post(
+    "/{resume_id}/restore",
+    response_model=ResumeResponse,
+    summary="Restore a soft-deleted resume and its version history",
+)
+def restore_resume_endpoint(
+    resume_id: uuid.UUID,
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+) -> ResumeResponse:
+    with request.app.state.session_factory() as session:
+        return restore_resume(session, user.id, resume_id)
 
 
 @router.get(

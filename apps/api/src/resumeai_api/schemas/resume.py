@@ -186,6 +186,7 @@ class ResumeMeta(BaseModel):
     schemaVersion: str = "1.0.0"
     locale: str = "en"
     style: ResumeStyle = Field(default_factory=ResumeStyle)
+    hiddenSections: list[str] = Field(default_factory=list)
     sectionOrder: list[str] = Field(
         default_factory=lambda: [
             "basics",
@@ -254,6 +255,12 @@ class UpdateResumeRequest(BaseModel):
     change_summary: str | None = Field(default=None, max_length=255)
 
 
+class RenameResumeRequest(BaseModel):
+    """Payload to rename a resume from the library."""
+
+    title: str = Field(..., min_length=1, max_length=255)
+
+
 class ResumeSummaryResponse(BaseModel):
     """Compact resume row returned by list endpoint."""
 
@@ -265,6 +272,7 @@ class ResumeSummaryResponse(BaseModel):
     is_archived: bool
     created_at: datetime
     updated_at: datetime
+    preview_html: str | None = None
 
 
 class ResumeResponse(BaseModel):
