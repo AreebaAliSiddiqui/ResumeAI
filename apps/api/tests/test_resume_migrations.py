@@ -28,7 +28,7 @@ def test_resumes_and_templates_migration_upgrade_downgrade_upgrade(tmp_path: Pat
         assert {"templates", "resumes", "resume_versions"}.issubset(tables)
         with engine.connect() as conn:
             count = conn.execute(text("SELECT COUNT(*) FROM templates")).scalar_one()
-            assert count == 3
+            assert count == 5
 
         command.downgrade(cfg, "0003_better_auth_schema")
         inspector = inspect(engine)

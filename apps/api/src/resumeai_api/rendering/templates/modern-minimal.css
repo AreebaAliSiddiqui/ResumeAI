@@ -1,0 +1,13 @@
+h1 {
+  font-weight: 400;
+  font-size: 2.7em;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-weight: 400;
+  font-size: 1.3em;
+}
+section {
+  border-top: 1px solid #d5dad7;
+  padding-top: calc(var(--gap) * 0.7);
+}

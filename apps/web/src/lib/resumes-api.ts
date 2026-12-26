@@ -95,9 +95,26 @@ export interface VolunteerItem {
   highlights: BulletItem[];
 }
 
+export interface ResumeStyle {
+  /** Null uses the template's own colour. */
+  accentColor: string | null;
+  /** Null uses the template's own fonts. */
+  fontPair: 'inter' | 'source-sans' | 'source-serif' | 'lora-source-sans' | null;
+  density: 'compact' | 'comfortable' | 'spacious';
+  pageSize: 'A4' | 'Letter';
+}
+
+export const DEFAULT_STYLE: ResumeStyle = {
+  accentColor: null,
+  fontPair: null,
+  density: 'comfortable',
+  pageSize: 'A4',
+};
+
 export interface ResumeMeta {
   schemaVersion: string;
   locale: string;
+  style?: ResumeStyle;
   sectionOrder: string[];
 }
 
@@ -276,7 +293,10 @@ export function createBlankDocument(): ResumeDocument {
   };
 }
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(
+  /\/$/,
+  '',
+);
 
 async function getToken(): Promise<string> {
   const response = await fetch('/api/auth/token');
@@ -290,10 +310,14 @@ async function getToken(): Promise<string> {
   return body.token;
 }
 
-async function requestJson<T>(
-  path: string,
-  init: { method?: string; body?: unknown; isFormData?: boolean } = {},
-): Promise<T> {
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+  isFormData?: boolean;
+  signal?: AbortSignal;
+}
+
+async function request(path: string, init: RequestOptions = {}): Promise<Response> {
   const token = await getToken();
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
   let body: BodyInit | undefined;
@@ -309,6 +333,7 @@ async function requestJson<T>(
     method: init.method ?? 'GET',
     headers,
     ...(body !== undefined ? { body } : {}),
+    ...(init.signal ? { signal: init.signal } : {}),
   });
   if (response.status === 409) {
     const conflict = (await response.json()) as ResumeConflictPayload;
@@ -319,6 +344,11 @@ async function requestJson<T>(
     const detail = typeof errBody?.detail === 'string' ? errBody.detail : null;
     throw new ResumeApiError(detail ?? 'Request failed. Please try again.', response.status);
   }
+  return response;
+}
+
+async function requestJson<T>(path: string, init: RequestOptions = {}): Promise<T> {
+  const response = await request(path, init);
   if (response.status === 204) {
     return undefined as T;
   }
@@ -350,6 +380,7 @@ export async function saveResumeVersion(
     version: number;
     title: string;
     content: ResumeDocument;
+    template_id?: string | null;
     confidence?: Record<string, number> | null;
     change_summary?: string;
   },
@@ -389,4 +420,99 @@ export async function importResumeText(text: string, title?: string): Promise<Re
 
 export async function deleteResume(resumeId: string): Promise<void> {
   await requestJson<undefined>(`/resumes/${resumeId}`, { method: 'DELETE' });
+}
+
+export interface ResumeTemplate {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  is_default: boolean;
+  layout_config: Record<string, unknown>;
+}
+
+export interface ResumePreview {
+  /** A complete HTML page for each template slug. */
+  pages: Record<string, string>;
+  page_width_mm: number;
+  page_height_mm: number;
+  margin_mm: number;
+}
+
+export interface ResumeExport {
+  id: string;
+  format: string;
+  status: string;
+  error_message: string | null;
+  page_count: number | null;
+  filename: string;
+  download_url: string | null;
+}
+
+export async function listTemplates(): Promise<ResumeTemplate[]> {
+  return requestJson<ResumeTemplate[]>('/templates');
+}
+
+export async function previewResume(
+  content: ResumeDocument,
+  templateSlugs: string[],
+  signal: AbortSignal,
+): Promise<ResumePreview> {
+  const preview = await requestJson<ResumePreview>('/render/preview', {
+    method: 'POST',
+    body: { content, template_slugs: templateSlugs },
+    signal,
+  });
+  // The page links its fonts by path, and the API can be on another origin.
+  const pages = Object.entries(preview.pages).map(([slug, html]) => [
+    slug,
+    html.replaceAll('url("/v1/', `url("${API_BASE}/v1/`),
+  ]);
+  return { ...preview, pages: Object.fromEntries(pages) as Record<string, string> };
+}
+
+const EXPORT_POLL_MS = 1000;
+const EXPORT_TIMEOUT_MS = 120_000;
+
+/** Exports the saved resume and waits until the file is ready. */
+export async function exportResume(
+  resumeId: string,
+  format: 'pdf' | 'docx',
+  signal: AbortSignal,
+): Promise<ResumeExport> {
+  const path = `/resumes/${resumeId}/exports`;
+  let job = await requestJson<ResumeExport>(path, { method: 'POST', body: { format }, signal });
+  const deadline = Date.now() + EXPORT_TIMEOUT_MS;
+  while (job.status !== 'done') {
+    if (job.status === 'failed') {
+      throw new ResumeApiError(job.error_message ?? 'The export failed. Please try again.', 500);
+    }
+    if (Date.now() > deadline) {
+      throw new ResumeApiError('The export is taking too long. Please try again later.', 504);
+    }
+    await new Promise((resolve) => setTimeout(resolve, EXPORT_POLL_MS));
+    signal.throwIfAborted();
+    job = await requestJson<ResumeExport>(`${path}/${job.id}`, { signal });
+  }
+  return job;
+}
+
+export async function downloadResumeText(
+  resumeId: string,
+  format: 'text' | 'json',
+  signal: AbortSignal,
+): Promise<Blob> {
+  const response = await request(`/resumes/${resumeId}/download/${format}`, { signal });
+  return response.blob();
+}
+
+/** Estimates the number of printed pages from the height of the content without margins. */
+export function estimatePageCount(
+  contentHeightPx: number,
+  preview: Pick<ResumePreview, 'page_height_mm' | 'margin_mm'>,
+): number {
+  const printableMm = preview.page_height_mm - 2 * preview.margin_mm;
+  const contentMm = (contentHeightPx * 25.4) / 96;
+  // Half a millimetre absorbs rounding, so a page that is exactly full counts as one.
+  return Math.max(1, Math.ceil((contentMm - 0.5) / printableMm));
 }

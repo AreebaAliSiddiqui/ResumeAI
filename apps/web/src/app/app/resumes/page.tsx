@@ -128,7 +128,7 @@ export default function ResumesPage(): React.ReactElement {
       {error ? (
         <div
           role="alert"
-          className="rounded-[var(--radius-md)] border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-950/40 dark:text-red-200"
+          className="rounded-[var(--radius-md)] border px-4 py-3 text-sm border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] text-[var(--color-danger)]"
         >
           {error}
         </div>
@@ -226,7 +226,7 @@ export default function ResumesPage(): React.ReactElement {
                   <button
                     type="button"
                     aria-label={`Delete ${item.title}`}
-                    className="text-[var(--color-text-secondary)] hover:text-red-600"
+                    className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                     onClick={() => {
                       void handleDelete(item.id);
                     }}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="{{ view.locale }}">
+<head>
+<meta charset="utf-8">
+<title>{{ view.name or 'Resume' }}</title>
+<style>
+{% for face in faces %}
+@font-face{font-family:"{{ face.family }}";font-style:normal;font-weight:{{ face.weight }};font-display:block;src:url("{{ face.url }}") format("woff2");unicode-range:{{ face.unicode_range }}}
+{% endfor %}
+@page{size:{{ style.page_width_mm }}mm {{ style.page_height_mm }}mm;margin:{{ style.margin_mm }}mm}
+:root{--accent:{{ style.accent }};--gap:{{ style.section_gap_pt }}pt;--heading:"{{ heading_font.family }}",{{ heading_font.fallback }};--body:"{{ body_font.family }}",{{ body_font.fallback }}}
+{% include 'base.css' %}
+
+{% include style.template ~ '.css' %}
+
+/* On screen the page draws the margins that @page adds in print. */
+@media screen{html{overflow:hidden}.page{width:{{ page_width_px }}px;min-height:{{ page_height_px }}px;padding:{{ style.margin_mm }}mm}}
+</style>
+</head>
+<body style="font-size:{{ style.font_pt }}pt;line-height:{{ style.line_height }}">
+<main class="page {{ style.template }}">
+{% if view.name or view.headline or view.contacts %}
+<header>
+{% if view.name %}<h1 dir="auto">{{ view.name }}</h1>{% endif %}
+
+{% if view.headline %}<p class="headline" dir="auto">{{ view.headline }}</p>{% endif %}
+
+{% if view.contacts %}
+<p class="contacts">
+{% for contact in view.contacts %}
+<span>{% if contact.url %}<a href="{{ contact.url }}">{{ contact.text }}</a>{% else %}{{ contact.text }}{% endif %}</span>{% if not loop.last %}<span class="dot"> | </span>{% endif %}
+
+{% endfor %}
+</p>
+{% endif %}
+</header>
+{% endif %}
+{% for section in view.sections %}
+<section>
+<h2>{{ section.title }}</h2>
+{% for text in section.paragraphs %}<p dir="auto">{{ text }}</p>{% endfor %}
+
+{% for line in section.lines %}<p dir="auto">{% if line.label %}<strong>{{ line.label }}:</strong> {% endif %}{{ line.text }}</p>{% endfor %}
+
+{% for entry in section.entries %}
+<article>
+<div class="entry-head">
+<h3 dir="auto">{{ entry.title }}{% if entry.subtitle %}<span class="subtitle">, {{ entry.subtitle }}</span>{% endif %}</h3>
+{% if entry.dates %}<span class="dates">{{ entry.dates }}</span>{% endif %}
+
+</div>
+{% for text in entry.paragraphs %}<p dir="auto">{{ text }}</p>{% endfor %}
+
+{% if entry.bullets %}<ul>{% for bullet in entry.bullets %}<li dir="auto">{{ bullet }}</li>{% endfor %}</ul>{% endif %}
+
+</article>
+{% endfor %}
+</section>
+{% endfor %}
+</main>
+</body>
+</html>

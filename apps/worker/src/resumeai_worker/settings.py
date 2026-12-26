@@ -42,6 +42,10 @@ class WorkerSettings(BaseSettings):
     health_port: int = 8001
     export_poll_seconds: float = 5.0
     tailor_poll_seconds: float = 2.0
+    resume_export_poll_seconds: float = 1.0
+    gotenberg_url: str = "http://localhost:3000"
+    render_timeout_seconds: float = 60.0
+    export_retention_days: int = 30
     upload_retention_hours: int = 24
     llm_api_base_url: str = "https://api.openai.com/v1"
     llm_api_key: str | None = None

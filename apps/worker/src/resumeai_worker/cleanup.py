@@ -75,7 +75,7 @@ def cleanup_expired_uploads(
     conn: psycopg.Connection[DictRow] | None = None,
     deleter: ObjectDeleter | None = None,
 ) -> int:
-    """Delete raw uploads whose 24-hour expires_at timestamp has passed."""
+    """Delete raw uploads and resume exports whose expires_at timestamp has passed."""
     if conn is None:
         if not settings.database_url:
             return 0
@@ -85,7 +85,8 @@ def cleanup_expired_uploads(
 
     rows = conn.execute(
         "SELECT id, object_key FROM files "
-        "WHERE purpose = 'upload' AND expires_at IS NOT NULL AND expires_at < now() "
+        "WHERE purpose IN ('upload', 'resume_export') "
+        "AND expires_at IS NOT NULL AND expires_at < now() "
         "LIMIT %s",
         (BATCH_SIZE,),
     ).fetchall()

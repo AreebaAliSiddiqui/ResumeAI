@@ -9,6 +9,7 @@ from resumeai_worker.export import run_export_loop
 from resumeai_worker.health import start_background_health_server
 from resumeai_worker.logging import configure_worker_logging
 from resumeai_worker.observability import init_worker_sentry
+from resumeai_worker.resume_export import run_resume_export_loop
 from resumeai_worker.settings import WorkerSettings
 from resumeai_worker.tailor import run_tailor_loop
 
@@ -39,11 +40,18 @@ def main(stop_event: threading.Event | None = None) -> None:
     tailor_thread = threading.Thread(
         target=run_tailor_loop, args=(settings, resolved_stop), name="tailor", daemon=True
     )
+    resume_export_thread = threading.Thread(
+        target=run_resume_export_loop,
+        args=(settings, resolved_stop),
+        name="resume-exports",
+        daemon=True,
+    )
     cleanup_thread = threading.Thread(
         target=run_cleanup_loop, args=(settings, resolved_stop), name="cleanup", daemon=True
     )
     export_thread.start()
     tailor_thread.start()
+    resume_export_thread.start()
     cleanup_thread.start()
 
     try:
@@ -53,6 +61,7 @@ def main(stop_event: threading.Event | None = None) -> None:
     finally:
         export_thread.join(timeout=30)
         tailor_thread.join(timeout=30)
+        resume_export_thread.join(timeout=30)
         cleanup_thread.join(timeout=10)
         server.shutdown()
         server.server_close()

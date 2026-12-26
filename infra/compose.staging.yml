@@ -93,6 +93,7 @@ services:
       LLM_API_BASE_URL: ${STAGING_LLM_API_BASE_URL:-https://api.openai.com/v1}
       LLM_API_KEY: ${STAGING_LLM_API_KEY:-}
       LLM_MODEL: ${STAGING_LLM_MODEL:-gpt-4o-mini}
+      GOTENBERG_URL: http://gotenberg:3000
       SMTP_HOST: ${SMTP_HOST:-smtp-relay.brevo.com}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
