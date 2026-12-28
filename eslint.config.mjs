@@ -17,7 +17,7 @@ export default tseslint.config(
       'e2e/**',
       'legacy/**',
       'packages/api-client/src/schema.d.ts',
-      '.venv/**',
+      '**/.venv/**',
       'apps/api/**',
       'apps/worker/**',
     ],

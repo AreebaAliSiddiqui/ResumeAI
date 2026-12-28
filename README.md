@@ -12,7 +12,9 @@ ResumeAI/
 │   └── worker/           # arq background worker service
 ├── packages/
 │   ├── ui/               # Shared design-system components and tokens
-│   └── api-client/       # TypeScript client generated from OpenAPI schema
+│   ├── api-client/       # TypeScript client generated from OpenAPI schema
+│   └── llm/              # LLM gateway and Privacy Shield (Python), used by the API and worker
+├── prompts/              # Versioned LLM prompts
 ├── infra/                # Compose files, Caddyfile, operational scripts
 ├── evals/                # Golden sets and LLM evaluation harness
 ├── docs/                 # Architecture docs and runbooks
@@ -46,11 +48,12 @@ Never commit `.env` files or secrets.
 
 ### 3. Install dependencies
 
-**Python (`apps/api` and `apps/worker`):**
+**Python (`apps/api`, `apps/worker` and `packages/llm`):**
 
 ```bash
 cd apps/api && uv sync
 cd ../worker && uv sync
+cd ../../packages/llm && uv sync
 ```
 
 **TypeScript workspaces (`apps/web`, `packages/*`):**
@@ -84,7 +87,7 @@ pnpm generate:api-client
 
 ### 6. Run checks and tests
 
-**Python (`apps/api` and `apps/worker`):**
+**Python (`apps/api`, `apps/worker` and `packages/llm`):**
 
 ```bash
 uv run ruff check .
@@ -117,7 +120,23 @@ To check that previews and PDFs still match after changing a template, run this 
 uv run python scripts/check_render_parity.py --gotenberg-url http://localhost:3030
 ```
 
-### 8. Pre-commit hooks
+### 8. AI features (optional)
+
+Quick Tailor and resume import use the providers that have a key in `apps/worker/.env` and
+`apps/api/.env`: Gemini, Groq, OpenRouter, or any other OpenAI-compatible API. If one fails or is
+rate limited, the next one is used. Without a key, Quick Tailor returns the original resume in local
+runs and imports use the built-in parser.
+
+- **Privacy Shield** replaces names, email addresses, phone numbers, addresses and links with
+  placeholders before every request, and puts them back in the reply. Names are found with an English
+  language model, so unusual names in running text can be missed. The name at the top of the resume
+  and the account's name are always hidden.
+- **Daily limit:** `AI_DAILY_RUN_LIMIT` runs per user, reset at midnight UTC. Failed runs are not
+  counted.
+- **Prompts** are in [`prompts/`](prompts/README.md). Run the [evaluations](evals/README.md) after
+  changing one.
+
+### 9. Pre-commit hooks
 
 ```bash
 pre-commit install

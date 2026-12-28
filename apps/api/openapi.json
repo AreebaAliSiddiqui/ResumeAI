@@ -50,6 +50,36 @@
         "title": "AccountProfile",
         "type": "object"
       },
+      "AiUsageResponse": {
+        "description": "AI runs used today and when the count starts again.",
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "remaining": {
+            "title": "Remaining",
+            "type": "integer"
+          },
+          "resets_at": {
+            "format": "date-time",
+            "title": "Resets At",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limit",
+          "used",
+          "remaining",
+          "resets_at"
+        ],
+        "title": "AiUsageResponse",
+        "type": "object"
+      },
       "BasicsSection": {
         "description": "JSON Resume-compatible candidate header & summary section.",
         "properties": {
@@ -832,6 +862,38 @@
         "title": "PreviewResponse",
         "type": "object"
       },
+      "PrivacyReport": {
+        "description": "What was hidden from the AI provider, and the text that it received instead.",
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "redactions": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Redactions",
+            "type": "object"
+          },
+          "sent_text": {
+            "title": "Sent Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "redactions",
+          "provider",
+          "model",
+          "sent_text"
+        ],
+        "title": "PrivacyReport",
+        "type": "object"
+      },
       "ProjectItem": {
         "description": "JSON Resume-compatible project entry with stable bullet IDs.",
         "properties": {
@@ -1164,6 +1226,16 @@
             },
             "title": "Low Confidence Fields",
             "type": "array"
+          },
+          "privacy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrivacyReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "resume": {
             "anyOf": [
@@ -1725,6 +1797,13 @@
             ],
             "title": "Error Message"
           },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1740,6 +1819,32 @@
           "progress": {
             "title": "Progress",
             "type": "integer"
+          },
+          "redactions": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redactions"
+          },
+          "run_after": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run After"
           },
           "stage": {
             "title": "Stage",
@@ -1774,6 +1879,9 @@
           "error_message",
           "tailored_preview",
           "outputs",
+          "gaps",
+          "redactions",
+          "run_after",
           "created_at",
           "updated_at"
         ],
@@ -2442,6 +2550,27 @@
         "summary": "Revoke an active session",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/v1/ai/usage": {
+      "get": {
+        "operationId": "read_ai_usage_v1_ai_usage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "AI runs used and left today",
+        "tags": [
+          "ai"
         ]
       }
     },
@@ -3398,6 +3527,49 @@
           }
         },
         "summary": "Stream Quick Tailor job progress over Server-Sent Events",
+        "tags": [
+          "tailor"
+        ]
+      }
+    },
+    "/v1/tailor/jobs/{job_id}/privacy": {
+      "get": {
+        "operationId": "read_tailor_privacy_v1_tailor_jobs__job_id__privacy_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Show the redacted text that a Quick Tailor job sent to the AI provider",
         "tags": [
           "tailor"
         ]

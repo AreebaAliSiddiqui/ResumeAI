@@ -43,12 +43,14 @@ import {
   Input,
 } from '@resumeai/ui';
 
+import { PrivacyShield } from '@/components/privacy-shield';
 import { ResumePageFrame } from '@/components/resume-page-frame';
 import {
   KeywordsInput,
   SectionBody,
   SortableSectionCard,
 } from '@/components/resume-editor-sections';
+import type { PrivacyReport } from '@/lib/ai';
 import {
   SECTION_LABELS,
   createHistory,
@@ -66,6 +68,7 @@ import {
   isLowConfidence,
   listTemplates,
   previewResume,
+  readImportPrivacy,
   readImportWarnings,
   ResumeApiError,
   type ResumeDocument,
@@ -94,6 +97,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [showSource, setShowSource] = React.useState(false);
   const [warnings, setWarnings] = React.useState<string[]>([]);
+  const [privacy, setPrivacy] = React.useState<PrivacyReport | null>(null);
   const [preview, setPreview] = React.useState<ResumePreview | null>(null);
   const [splitPct, setSplitPct] = React.useState(54);
   const [mobilePane, setMobilePane] = React.useState<'edit' | 'preview'>('edit');
@@ -126,6 +130,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
 
   React.useEffect(() => {
     setWarnings(readImportWarnings(resumeId));
+    setPrivacy(readImportPrivacy(resumeId));
   }, [resumeId]);
 
   React.useEffect(() => {
@@ -640,6 +645,13 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
             </Button>
           </div>
         </div>
+      ) : null}
+
+      {privacy ? (
+        <PrivacyShield
+          redactions={privacy.redactions}
+          loadReport={() => Promise.resolve(privacy)}
+        />
       ) : null}
 
       {warnings.length > 0 ? (

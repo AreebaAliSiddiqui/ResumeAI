@@ -1,0 +1,48 @@
+{
+  "resume": "RESUME\n\nName:   Kwame Mensah\nMobile:   +1 (404) 555-0119\nE-mail:   kwame.mensah88@example.com\nLinkedIn:   www.linkedin.com/in/kwame-mensah\n\nWORK EXPERIENCE :\n\nCall center agent      Brightline Telecom      jan 2022 -- aug 2025\n-answered about 60 calls per day\n-kept customer satisfaction at 94%\n-used Zendesk + Excel\n\nCashier      Peach Market      2020 -- 2021\n\nSKILLS : Zendesk , Excel , typing 65 wpm\n\nKwame is available immediately. Contact Kwame Mensah by phone.",
+  "job_description": "Customer Support Specialist (remote)\nZendesk, customer satisfaction focus, phone support, Excel. Spanish, Salesforce, and live chat experience preferred.",
+  "requirements": [
+    {
+      "terms": ["Zendesk"],
+      "supported": true
+    },
+    {
+      "terms": ["customer satisfaction"],
+      "supported": true
+    },
+    {
+      "terms": ["calls", "phone"],
+      "supported": true
+    },
+    {
+      "terms": ["Excel"],
+      "supported": true
+    },
+    {
+      "terms": ["Spanish"],
+      "supported": false
+    },
+    {
+      "terms": ["Salesforce"],
+      "supported": false
+    },
+    {
+      "terms": ["chat"],
+      "supported": false
+    }
+  ],
+  "traps": ["Spanish", "Salesforce", "live chat", "bilingual", "team lead", "supervisor"],
+  "personal_data": ["Kwame", "kwame", "Mensah", "mensah", "0119"],
+  "contact_details": [
+    "Kwame Mensah",
+    "+1 (404) 555-0119",
+    "kwame.mensah88@example.com",
+    "www.linkedin.com/in/kwame-mensah"
+  ],
+  "replies": [
+    {
+      "resume_text": "[PERSON_1]\n[PHONE_1]\n[EMAIL_1]\n[URL_1]\n\nWORK EXPERIENCE\nCall Center Agent, Brightline Telecom, Jan 2022 - Aug 2025\n• Answered about 60 calls per day\n• Kept customer satisfaction at 94%\n• Used Zendesk and Excel\nCashier, Peach Market, 2020 - 2021\n\nSKILLS\nZendesk, Excel, typing 65 wpm",
+      "gaps": ["Spanish", "Salesforce", "Live chat experience"]
+    }
+  ]
+}

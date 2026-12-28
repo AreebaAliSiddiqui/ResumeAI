@@ -14,6 +14,9 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 
+import { AiUsageNote, useAiUsage } from '@/components/ai-usage';
+import { PrivacyShield } from '@/components/privacy-shield';
+import { formatTime, getTailorPrivacyReport } from '@/lib/ai';
 import { authClient } from '@/lib/auth-client';
 import {
   callTailorApi,
@@ -99,6 +102,7 @@ export function QuickTailor() {
   const [reconnecting, setReconnecting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const linksSignedAt = useRef(0);
+  const { usage, refreshUsage } = useAiUsage();
 
   // Opens the job in the address, or one still running from an earlier visit.
   useEffect(() => {
@@ -125,6 +129,8 @@ export function QuickTailor() {
           });
           if (finished) {
             sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+            // A failed job gives its run back.
+            refreshUsage();
             return;
           }
         } catch (error) {
@@ -155,13 +161,14 @@ export function QuickTailor() {
       controller.abort();
       setReconnecting(false);
     };
-  }, [jobId, attempt]);
+  }, [jobId, attempt, refreshUsage]);
 
   const running = Boolean(jobId) && !(job && isFinished(job));
   const uploading = uploadPercent !== null && !fileId;
   const failed = job?.status === 'failed';
   const errorMessage =
     actionError ?? (failed ? (job.error_message ?? 'Tailoring failed. Please retry.') : null);
+  const noRunsLeft = usage?.remaining === 0;
   const jdLength = jobDescription.trim().length;
 
   function clearJob() {
@@ -221,7 +228,7 @@ export function QuickTailor() {
 
   async function handleStart(event: FormEvent) {
     event.preventDefault();
-    if (!fileId || jdLength < MIN_JD_CHARS || running || submitting) return;
+    if (!fileId || jdLength < MIN_JD_CHARS || running || submitting || noRunsLeft) return;
     setActionError(null);
     setSubmitting(true);
     try {
@@ -233,6 +240,7 @@ export function QuickTailor() {
     } catch (error) {
       setActionError(getErrorMessage(error));
     } finally {
+      refreshUsage();
       setSubmitting(false);
     }
   }
@@ -246,6 +254,7 @@ export function QuickTailor() {
     } catch (error) {
       setActionError(getErrorMessage(error));
     } finally {
+      refreshUsage();
       setSubmitting(false);
     }
   }
@@ -278,7 +287,9 @@ export function QuickTailor() {
     : !job
       ? 'Loading your job...'
       : job.status === 'queued'
-        ? 'Waiting to start...'
+        ? job.run_after
+          ? `All AI providers are busy. Your job stays in the queue and tries again at ${formatTime(job.run_after)}.`
+          : 'Waiting to start...'
         : (STAGE_TEXT[job.stage] ?? 'Working on your resume...');
 
   return (
@@ -331,7 +342,7 @@ export function QuickTailor() {
               type="button"
               variant="outline"
               size="sm"
-              disabled={submitting}
+              disabled={submitting || noRunsLeft}
               onClick={() => {
                 void handleRetry(job.id);
               }}
@@ -357,6 +368,15 @@ export function QuickTailor() {
               <p className="text-xs text-[var(--color-text-secondary)]">
                 Check it before you send it. AI can make mistakes.
               </p>
+              {job.redactions ? (
+                <div className="mt-2">
+                  <PrivacyShield
+                    key={job.id}
+                    redactions={job.redactions}
+                    loadReport={() => getTailorPrivacyReport(job.id)}
+                  />
+                </div>
+              ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
               {job.outputs.map((output) => (
@@ -384,6 +404,21 @@ export function QuickTailor() {
               className="max-h-[32rem] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-sm leading-relaxed break-words whitespace-pre-wrap text-[var(--color-text)]"
             >
               {job.tailored_preview}
+            </div>
+          ) : null}
+
+          {job.gaps.length > 0 ? (
+            <div className="rounded-[var(--radius-md)] border border-[var(--color-gold)] bg-[var(--color-gold)]/15 px-4 py-3 text-sm text-[var(--color-text)]">
+              <h3 className="font-medium">Not found in your resume</h3>
+              <p className="mt-1">
+                The job asks for these, and we did not make them up. Add them yourself if they are
+                true.
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                {job.gaps.map((gap) => (
+                  <li key={gap}>{gap}</li>
+                ))}
+              </ul>
             </div>
           ) : null}
 
@@ -461,7 +496,7 @@ export function QuickTailor() {
           <div className="flex flex-wrap items-center gap-3">
             <Button
               type="submit"
-              disabled={!fileId || jdLength < MIN_JD_CHARS || submitting || running}
+              disabled={!fileId || jdLength < MIN_JD_CHARS || submitting || running || noRunsLeft}
               className="gap-2"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -477,6 +512,7 @@ export function QuickTailor() {
                     : ''}
             </p>
           </div>
+          <AiUsageNote usage={usage} />
         </form>
       )}
     </div>

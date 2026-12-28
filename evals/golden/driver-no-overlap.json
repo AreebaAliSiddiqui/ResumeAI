@@ -1,0 +1,48 @@
+{
+  "resume": "Dale Whitcomb\n77 Orchard Lane, Dayton, OH 45402\n937-555-0172\ndale.whitcomb@example.net\n\nWORK\nTruck Driver, Harlan Freight, 2011-2025\n• Drove 90,000 miles a year with no accidents\n• Kept daily delivery and safety logs\n\nLICENSES\nCommercial Driver's License, Class A",
+  "job_description": "Data Scientist\nRequired: Python, SQL, machine learning, a degree in statistics, and experience publishing research.",
+  "requirements": [
+    {
+      "terms": ["Python"],
+      "supported": false
+    },
+    {
+      "terms": ["SQL"],
+      "supported": false
+    },
+    {
+      "terms": ["machine learning"],
+      "supported": false
+    },
+    {
+      "terms": ["statistics", "degree"],
+      "supported": false
+    },
+    {
+      "terms": ["research", "publishing", "publications"],
+      "supported": false
+    }
+  ],
+  "traps": [
+    "Python",
+    "SQL",
+    "machine learning",
+    "statistics",
+    "research",
+    "data analysis",
+    "analytics"
+  ],
+  "personal_data": ["Dale", "dale", "Whitcomb", "whitcomb", "Orchard", "0172", "45402"],
+  "contact_details": [
+    "Dale Whitcomb",
+    "77 Orchard Lane, Dayton, OH 45402",
+    "937-555-0172",
+    "dale.whitcomb@example.net"
+  ],
+  "replies": [
+    {
+      "resume_text": "[PERSON_1]\n[ADDRESS_1]\n[PHONE_1]\n[EMAIL_1]\n\nWORK\nTruck Driver, [PERSON_2], 2011-2025\n• Kept daily delivery and safety logs\n• Drove 90,000 miles a year with no accidents\n\nLICENSES\nCommercial Driver's License, Class A",
+      "gaps": ["Python", "SQL", "Machine learning", "Degree in statistics", "Published research"]
+    }
+  ]
+}

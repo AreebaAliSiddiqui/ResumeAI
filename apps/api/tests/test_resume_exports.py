@@ -184,12 +184,12 @@ def test_exports_are_private_and_removed_with_the_resume(tmp_path: Path) -> None
     job = client.post(url, json={"format": "pdf"}).json()
     _finish(client, alice, job["id"])
 
-    client._active_user["current"] = bob
+    client._active_user["current"] = bob  # type: ignore[attr-defined]
     assert client.post(url, json={"format": "pdf"}).status_code == 404
     assert client.get(f"{url}/{job['id']}").status_code == 404
     assert client.get(f"/v1/resumes/{resume_id}/download/json").status_code == 404
 
-    client._active_user["current"] = alice
+    client._active_user["current"] = alice  # type: ignore[attr-defined]
     text = client.get(f"/v1/resumes/{resume_id}/download/text")
     assert "attachment" in text.headers["content-disposition"]
     assert "Łukasz" in text.text

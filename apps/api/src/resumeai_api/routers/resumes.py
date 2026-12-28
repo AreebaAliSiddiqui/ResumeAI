@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import JSONResponse
 
 from resumeai_api.core.auth import get_current_user
+from resumeai_api.core.llm import get_llm_gateway
 from resumeai_api.models.user import User
 from resumeai_api.schemas.resume import (
     CreateResumeRequest,
@@ -103,7 +104,8 @@ def import_resume_upload(
                 content_type=file.content_type,
                 settings=request.app.state.settings,
                 session=session,
-                user_id=user.id,
+                user=user,
+                gateway=get_llm_gateway(request.app) if use_llm else None,
                 title=title,
                 create_draft=create_draft,
                 use_llm=use_llm,
@@ -128,7 +130,8 @@ def import_pasted_resume(
                 text=payload.text,
                 settings=request.app.state.settings,
                 session=session,
-                user_id=user.id,
+                user=user,
+                gateway=get_llm_gateway(request.app) if payload.use_llm else None,
                 title=payload.title,
                 create_draft=payload.create_draft,
                 use_llm=payload.use_llm,

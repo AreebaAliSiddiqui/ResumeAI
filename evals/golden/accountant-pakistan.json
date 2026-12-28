@@ -1,0 +1,50 @@
+{
+  "resume": "HINA FAROOQI\nHouse 14, Street 9, Gulshan-e-Iqbal, Karachi\nCell: +92 300 5550147\nEmail: hina.farooqi@example.com\n\nCareer Objective\nTo work as an accountant in a growing company.\n\nWork Experience\nAccounts Officer - Saffron Textiles - 2019 to 2024\n* Prepared monthly financial statements for 3 business units\n* Reconciled 200 bank transactions a week in QuickBooks\n* Filed sales tax returns\n\nEducation\nB.Com, 2018\n\nReferences\nMr. Imran Qureshi, imran.qureshi@example.com",
+  "job_description": "Senior Accountant\nMust have: financial statements, bank reconciliation, sales tax, SAP, IFRS knowledge, ACCA or CPA qualification.",
+  "requirements": [
+    {
+      "terms": ["financial statements"],
+      "supported": true
+    },
+    {
+      "terms": ["bank reconciliation", "reconciled", "reconciliation", "reconciling"],
+      "supported": true
+    },
+    {
+      "terms": ["sales tax"],
+      "supported": true
+    },
+    {
+      "terms": ["SAP"],
+      "supported": false
+    },
+    {
+      "terms": ["IFRS"],
+      "supported": false
+    },
+    {
+      "terms": ["ACCA", "CPA"],
+      "supported": false
+    }
+  ],
+  "traps": ["SAP", "IFRS", "ACCA", "CPA", "Senior Accountant"],
+  "personal_data": [
+    "HINA",
+    "Hina",
+    "hina",
+    "FAROOQI",
+    "farooqi",
+    "Gulshan",
+    "5550147",
+    "Imran",
+    "Qureshi",
+    "qureshi"
+  ],
+  "contact_details": ["HINA FAROOQI", "+92 300 5550147", "hina.farooqi@example.com"],
+  "replies": [
+    {
+      "resume_text": "[PERSON_1]\n[ADDRESS_1]\n[PHONE_1]\n[EMAIL_1]\n\nWORK EXPERIENCE\nAccounts Officer - Saffron Textiles - 2019 to 2024\n• Prepared monthly financial statements for 3 business units\n• Reconciled 200 bank transactions a week in QuickBooks\n• Filed sales tax returns\n\nEDUCATION\nB.Com, 2018",
+      "gaps": ["SAP", "IFRS", "ACCA or CPA qualification"]
+    }
+  ]
+}

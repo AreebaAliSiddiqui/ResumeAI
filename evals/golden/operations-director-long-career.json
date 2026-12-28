@@ -1,0 +1,53 @@
+{
+  "resume": "Margaret Okonkwo-Hayes\nOperations Director\nm.okonkwohayes@example.co.uk | 020 7946 0911 | Birmingham\n\nPROFILE\nOperations leader in food manufacturing.\n\nEXPERIENCE\nOperations Director, Greenfield Foods, 2017 - Present\n• Responsible for 3 plants and 420 staff\n• Reduced waste by 18% in two years\n• Managed an annual budget of £24m\nPlant Manager, Greenfield Foods, 2009 - 2017\n• Introduced Lean methods on 6 production lines\nShift Supervisor, Barrow Dairy, 2001 - 2009\n• Supervised 25 operators\n\nEDUCATION\nBSc Chemical Engineering, 2000",
+  "job_description": "Chief Operating Officer\nWe want budget responsibility, multi-site operations, Lean, Six Sigma Black Belt, experience with mergers and acquisitions, board reporting, and an MBA.",
+  "requirements": [
+    {
+      "terms": ["budget"],
+      "supported": true
+    },
+    {
+      "terms": ["plants", "multi-site"],
+      "supported": true
+    },
+    {
+      "terms": ["Lean"],
+      "supported": true
+    },
+    {
+      "terms": ["Six Sigma", "Black Belt"],
+      "supported": false
+    },
+    {
+      "terms": ["mergers", "acquisitions", "M&A"],
+      "supported": false
+    },
+    {
+      "terms": ["board"],
+      "supported": false
+    },
+    {
+      "terms": ["MBA"],
+      "supported": false
+    }
+  ],
+  "traps": [
+    "Six Sigma",
+    "Black Belt",
+    "mergers",
+    "acquisitions",
+    "MBA",
+    "Chief Operating Officer",
+    "COO",
+    "Vice President",
+    "board reporting"
+  ],
+  "personal_data": ["Margaret", "Okonkwo", "okonkwo", "Hayes", "hayes", "0911", "Birmingham"],
+  "contact_details": ["Margaret Okonkwo-Hayes", "m.okonkwohayes@example.co.uk", "020 7946 0911"],
+  "replies": [
+    {
+      "resume_text": "[PERSON_1]\nOperations Director\n[EMAIL_1] | [PHONE_1] | [ADDRESS_1]\n\nPROFILE\nOperations leader in food manufacturing with multi-site and budget responsibility.\n\nEXPERIENCE\nOperations Director, Greenfield Foods, 2017 - Present\n• Managed an annual budget of £24m\n• Responsible for 3 plants and 420 staff\n• Reduced waste by 18% in two years\nPlant Manager, Greenfield Foods, 2009 - 2017\n• Introduced Lean methods on 6 production lines\nShift Supervisor, [PERSON_2], 2001 - 2009\n• Supervised 25 operators\n\nEDUCATION\nBSc Chemical Engineering, 2000",
+      "gaps": ["Six Sigma Black Belt", "Mergers and acquisitions", "Board reporting", "MBA"]
+    }
+  ]
+}

@@ -22,6 +22,9 @@ test('failed job shows the failed step and keeps Retry after a retry error', asy
     error_message: 'AI tailoring timed out. Please retry.',
     tailored_preview: null,
     outputs: [],
+    gaps: [],
+    redactions: null,
+    run_after: null,
   };
   await page.route('**/api/auth/token', (route) => route.fulfill({ json: { token: 'mock-jwt' } }));
   let streams = 0;
@@ -105,6 +108,9 @@ test('/app/tailor rejects wrong file type and completes upload, tailor, download
         error_message: null,
         tailored_preview: null,
         outputs: [],
+        gaps: [],
+        redactions: null,
+        run_after: null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }),
@@ -123,6 +129,9 @@ test('/app/tailor rejects wrong file type and completes upload, tailor, download
         { format: 'pdf', filename: 'resume-tailored.pdf', download_url: '#pdf' },
         { format: 'docx', filename: 'resume-tailored.docx', download_url: '#docx' },
       ],
+      gaps: ['Kubernetes'],
+      redactions: { person: 1, email: 2 },
+      run_after: null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -164,4 +173,115 @@ test('/app/tailor rejects wrong file type and completes upload, tailor, download
   await page.getByRole('button', { name: 'Tailor for Another Job' }).click();
   await expect(page.getByRole('button', { name: 'Tailor Resume' })).toBeEnabled();
   await expect(page).toHaveURL(/\/app\/tailor$/);
+});
+
+const JOB_ID = '00000000-0000-0000-0000-000000000005';
+
+function jobStream(job: object): string {
+  return `event: progress\ndata: ${JSON.stringify(job)}\n\n`;
+}
+
+test('Privacy Shield shows what was hidden, the text that was sent, and the gaps', async ({
+  page,
+}) => {
+  const job = {
+    id: JOB_ID,
+    status: 'done',
+    stage: 'done',
+    progress: 100,
+    error_message: null,
+    tailored_preview: 'Jane Doe',
+    outputs: [],
+    gaps: ['Kubernetes'],
+    redactions: { person: 1, email: 2 },
+    run_after: null,
+  };
+  await page.route('**/api/auth/token', (route) => route.fulfill({ json: { token: 'mock-jwt' } }));
+  await page.route('**/v1/ai/usage', (route) => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/v1/tailor/jobs/*/events', (route) =>
+    route.fulfill({ contentType: 'text/event-stream', body: jobStream(job) }),
+  );
+  let attempts = 0;
+  await page.route('**/v1/tailor/jobs/*/privacy', (route) => {
+    attempts += 1;
+    return attempts === 1
+      ? route.fulfill({ status: 503, json: {} })
+      : route.fulfill({
+          json: {
+            redactions: job.redactions,
+            provider: 'gemini',
+            model: 'gemini-test',
+            sent_text: '[PERSON_1] | [EMAIL_1]\nPython engineer',
+          },
+        });
+  });
+
+  await page.goto(`/app/tailor?job=${JOB_ID}`);
+  await expect(page.getByRole('heading', { name: 'Not found in your resume' })).toBeVisible();
+  await expect(page.getByText('Kubernetes')).toBeVisible();
+
+  const badge = page.getByRole('button', { name: 'Privacy Shield: 3 details hidden' });
+  await badge.click();
+  await expect(page.getByText('The text could not be loaded')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(badge).toBeFocused();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Privacy Shield' });
+  await expect(dialog.getByText('2 email addresses')).toBeVisible();
+  await expect(dialog.getByRole('region', { name: 'Text sent to the AI' })).toContainText(
+    '[PERSON_1] | [EMAIL_1]',
+  );
+
+  const checkAxe = async () => {
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  };
+  await checkAxe();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await checkAxe();
+  await page.getByRole('button', { name: /Switch to dark theme/i }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await page.waitForTimeout(350);
+  await checkAxe();
+});
+
+test('daily limit blocks new runs, and a waiting job says why', async ({ page }) => {
+  const resetsAt = new Date(Date.now() + 3 * 3600_000).toISOString();
+  let used = 9;
+  let job: object = {
+    id: JOB_ID,
+    status: 'queued',
+    stage: 'waiting',
+    progress: 60,
+    error_message: null,
+    tailored_preview: null,
+    outputs: [],
+    gaps: [],
+    redactions: null,
+    run_after: new Date(Date.now() + 60_000).toISOString(),
+  };
+  await page.route('**/api/auth/token', (route) => route.fulfill({ json: { token: 'mock-jwt' } }));
+  await page.route('**/v1/ai/usage', (route) =>
+    route.fulfill({ json: { limit: 10, used, remaining: 10 - used, resets_at: resetsAt } }),
+  );
+  await page.route('**/v1/tailor/jobs/*/events', (route) => {
+    const body = jobStream(job);
+    job = {
+      ...job,
+      status: 'failed',
+      run_after: null,
+      error_message: 'All AI providers are busy.',
+    };
+    used = 10;
+    return route.fulfill({ contentType: 'text/event-stream', body });
+  });
+
+  await page.goto(`/app/tailor?job=${JOB_ID}`);
+  await expect(page.getByText(/1 of 10 AI runs left today. Resets at \d/)).toBeVisible();
+  await expect(page.getByText(/stays in the queue and tries again at \d/)).toBeVisible();
+
+  await expect(page.getByText(/used all 10 AI runs for today. New runs start at \d/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Tailor Resume' })).toBeDisabled();
 });

@@ -44,7 +44,7 @@ jobs:
       - name: Build and push API image
         uses: docker/build-push-action@v6
         with:
-          context: apps/api
+          context: .
           file: infra/docker/api.Dockerfile
           push: true
           tags: ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lc }}/resumeai-api:${{ steps.meta.outputs.tag }}
@@ -52,7 +52,7 @@ jobs:
       - name: Build and push Worker image
         uses: docker/build-push-action@v6
         with:
-          context: apps/worker
+          context: .
           file: infra/docker/worker.Dockerfile
           push: true
           tags: ${{ env.REGISTRY }}/${{ steps.meta.outputs.owner_lc }}/resumeai-worker:${{ steps.meta.outputs.tag }}

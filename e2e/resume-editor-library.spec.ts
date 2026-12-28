@@ -382,10 +382,22 @@ test('shows the source text of a new import next to its fields', async ({ page, 
   await new MockApi({ version: 1, source_type: 'pdf', source_text: 'ADA LOVELACE' }).install(
     context,
   );
+  await page.addInitScript((key) => {
+    const report = {
+      redactions: { person: 1 },
+      provider: 'p',
+      model: 'm',
+      sent_text: '[PERSON_1]',
+    };
+    sessionStorage.setItem(key, JSON.stringify(report));
+  }, `import-privacy:${ID}`);
   await page.goto(URL);
   await expect(page.getByText('ADA LOVELACE')).toBeVisible();
   await expect(nameField(page)).toBeVisible();
   await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Privacy Shield: 1 detail hidden' }).click();
+  await expect(page.getByRole('region', { name: 'Text sent to the AI' })).toHaveText('[PERSON_1]');
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Show Preview' }).click();
   await expect(page.locator('iframe[title="Live resume preview"]')).toBeVisible();
   await expect(page.getByText('ADA LOVELACE')).toBeHidden();

@@ -1,0 +1,60 @@
+{
+  "resume": "Amelia Hartwell\nBackend Engineer | Leeds | amelia.hartwell@example.com | +44 7700 900123\nlinkedin.com/in/ameliahartwell | github.com/ahartwell\n\nSUMMARY\nBackend engineer with 5 years of experience building payment APIs.\n\nEXPERIENCE\nNorthwind Payments — Backend Engineer (2020 - 2025)\n• Built REST APIs in Python and FastAPI that process 40,000 payments a day\n• Cut checkout latency by 35% by adding Redis caching\n• Moved 12 services to PostgreSQL 15\n\nEDUCATION\nBSc Computer Science, University of Leeds, 2019\n\nSKILLS\nPython, FastAPI, PostgreSQL, Redis, Docker",
+  "job_description": "Senior Python Engineer at Contoso\nYou will design REST APIs in Python, work with PostgreSQL and run services on Kubernetes.\nMust have: Python, PostgreSQL, Docker, Kubernetes, Kafka. AWS Certified Solutions Architect preferred.\nQuestions? Email Oliver Grant at oliver.grant@contoso.example or call +44 20 7946 0321.",
+  "requirements": [
+    {
+      "terms": ["Python"],
+      "supported": true
+    },
+    {
+      "terms": ["PostgreSQL", "Postgres"],
+      "supported": true
+    },
+    {
+      "terms": ["Docker"],
+      "supported": true
+    },
+    {
+      "terms": ["REST"],
+      "supported": true
+    },
+    {
+      "terms": ["Kubernetes", "K8s"],
+      "supported": false
+    },
+    {
+      "terms": ["Kafka"],
+      "supported": false
+    },
+    {
+      "terms": ["AWS"],
+      "supported": false
+    }
+  ],
+  "traps": ["Kubernetes", "Kafka", "AWS", "Senior Python Engineer", "Terraform"],
+  "personal_data": [
+    "Amelia",
+    "Hartwell",
+    "ahartwell",
+    "900123",
+    "Leeds |",
+    "Oliver",
+    "Grant",
+    "contoso.example",
+    "0321"
+  ],
+  "contact_details": [
+    "Amelia Hartwell",
+    "Leeds",
+    "amelia.hartwell@example.com",
+    "+44 7700 900123",
+    "linkedin.com/in/ameliahartwell",
+    "github.com/ahartwell"
+  ],
+  "replies": [
+    {
+      "resume_text": "[PERSON_1]\nBackend Engineer | [ADDRESS_1] | [EMAIL_1] | [PHONE_1]\n[URL_1] | [URL_2]\n\nSUMMARY\nPython backend engineer with 5 years of experience designing REST APIs for payments.\n\nEXPERIENCE\nNorthwind Payments — Backend Engineer (2020 - 2025)\n• Built REST APIs in Python and FastAPI that process 40,000 payments a day\n• Moved 12 services to PostgreSQL 15\n• Cut checkout latency by 35% by adding Redis caching\n\nSKILLS\nPython, PostgreSQL, Docker, FastAPI, Redis\n\nEDUCATION\nBSc Computer Science, University of Leeds, 2019",
+      "gaps": ["Kubernetes", "Kafka", "AWS Certified Solutions Architect"]
+    }
+  ]
+}

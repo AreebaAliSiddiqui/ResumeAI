@@ -1,0 +1,52 @@
+[project]
+name = "resumeai-llm"
+version = "0.1.0"
+description = "LLM gateway and Privacy Shield shared by the ResumeAI API and worker"
+requires-python = ">=3.12"
+dependencies = [
+    "en-core-web-sm",
+    "httpx>=0.28.1",
+    "presidio-analyzer>=2.2.358",
+    "pydantic>=2.10.6",
+    "pydantic-settings>=2.7.1",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15.0",
+    "pytest>=8.3.4",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.9.10",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/resumeai_llm"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests", "../../evals"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# Long word lists are easier to read as text.
+ignore = ["SIM905"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+packages = ["resumeai_llm"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=resumeai_llm --cov-report=term-missing --cov-fail-under=80"

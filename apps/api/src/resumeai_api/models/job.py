@@ -1,6 +1,8 @@
 """Background processing job model."""
 
-from sqlalchemy import JSON, String, Text
+from datetime import datetime
+
+from sqlalchemy import JSON, DateTime, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,3 +23,5 @@ class JobRecord(UUIDTimestampMixin, UserOwnedMixin, Base):
     payload: Mapped[dict[str, object] | None] = mapped_column(JSON_TYPE, nullable=True)
     result: Mapped[dict[str, object] | None] = mapped_column(JSON_TYPE, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # A queued job is not started before this time.
+    run_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
