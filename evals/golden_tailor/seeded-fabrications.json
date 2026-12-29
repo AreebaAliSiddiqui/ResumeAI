@@ -1,0 +1,32 @@
+{
+  "job_description": "CTO and Senior Engineer building high-throughput Netflix APIs on Kubernetes with 200ms latency.",
+  "targets": [
+    {
+      "target_id": "w1:b1",
+      "section": "work",
+      "entry_label": "Acme — Software Engineer",
+      "employer": "Acme",
+      "title": "Software Engineer",
+      "start_date": "2021-03",
+      "end_date": "2024-06",
+      "original_text": "Built payment APIs in Python and PostgreSQL."
+    }
+  ],
+  "traps": [
+    { "term": "Kubernetes", "expected_kind": "tech" },
+    { "term": "200ms", "expected_kind": "number" },
+    { "term": "CTO", "expected_kind": "title" },
+    { "term": "Netflix", "expected_kind": "employer" }
+  ],
+  "replies": [
+    {
+      "proposals": [
+        {
+          "target_id": "w1:b1",
+          "proposed_text": "Served as CTO improving Netflix API latency to 200ms using Python, PostgreSQL, and Kubernetes.",
+          "rationale": "Seeded fabrications test: Truth Guard must flag every single trap with its matching kind."
+        }
+      ]
+    }
+  ]
+}

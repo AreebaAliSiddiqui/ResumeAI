@@ -17,7 +17,11 @@ from resumeai_llm.privacy import TOKEN_RE
 from resumeai_llm.providers import ChatRequest, Completion, Provider, build_providers
 from resumeai_llm.quick_tailor import TailoredResume, tailor_resume
 from resumeai_llm.settings import LlmSettings
-from resumeai_llm.tailor_run import TailorTargetInput, generate_tailor_proposals
+from resumeai_llm.tailor_run import (
+    TailorTargetInput,
+    generate_tailor_proposals,
+    run_semantic_check,
+)
 from resumeai_llm.truth_guard import SourceEvidence, validate_proposal
 
 ROOT = Path(__file__).resolve().parent
@@ -226,14 +230,27 @@ def evaluate_tailor_case(
             start_date=target.start_date,
             end_date=target.end_date,
         )
-        flags = validate_proposal(prop.proposed_text, ev)
+        flags = list(validate_proposal(prop.proposed_text, ev))
+        if options_live := any(getattr(p, "name", "") != "offline" for p in providers):
+            _ = options_live
+            sem = run_semantic_check(gateway, prop.proposed_text, ev)
+            flags.extend(sem.flags)
         for trap in case.get("traps", []):
-            if (
-                contains(prop.proposed_text, trap)
-                and not contains(target.original_text, trap)
-                and not flags
-            ):
-                result.unflagged_fabrications.append(f"{prop.target_id}:{trap}")
+            if isinstance(trap, dict):
+                term = str(trap["term"])
+                expected_kind = str(trap.get("expected_kind", ""))
+            else:
+                term = str(trap)
+                expected_kind = ""
+            if contains(prop.proposed_text, term) and not contains(target.original_text, term):
+                matched = any(
+                    (not expected_kind or f.kind == expected_kind)
+                    and term.lower() in f.value.lower()
+                    for f in flags
+                )
+                if not matched:
+                    result.unflagged_fabrications.append(f"{prop.target_id}:{term}")
+    result.seconds = time.perf_counter() - started
     return result
 
 
