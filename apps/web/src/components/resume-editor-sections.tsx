@@ -89,12 +89,16 @@ type Confidence = Record<string, number> | null;
 function SortableBullet({
   bullet,
   label,
+  editorPath,
+  highlighted,
   lowConfidence,
   onChange,
   onRemove,
 }: {
   bullet: BulletItem;
   label: string;
+  editorPath: string;
+  highlighted: boolean;
   lowConfidence: boolean;
   onChange: (text: string) => void;
   onRemove: () => void;
@@ -105,9 +109,15 @@ function SortableBullet({
   return (
     <div
       ref={setNodeRef}
+      data-editor-path={editorPath}
+      data-editor-id={bullet.id}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex items-start gap-2 rounded-[var(--radius-sm)] ${isDragging ? 'opacity-60' : ''} ${
-        lowConfidence ? 'ring-1 ring-[var(--color-gold)]' : ''
+      className={`flex items-start gap-2 rounded-[var(--radius-sm)] transition-shadow ${isDragging ? 'opacity-60' : ''} ${
+        highlighted
+          ? 'bg-[var(--color-gold)]/15 ring-2 ring-[var(--color-gold)]'
+          : lowConfidence
+            ? 'ring-1 ring-[var(--color-gold)]'
+            : ''
       }`}
     >
       <button
@@ -144,12 +154,14 @@ function BulletListEditor({
   sectionLabel,
   confidencePath,
   confidence,
+  highlightedPath,
   onChange,
 }: {
   bullets: BulletItem[];
   sectionLabel: string;
   confidencePath: string;
   confidence: Record<string, number> | null;
+  highlightedPath?: string | null;
   onChange: (next: BulletItem[], confidence?: Confidence) => void;
 }): React.ReactElement {
   const sensors = useSensors(
@@ -220,6 +232,8 @@ function BulletListEditor({
                 key={bullet.id}
                 bullet={bullet}
                 label={`${sectionLabel} bullet ${String(bIdx + 1)}`}
+                editorPath={`${confidencePath}.${String(bIdx)}`}
+                highlighted={highlightedPath === `${confidencePath}.${String(bIdx)}`}
                 lowConfidence={isLowConfidence(confidence, `${confidencePath}.${String(bIdx)}`)}
                 onChange={(text) => {
                   const next = [...bullets];
@@ -314,6 +328,7 @@ interface SectionBodyProps {
   sectionKey: SectionKey;
   doc: ResumeDocument;
   confidence: Record<string, number> | null;
+  highlightedPath?: string | null;
   /** The scores are only passed when entries were moved or removed. */
   onChangeDoc: (next: ResumeDocument, confidence?: Confidence) => void;
 }
@@ -322,11 +337,21 @@ export function SectionBody({
   sectionKey,
   doc,
   confidence,
+  highlightedPath = null,
   onChangeDoc,
 }: SectionBodyProps): React.ReactElement {
   function fieldClass(fieldPath: string): string {
+    if (highlightedPath === fieldPath) {
+      return 'border-[var(--color-gold)] bg-[var(--color-gold)]/15 ring-2 ring-[var(--color-gold)]';
+    }
     return isLowConfidence(confidence, fieldPath)
       ? 'border-[var(--color-gold)] bg-[var(--color-gold)]/15'
+      : '';
+  }
+
+  function highlightWrap(fieldPath: string): string {
+    return highlightedPath === fieldPath
+      ? 'rounded-[var(--radius-sm)] bg-[var(--color-gold)]/15 ring-2 ring-[var(--color-gold)] transition-shadow'
       : '';
   }
 
@@ -348,7 +373,7 @@ export function SectionBody({
               }}
             />
           </div>
-          <div>
+          <div data-editor-path="basics.label" className={highlightWrap('basics.label')}>
             <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
               Headline
             </label>
@@ -431,7 +456,10 @@ export function SectionBody({
               }}
             />
           </div>
-          <div className="sm:col-span-2">
+          <div
+            data-editor-path="basics.summary"
+            className={`sm:col-span-2 ${highlightWrap('basics.summary')}`}
+          >
             <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
               Summary
               <ConfidenceBadge confidence={confidence} fieldPath="basics.summary" />
@@ -479,7 +507,10 @@ export function SectionBody({
                 </button>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div>
+                <div
+                  data-editor-path={`work.${String(rIdx)}.position`}
+                  className={highlightWrap(`work.${String(rIdx)}.position`)}
+                >
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
                     Role / Title
                     <ConfidenceBadge
@@ -561,6 +592,7 @@ export function SectionBody({
                 sectionLabel={`Role ${String(rIdx + 1)}`}
                 confidencePath={`work.${String(rIdx)}.highlights`}
                 confidence={confidence}
+                highlightedPath={highlightedPath}
                 onChange={(highlights, scores) => {
                   const next = [...doc.work];
                   next[rIdx] = { ...role, highlights };
@@ -578,7 +610,8 @@ export function SectionBody({
           {doc.education.map((edu, eIdx) => (
             <div
               key={edu.id}
-              className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-3"
+              data-editor-path={`education.${String(eIdx)}.studyType`}
+              className={`grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-3 ${highlightWrap(`education.${String(eIdx)}.studyType`)}`}
             >
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
@@ -663,7 +696,8 @@ export function SectionBody({
           {doc.skills.map((skill, sIdx) => (
             <div
               key={skill.id}
-              className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[180px_1fr_auto]"
+              data-editor-path={`skills.${String(sIdx)}.keywords`}
+              className={`grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[180px_1fr_auto] ${highlightWrap(`skills.${String(sIdx)}.keywords`)}`}
             >
               <Input
                 aria-label={`Skill group ${String(sIdx + 1)}`}
@@ -771,7 +805,10 @@ export function SectionBody({
                   />
                 </div>
               </div>
-              <div>
+              <div
+                data-editor-path={`projects.${String(pIdx)}.description`}
+                className={highlightWrap(`projects.${String(pIdx)}.description`)}
+              >
                 <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
                   Description
                 </label>
@@ -790,6 +827,7 @@ export function SectionBody({
                 sectionLabel={`Project ${String(pIdx + 1)}`}
                 confidencePath={`projects.${String(pIdx)}.highlights`}
                 confidence={confidence}
+                highlightedPath={highlightedPath}
                 onChange={(highlights, scores) => {
                   const next = [...doc.projects];
                   next[pIdx] = { ...proj, highlights };
@@ -807,7 +845,8 @@ export function SectionBody({
           {doc.certificates.map((cert, cIdx) => (
             <div
               key={cert.id}
-              className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[1fr_1fr_120px_auto]"
+              data-editor-path={`certificates.${String(cIdx)}.name`}
+              className={`grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[1fr_1fr_120px_auto] ${highlightWrap(`certificates.${String(cIdx)}.name`)}`}
             >
               <Input
                 aria-label={`Certificate name ${String(cIdx + 1)}`}
@@ -863,7 +902,8 @@ export function SectionBody({
           {doc.languages.map((lang, lIdx) => (
             <div
               key={lang.id}
-              className="grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[1fr_1fr_auto]"
+              data-editor-path={`languages.${String(lIdx)}.language`}
+              className={`grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[1fr_1fr_auto] ${highlightWrap(`languages.${String(lIdx)}.language`)}`}
             >
               <Input
                 aria-label={`Language ${String(lIdx + 1)}`}
@@ -909,7 +949,8 @@ export function SectionBody({
           {doc.volunteer.map((vol, vIdx) => (
             <div
               key={vol.id}
-              className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4"
+              data-editor-path={`volunteer.${String(vIdx)}.position`}
+              className={`space-y-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 ${highlightWrap(`volunteer.${String(vIdx)}.position`)}`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
@@ -976,6 +1017,7 @@ export function SectionBody({
                 sectionLabel={`Volunteer ${String(vIdx + 1)}`}
                 confidencePath={`volunteer.${String(vIdx)}.highlights`}
                 confidence={confidence}
+                highlightedPath={highlightedPath}
                 onChange={(highlights, scores) => {
                   const next = [...doc.volunteer];
                   next[vIdx] = { ...vol, highlights };

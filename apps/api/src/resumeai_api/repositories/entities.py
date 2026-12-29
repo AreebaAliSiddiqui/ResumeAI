@@ -6,6 +6,7 @@ from resumeai_api.models.account import Account
 from resumeai_api.models.audit_event import AuditEvent
 from resumeai_api.models.file import FileRecord
 from resumeai_api.models.job import JobRecord
+from resumeai_api.models.job_posting import JobPosting
 from resumeai_api.models.session import AuthSession
 from resumeai_api.repositories.base import UserScopedRepository
 
@@ -33,3 +34,8 @@ class AuthSessionRepository(UserScopedRepository[AuthSession]):
 class AccountRepository(UserScopedRepository[Account]):
     def __init__(self, session: Session) -> None:
         super().__init__(session, Account)
+
+
+class JobPostingRepository(UserScopedRepository[JobPosting]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, JobPosting)

@@ -59,6 +59,16 @@ EXPORT_QUERIES = {
         "FROM resume_versions WHERE user_id = %s ORDER BY resume_id, version"
     ),
     "jobs": "SELECT id, job_type, status, created_at FROM jobs WHERE user_id = %s",
+    "job_postings": (
+        "SELECT id, title, company, location, source_url, source_type, description, "
+        "requirements, created_at, updated_at FROM job_postings WHERE user_id = %s "
+        "ORDER BY created_at"
+    ),
+    "match_analyses": (
+        "SELECT id, resume_id, job_posting_id, resume_version, score, explanation, "
+        "results, used_llm, created_at, updated_at FROM match_analyses WHERE user_id = %s "
+        "ORDER BY created_at"
+    ),
     "ai_usage": "SELECT day, runs FROM ai_usage_days WHERE user_id = %s ORDER BY day",
     "ai_calls": (
         "SELECT job_id, task, provider, model, status, latency_ms, input_tokens, output_tokens, "

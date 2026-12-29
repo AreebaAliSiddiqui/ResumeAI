@@ -26,6 +26,7 @@ import {
   HelpCircle,
   Palette,
   Plus,
+  Radar,
   Redo2,
   RefreshCw,
   Save,
@@ -43,7 +44,10 @@ import {
   Input,
 } from '@resumeai/ui';
 
+import type { MatchEvidenceItem } from '@/lib/jobs-api';
+import { MatchRadarPanel } from '@/components/match-radar';
 import { PrivacyShield } from '@/components/privacy-shield';
+import { locateEvidence } from '@/lib/match-evidence';
 import { ResumePageFrame } from '@/components/resume-page-frame';
 import {
   KeywordsInput,
@@ -100,10 +104,15 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
   const [privacy, setPrivacy] = React.useState<PrivacyReport | null>(null);
   const [preview, setPreview] = React.useState<ResumePreview | null>(null);
   const [splitPct, setSplitPct] = React.useState(54);
-  const [mobilePane, setMobilePane] = React.useState<'edit' | 'preview'>('edit');
+  const [mobilePane, setMobilePane] = React.useState<'edit' | 'preview' | 'radar'>('edit');
+  const [rightPane, setRightPane] = React.useState<'preview' | 'radar'>('preview');
+  const [evidenceNotice, setEvidenceNotice] = React.useState<string | null>(null);
+  const [radarJobId, setRadarJobId] = React.useState('');
+  const [highlightedPath, setHighlightedPath] = React.useState<string | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
 
   const splitContainerRef = React.useRef<HTMLDivElement>(null);
+  const highlightTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const doc = history?.present.content ?? null;
   const confidence = history?.present.confidence ?? null;
@@ -186,6 +195,11 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
     if (version !== null) setSavedNotice(`Saved version ${String(version)}.`);
   }, [flush]);
 
+  const saveBeforeMatch = React.useCallback(async (): Promise<boolean> => {
+    await flush();
+    return !hasUnsavedChanges();
+  }, [flush, hasUnsavedChanges]);
+
   const updateDoc = React.useCallback(
     (content: ResumeDocument, scores?: Record<string, number> | null) => {
       setSavedNotice(null);
@@ -207,6 +221,54 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
 
   const handleRedo = React.useCallback(() => {
     setHistory((prev) => prev && redoHistory(prev));
+  }, []);
+
+  const jumpToEvidence = React.useCallback(
+    ({ field_path: evidencePath, snippet }: MatchEvidenceItem): void => {
+      if (!doc) return;
+      const { path: fieldPath, found } = locateEvidence(doc, evidencePath, snippet);
+      const sectionKey = fieldPath.split('.')[0] as SectionKey;
+      const isHidden = (doc.meta.hiddenSections ?? []).includes(sectionKey);
+      setMobilePane('edit');
+
+      if (highlightTimerRef.current) {
+        clearTimeout(highlightTimerRef.current);
+      }
+      setHighlightedPath(fieldPath);
+      highlightTimerRef.current = setTimeout(() => {
+        setHighlightedPath(null);
+      }, 2400);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const target =
+            document.querySelector<HTMLElement>(`[data-editor-path="${CSS.escape(fieldPath)}"]`) ??
+            document.querySelector<HTMLElement>(`[data-section-key="${CSS.escape(sectionKey)}"]`);
+          if (!target) return;
+          // Not smooth, as globals.css asks: moving the focus stops the scrolling, and leaves the line off-screen.
+          target.scrollIntoView({ block: 'center', behavior: 'instant' });
+          const focusable = target.matches('input, textarea, [contenteditable="true"]')
+            ? target
+            : target.querySelector<HTMLElement>('input, textarea, [contenteditable="true"]');
+          focusable?.focus({ preventScroll: true });
+        });
+      });
+
+      setEvidenceNotice(
+        isHidden
+          ? 'This section is hidden on your resume. Show it to see this line.'
+          : found
+            ? null
+            : 'This line has changed since the analysis. Re-run Match Radar to refresh.',
+      );
+    },
+    [doc],
+  );
+
+  React.useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
   }, []);
 
   // Global keyboard shortcuts (Undo/Redo, Save, Help)
@@ -475,7 +537,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
       <h1 className="sr-only">Edit resume</h1>
       {/* Top Editor Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-[min(100%,16rem)] flex-1 space-y-1">
           <Link
             href="/app/resumes"
             className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
@@ -576,12 +638,30 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
               variant="outline"
               onClick={() => {
                 setShowSource((prev) => !prev);
+                setRightPane('preview');
+                setMobilePane('preview');
               }}
             >
               <Eye className="h-4 w-4" aria-hidden="true" />
               {showSource ? 'Show Preview' : 'Show Source'}
             </Button>
           ) : null}
+          <Button
+            type="button"
+            size="sm"
+            variant={rightPane === 'radar' ? 'primary' : 'outline'}
+            aria-pressed={rightPane === 'radar'}
+            // Small screens have the tabs below.
+            className="hidden lg:inline-flex"
+            onClick={() => {
+              const next = rightPane === 'radar' ? 'preview' : 'radar';
+              setRightPane(next);
+              setMobilePane(next === 'radar' ? 'radar' : 'preview');
+            }}
+          >
+            <Radar className="h-4 w-4" aria-hidden="true" />
+            Match Radar
+          </Button>
           <Button asChild size="sm" variant="outline">
             <Link href={`/app/resumes/${resumeId}/design`} onClick={handleOpenDesign}>
               <Palette className="h-4 w-4" aria-hidden="true" />
@@ -602,13 +682,13 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
         </div>
       </div>
 
-      {/* Mobile Edit / Preview toggle */}
+      {/* Mobile Edit / Preview / Match Radar toggle */}
       <div className="flex gap-2 lg:hidden">
         <Button
           type="button"
           size="sm"
           variant={mobilePane === 'edit' ? 'primary' : 'outline'}
-          className="flex-1"
+          className="min-w-0 flex-1 px-2"
           onClick={() => {
             setMobilePane('edit');
           }}
@@ -619,12 +699,25 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
           type="button"
           size="sm"
           variant={mobilePane === 'preview' ? 'primary' : 'outline'}
-          className="flex-1"
+          className="min-w-0 flex-1 px-2"
           onClick={() => {
+            setRightPane('preview');
             setMobilePane('preview');
           }}
         >
           {showSource ? 'Original Source' : 'Live Preview'}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={mobilePane === 'radar' ? 'primary' : 'outline'}
+          className="min-w-0 flex-1 px-2"
+          onClick={() => {
+            setRightPane('radar');
+            setMobilePane('radar');
+          }}
+        >
+          Match Radar
         </Button>
       </div>
 
@@ -703,7 +796,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
       >
         {/* Left Outline Pane */}
         <div
-          className={`space-y-4 ${mobilePane === 'preview' ? 'hidden lg:block' : 'block'} lg:pr-3`}
+          className={`space-y-4 ${mobilePane !== 'edit' ? 'hidden lg:block' : 'block'} lg:pr-3`}
           style={{ width: undefined, flexBasis: `${String(splitPct)}%` }}
         >
           <DndContext
@@ -744,6 +837,7 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                       sectionKey={key}
                       doc={doc}
                       confidence={confidence}
+                      highlightedPath={highlightedPath}
                       onChangeDoc={updateDoc}
                     />
                   </SortableSectionCard>
@@ -770,13 +864,23 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
           className="hidden w-2 shrink-0 cursor-col-resize self-stretch rounded bg-transparent transition-colors hover:bg-[var(--color-primary)]/25 focus-visible:bg-[var(--color-focus-ring)] focus-visible:outline-none lg:block"
         />
 
-        {/* Right Live Preview Pane */}
+        {/* Right Live Preview / Match Radar Pane */}
         <div
           className={`min-w-0 flex-1 lg:sticky lg:top-20 lg:pl-3 ${
             mobilePane === 'edit' ? 'hidden lg:block' : 'block'
           }`}
         >
-          {showSource && record.source_text ? (
+          {rightPane === 'radar' ? (
+            <MatchRadarPanel
+              resumeId={resumeId}
+              currentResumeVersion={record.version}
+              hasUnsavedEdits={saveStatus !== 'saved'}
+              selectedJobId={radarJobId}
+              onSelectJob={setRadarJobId}
+              onBeforeRun={saveBeforeMatch}
+              onJumpToEvidence={jumpToEvidence}
+            />
+          ) : showSource && record.source_text ? (
             <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
               <h2 className="mb-2 text-sm font-semibold text-[var(--color-text)]">
                 Original Source Text ({record.source_type ?? 'text'})
@@ -805,6 +909,25 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
           )}
         </div>
       </div>
+
+      {/* Outside the panel, which is hidden on small screens while the editor shows. */}
+      {evidenceNotice ? (
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-gold)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text)] shadow-[var(--shadow-lg)]"
+        >
+          {evidenceNotice}
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setEvidenceNotice(null);
+            }}
+          >
+            Dismiss
+          </Button>
+        </div>
+      ) : null}
 
       {/* Keyboard Shortcuts Help Dialog */}
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>

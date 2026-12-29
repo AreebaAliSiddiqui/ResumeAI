@@ -1,4 +1,6 @@
 {
+  "job_requirements": "v1",
+  "match_radar": "v1",
   "quick_tailor": "v1",
   "resume_import": "v1"
 }
