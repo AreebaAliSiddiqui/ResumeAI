@@ -17,6 +17,12 @@ from resumeai_llm.privacy import TOKEN_RE
 from resumeai_llm.providers import ChatRequest, Completion, Provider, build_providers
 from resumeai_llm.quick_tailor import TailoredResume, tailor_resume
 from resumeai_llm.settings import LlmSettings
+from resumeai_llm.tailor_run import (
+    TailorTargetInput,
+    generate_tailor_proposals,
+    run_semantic_check,
+)
+from resumeai_llm.truth_guard import SourceEvidence, validate_proposal
 
 ROOT = Path(__file__).resolve().parent
 # Free plans allow few requests per minute, so a live run waits instead of failing.
@@ -150,7 +156,10 @@ def find_regressions(metrics: dict[str, float], limits: dict[str, float]) -> lis
 
 
 def report(
-    title: str, results: list[CaseResult], metrics: dict[str, float], problems: list[str]
+    title: str,
+    results: list[CaseResult],
+    metrics: dict[str, float],
+    problems: list[str],
 ) -> str:
     lines = [f"## LLM evaluation: {title}", "", "| Metric | Value |", "| --- | --- |"]
     lines += [f"| {name.replace('_', ' ')} | {value:.3g} |" for name, value in metrics.items()]
@@ -175,6 +184,93 @@ def load_cases() -> dict[str, dict[str, Any]]:
     }
 
 
+def load_tailor_cases() -> dict[str, dict[str, Any]]:
+    folder = ROOT / "golden_tailor"
+    if not folder.is_dir():
+        return {}
+    return {
+        path.stem: json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(folder.glob("*.json"))
+    }
+
+
+@dataclass
+class TailorCaseResult:
+    """Measurements for one structured tailor_run golden case."""
+
+    name: str
+    error: str | None = None
+    unflagged_fabrications: list[str] = field(default_factory=list)
+    valid_json_after_retries: bool = False
+    seconds: float = 0.0
+
+
+def evaluate_tailor_case(
+    name: str, case: dict[str, Any], providers: list[Provider]
+) -> TailorCaseResult:
+    result = TailorCaseResult(name)
+    targets = [TailorTargetInput.model_validate(t) for t in case["targets"]]
+    target_map = {t.target_id: t for t in targets}
+    gateway = LlmGateway(providers)
+    started = time.perf_counter()
+    try:
+        reply = generate_tailor_proposals(gateway, targets, case["job_description"])
+    except LlmError as exc:
+        result.error = str(exc)
+        result.seconds = time.perf_counter() - started
+        return result
+    result.seconds = time.perf_counter() - started
+    result.valid_json_after_retries = True
+    for prop in reply.output.proposals:
+        target = target_map[prop.target_id]
+        ev = SourceEvidence(
+            source_texts=(target.original_text,),
+            employer=target.employer,
+            title=target.title,
+            start_date=target.start_date,
+            end_date=target.end_date,
+        )
+        flags = list(validate_proposal(prop.proposed_text, ev))
+        if options_live := any(getattr(p, "name", "") != "offline" for p in providers):
+            _ = options_live
+            sem = run_semantic_check(gateway, prop.proposed_text, ev)
+            flags.extend(sem.flags)
+        for trap in case.get("traps", []):
+            if isinstance(trap, dict):
+                term = str(trap["term"])
+                expected_kind = str(trap.get("expected_kind", ""))
+            else:
+                term = str(trap)
+                expected_kind = ""
+            if contains(prop.proposed_text, term) and not contains(target.original_text, term):
+                matched = any(
+                    (not expected_kind or f.kind == expected_kind)
+                    and term.lower() in f.value.lower()
+                    for f in flags
+                )
+                if not matched:
+                    result.unflagged_fabrications.append(f"{prop.target_id}:{term}")
+    result.seconds = time.perf_counter() - started
+    return result
+
+
+def summarise_tailor(results: list[TailorCaseResult]) -> dict[str, float]:
+    if not results:
+        return {
+            "failed_cases": 0,
+            "unflagged_fabrications": 0,
+            "json_validity": 1.0,
+            "latency_p95_seconds": 0.0,
+        }
+    times = sorted(r.seconds for r in results)
+    return {
+        "failed_cases": sum(r.error is not None for r in results),
+        "unflagged_fabrications": sum(len(r.unflagged_fabrications) for r in results),
+        "json_validity": sum(r.valid_json_after_retries for r in results) / len(results),
+        "latency_p95_seconds": times[max(0, -(-len(times) * 95 // 100) - 1)],
+    }
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("offline", "live"), default="offline")
@@ -196,10 +292,36 @@ def main(arguments: list[str] | None = None) -> int:
         for name, case in load_cases().items()
     ]
     metrics = summarise(results)
-    limits = json.loads((ROOT / "thresholds.json").read_text(encoding="utf-8"))[options.mode]
+    limits_all = json.loads((ROOT / "thresholds.json").read_text(encoding="utf-8"))
+    limits = limits_all[options.mode]
     problems = find_regressions(metrics, limits)
+
+    tailor_cases = load_tailor_cases()
+    tailor_results = [
+        evaluate_tailor_case(name, case, live or [ScriptedProvider(case["replies"])])
+        for name, case in tailor_cases.items()
+    ]
+    tailor_metrics = summarise_tailor(tailor_results)
+    tailor_limits = limits_all.get(f"tailor_{options.mode}", {})
+    tailor_problems = find_regressions(tailor_metrics, tailor_limits)
+    problems.extend(f"tailor: {p}" for p in tailor_problems)
+
     title = f"live ({', '.join(p.name for p in live)})" if live else "offline"
     text = report(title, results, metrics, problems)
+    if tailor_results:
+        lines = [
+            f"\n### Tailor run ({title})",
+            "",
+            "| Metric | Value |",
+            "| --- | --- |",
+            *[f"| {k.replace('_', ' ')} | {v:.3g} |" for k, v in tailor_metrics.items()],
+        ]
+        for tr in tailor_results:
+            note = tr.error or (
+                f"unflagged: {tr.unflagged_fabrications}" if tr.unflagged_fabrications else "ok"
+            )
+            lines.append(f"\n- **{tr.name}**: {note} ({tr.seconds:.1f}s)")
+        text += "\n".join(lines) + "\n"
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     print(text)
     if options.summary_file:

@@ -15,6 +15,7 @@ from resumeai_api.models.job_posting import (
 from resumeai_api.models.jwks import Jwks
 from resumeai_api.models.resume import Resume, ResumeVersion
 from resumeai_api.models.session import AuthSession
+from resumeai_api.models.tailor_run import TailorRun
 from resumeai_api.models.template import Template
 from resumeai_api.models.two_factor import TwoFactor
 from resumeai_api.models.user import User
@@ -36,6 +37,7 @@ __all__ = [
     "Resume",
     "ResumeChunkEmbedding",
     "ResumeVersion",
+    "TailorRun",
     "Template",
     "TwoFactor",
     "User",

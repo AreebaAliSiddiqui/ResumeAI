@@ -538,6 +538,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tailor/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the current user's tailor runs */
+        get: operations["get_all_tailor_runs_v1_tailor_runs_get"];
+        put?: never;
+        /** Create and queue a structured tailor run */
+        post: operations["start_tailor_run_v1_tailor_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tailor/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a tailor run with snapshot, proposals, and Truth Guard flags */
+        get: operations["read_tailor_run_v1_tailor_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tailor/runs/{run_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply a decision, edit, flag confirmation, bulk action, or undo */
+        post: operations["post_tailor_run_decision_v1_tailor_runs__run_id__decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tailor/runs/{run_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream tailor run progress over Server-Sent Events */
+        get: operations["stream_tailor_run_events_v1_tailor_runs__run_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tailor/runs/{run_id}/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show the redacted text sent to the AI provider for a tailor run */
+        get: operations["read_tailor_run_privacy_v1_tailor_runs__run_id__privacy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tailor/runs/{run_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a failed tailor run */
+        post: operations["post_retry_tailor_run_v1_tailor_runs__run_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tailor/runs/{run_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atomically save a verified tailor run as a new resume */
+        post: operations["post_save_tailor_run_v1_tailor_runs__run_id__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tailor/runs/{run_id}/semantic-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-run the semantic Truth Guard check for a proposal */
+        post: operations["post_retry_semantic_check_v1_tailor_runs__run_id__semantic_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/templates": {
         parameters: {
             query?: never;
@@ -813,6 +950,31 @@ export interface components {
             file_id: string;
             /** Job Description */
             job_description: string;
+        };
+        /** CreateTailorRunRequest */
+        CreateTailorRunRequest: {
+            /**
+             * Job Posting Id
+             * Format: uuid
+             */
+            job_posting_id: string;
+            /**
+             * Length
+             * @default same
+             * @enum {string}
+             */
+            length: "shorter" | "same" | "longer";
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /**
+             * Tone
+             * @default balanced
+             * @enum {string}
+             */
+            tone: "concise" | "balanced" | "confident";
         };
         /** DeleteAccountRequest */
         DeleteAccountRequest: {
@@ -1241,6 +1403,20 @@ export interface components {
             /** Url */
             url?: string | null;
         };
+        /** ProposalDecisionRequest */
+        ProposalDecisionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accept" | "reject" | "edit" | "confirm_flags" | "accept_all" | "reject_all" | "undo";
+            /** Edited Text */
+            edited_text?: string | null;
+            /** Revision */
+            revision: number;
+            /** Target Id */
+            target_id?: string | null;
+        };
         /**
          * ReadinessChecks
          * @description Dependency check statuses for /readyz.
@@ -1574,6 +1750,13 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** RetrySemanticCheckRequest */
+        RetrySemanticCheckRequest: {
+            /** Revision */
+            revision: number;
+            /** Target Id */
+            target_id: string;
+        };
         /**
          * RunMatchRadarRequest
          * @description Run Match Radar for a saved job against a target resume.
@@ -1589,6 +1772,35 @@ export interface components {
              * @default true
              */
             use_llm: boolean;
+        };
+        /** SaveTailorRunRequest */
+        SaveTailorRunRequest: {
+            /** Revision */
+            revision: number;
+            /** Title */
+            title?: string | null;
+        };
+        /** SaveTailorRunResponse */
+        SaveTailorRunResponse: {
+            /**
+             * Already Saved
+             * @default false
+             */
+            already_saved: boolean;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Saved Resume Id
+             * Format: uuid
+             */
+            saved_resume_id: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
         };
         /** SessionSummary */
         SessionSummary: {
@@ -1698,6 +1910,164 @@ export interface components {
             format: string;
         };
         /**
+         * TailorProposalSchema
+         * @description One addressable proposal inside a tailor run.
+         */
+        TailorProposalSchema: {
+            /**
+             * Decision
+             * @default pending
+             * @enum {string}
+             */
+            decision: "pending" | "accepted" | "edited" | "rejected";
+            /** Edited Flags */
+            edited_flags?: components["schemas"]["TruthFlagSchema"][] | null;
+            /** Edited Rules Ran */
+            edited_rules_ran?: boolean | null;
+            /** Edited Semantic Error */
+            edited_semantic_error?: string | null;
+            /** Edited Semantic Status */
+            edited_semantic_status?: ("passed" | "flagged" | "unverified") | null;
+            /** Edited Text */
+            edited_text?: string | null;
+            /** Entry Id */
+            entry_id?: string | null;
+            /**
+             * Entry Label
+             * @default
+             */
+            entry_label: string;
+            /** Flags */
+            flags?: components["schemas"]["TruthFlagSchema"][];
+            /** Original Text */
+            original_text: string;
+            /** Proposed Flags */
+            proposed_flags?: components["schemas"]["TruthFlagSchema"][] | null;
+            /** Proposed Rules Ran */
+            proposed_rules_ran?: boolean | null;
+            /** Proposed Semantic Error */
+            proposed_semantic_error?: string | null;
+            /** Proposed Semantic Status */
+            proposed_semantic_status?: ("passed" | "flagged" | "unverified") | null;
+            /** Proposed Text */
+            proposed_text: string;
+            /**
+             * Rationale
+             * @default
+             */
+            rationale: string;
+            /**
+             * Rules Ran
+             * @default false
+             */
+            rules_ran: boolean;
+            /** Section */
+            section: string;
+            /** Semantic Error */
+            semantic_error?: string | null;
+            /**
+             * Semantic Status
+             * @default unverified
+             * @enum {string}
+             */
+            semantic_status: "passed" | "flagged" | "unverified";
+            /** Source Ids */
+            source_ids: string[];
+            /** Target Id */
+            target_id: string;
+        };
+        /**
+         * TailorRunCounts
+         * @description Summary counts shown beside Save and in the change summary.
+         */
+        TailorRunCounts: {
+            /** Accepted */
+            accepted: number;
+            /** Edited */
+            edited: number;
+            /** Flagged Unconfirmed */
+            flagged_unconfirmed: number;
+            /** Pending */
+            pending: number;
+            /** Rejected */
+            rejected: number;
+            /** Total */
+            total: number;
+            /** Unverified */
+            unverified: number;
+        };
+        /** TailorRunResponse */
+        TailorRunResponse: {
+            /**
+             * Can Undo
+             * @default false
+             */
+            can_undo: boolean;
+            counts: components["schemas"]["TailorRunCounts"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error Message */
+            error_message?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Job Posting Id
+             * Format: uuid
+             */
+            job_posting_id: string;
+            /**
+             * Length
+             * @enum {string}
+             */
+            length: "shorter" | "same" | "longer";
+            /** Model */
+            model?: string | null;
+            /** Privacy Report */
+            privacy_report?: {
+                [key: string]: unknown;
+            } | null;
+            /** Proposals */
+            proposals: components["schemas"]["TailorProposalSchema"][];
+            /** Provider */
+            provider?: string | null;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Resume Snapshot */
+            resume_snapshot: {
+                [key: string]: unknown;
+            };
+            /** Revision */
+            revision: number;
+            /** Saved Resume Id */
+            saved_resume_id?: string | null;
+            /** Source Resume Version */
+            source_resume_version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "processing" | "completed" | "failed";
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "concise" | "balanced" | "confident";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * TemplateResponse
          * @description Serialized resume template metadata.
          */
@@ -1723,6 +2093,32 @@ export interface components {
             preview_image_url: string | null;
             /** Slug */
             slug: string;
+        };
+        /**
+         * TruthFlagSchema
+         * @description One deterministic or semantic Truth Guard flag attached to a proposal.
+         */
+        TruthFlagSchema: {
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "date" | "title" | "employer" | "tech" | "semantic";
+            /** Reason */
+            reason: string;
+            /**
+             * Source
+             * @default rule
+             * @enum {string}
+             */
+            source: "rule" | "semantic";
+            /** Value */
+            value: string;
         };
         /**
          * UpdateJobPostingRequest
@@ -3097,6 +3493,290 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TailorJobResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_all_tailor_runs_v1_tailor_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailorRunResponse"][];
+                };
+            };
+        };
+    };
+    start_tailor_run_v1_tailor_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTailorRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailorRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_tailor_run_v1_tailor_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailorRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_tailor_run_decision_v1_tailor_runs__run_id__decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailorRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_tailor_run_events_v1_tailor_runs__run_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_tailor_run_privacy_v1_tailor_runs__run_id__privacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_retry_tailor_run_v1_tailor_runs__run_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailorRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_save_tailor_run_v1_tailor_runs__run_id__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTailorRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveTailorRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_retry_semantic_check_v1_tailor_runs__run_id__semantic_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetrySemanticCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailorRunResponse"];
                 };
             };
             /** @description Validation Error */

@@ -29,6 +29,7 @@ from resumeai_api.routers.resume_exports import router as resume_exports_router
 from resumeai_api.routers.resumes import router as resumes_router
 from resumeai_api.routers.resumes import templates_router
 from resumeai_api.routers.tailor import router as tailor_router
+from resumeai_api.routers.tailor_runs import router as tailor_runs_router
 from resumeai_api.routers.uploads import router as uploads_router
 from resumeai_api.services.health import check_database_engine, check_r2_endpoint, check_valkey
 from resumeai_api.services.storage import create_storage_prefix_deleter
@@ -104,6 +105,7 @@ def create_app(
     app.include_router(ai_router)
     app.include_router(uploads_router)
     app.include_router(tailor_router)
+    app.include_router(tailor_runs_router)
     app.include_router(resumes_router)
     app.include_router(jobs_router)
     app.include_router(templates_router)

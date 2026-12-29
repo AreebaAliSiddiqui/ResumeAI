@@ -517,6 +517,46 @@
         "title": "CreateTailorJobRequest",
         "type": "object"
       },
+      "CreateTailorRunRequest": {
+        "properties": {
+          "job_posting_id": {
+            "format": "uuid",
+            "title": "Job Posting Id",
+            "type": "string"
+          },
+          "length": {
+            "default": "same",
+            "enum": [
+              "shorter",
+              "same",
+              "longer"
+            ],
+            "title": "Length",
+            "type": "string"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "tone": {
+            "default": "balanced",
+            "enum": [
+              "concise",
+              "balanced",
+              "confident"
+            ],
+            "title": "Tone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume_id",
+          "job_posting_id"
+        ],
+        "title": "CreateTailorRunRequest",
+        "type": "object"
+      },
       "DeleteAccountRequest": {
         "properties": {
           "confirmation": {
@@ -1498,6 +1538,57 @@
         "title": "ProjectItem",
         "type": "object"
       },
+      "ProposalDecisionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "accept",
+              "reject",
+              "edit",
+              "confirm_flags",
+              "accept_all",
+              "reject_all",
+              "undo"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "edited_text": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Text"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          }
+        },
+        "required": [
+          "revision",
+          "action"
+        ],
+        "title": "ProposalDecisionRequest",
+        "type": "object"
+      },
       "ReadinessChecks": {
         "description": "Dependency check statuses for /readyz.",
         "properties": {
@@ -2243,6 +2334,25 @@
         "title": "ResumeVersionSummaryResponse",
         "type": "object"
       },
+      "RetrySemanticCheckRequest": {
+        "properties": {
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "target_id"
+        ],
+        "title": "RetrySemanticCheckRequest",
+        "type": "object"
+      },
       "RunMatchRadarRequest": {
         "description": "Run Match Radar for a saved job against a target resume.",
         "properties": {
@@ -2261,6 +2371,67 @@
           "resume_id"
         ],
         "title": "RunMatchRadarRequest",
+        "type": "object"
+      },
+      "SaveTailorRunRequest": {
+        "properties": {
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "SaveTailorRunRequest",
+        "type": "object"
+      },
+      "SaveTailorRunResponse": {
+        "properties": {
+          "already_saved": {
+            "default": false,
+            "title": "Already Saved",
+            "type": "boolean"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "saved_resume_id": {
+            "format": "uuid",
+            "title": "Saved Resume Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "saved_resume_id",
+          "title",
+          "version"
+        ],
+        "title": "SaveTailorRunResponse",
         "type": "object"
       },
       "SessionSummary": {
@@ -2517,6 +2688,426 @@
         "title": "TailorOutputFile",
         "type": "object"
       },
+      "TailorProposalSchema": {
+        "description": "One addressable proposal inside a tailor run.",
+        "properties": {
+          "decision": {
+            "default": "pending",
+            "enum": [
+              "pending",
+              "accepted",
+              "edited",
+              "rejected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "edited_flags": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TruthFlagSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Flags"
+          },
+          "edited_rules_ran": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Rules Ran"
+          },
+          "edited_semantic_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Semantic Error"
+          },
+          "edited_semantic_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "passed",
+                  "flagged",
+                  "unverified"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Semantic Status"
+          },
+          "edited_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Text"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "entry_label": {
+            "default": "",
+            "title": "Entry Label",
+            "type": "string"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/TruthFlagSchema"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "original_text": {
+            "title": "Original Text",
+            "type": "string"
+          },
+          "proposed_flags": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TruthFlagSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Flags"
+          },
+          "proposed_rules_ran": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Rules Ran"
+          },
+          "proposed_semantic_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Semantic Error"
+          },
+          "proposed_semantic_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "passed",
+                  "flagged",
+                  "unverified"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Semantic Status"
+          },
+          "proposed_text": {
+            "title": "Proposed Text",
+            "type": "string"
+          },
+          "rationale": {
+            "default": "",
+            "title": "Rationale",
+            "type": "string"
+          },
+          "rules_ran": {
+            "default": false,
+            "title": "Rules Ran",
+            "type": "boolean"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "semantic_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semantic Error"
+          },
+          "semantic_status": {
+            "default": "unverified",
+            "enum": [
+              "passed",
+              "flagged",
+              "unverified"
+            ],
+            "title": "Semantic Status",
+            "type": "string"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Ids",
+            "type": "array"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "section",
+          "source_ids",
+          "original_text",
+          "proposed_text"
+        ],
+        "title": "TailorProposalSchema",
+        "type": "object"
+      },
+      "TailorRunCounts": {
+        "description": "Summary counts shown beside Save and in the change summary.",
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "integer"
+          },
+          "flagged_unconfirmed": {
+            "title": "Flagged Unconfirmed",
+            "type": "integer"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unverified": {
+            "title": "Unverified",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "pending",
+          "accepted",
+          "edited",
+          "rejected",
+          "flagged_unconfirmed",
+          "unverified"
+        ],
+        "title": "TailorRunCounts",
+        "type": "object"
+      },
+      "TailorRunResponse": {
+        "properties": {
+          "can_undo": {
+            "default": false,
+            "title": "Can Undo",
+            "type": "boolean"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/TailorRunCounts"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_posting_id": {
+            "format": "uuid",
+            "title": "Job Posting Id",
+            "type": "string"
+          },
+          "length": {
+            "enum": [
+              "shorter",
+              "same",
+              "longer"
+            ],
+            "title": "Length",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "privacy_report": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Report"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/TailorProposalSchema"
+            },
+            "title": "Proposals",
+            "type": "array"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "resume_snapshot": {
+            "additionalProperties": true,
+            "title": "Resume Snapshot",
+            "type": "object"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "saved_resume_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Resume Id"
+          },
+          "source_resume_version": {
+            "title": "Source Resume Version",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "processing",
+              "completed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "concise",
+              "balanced",
+              "confident"
+            ],
+            "title": "Tone",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "resume_id",
+          "job_posting_id",
+          "tone",
+          "length",
+          "status",
+          "source_resume_version",
+          "revision",
+          "resume_snapshot",
+          "proposals",
+          "counts",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TailorRunResponse",
+        "type": "object"
+      },
       "TemplateResponse": {
         "description": "Serialized resume template metadata.",
         "properties": {
@@ -2580,6 +3171,52 @@
           "preview_image_url"
         ],
         "title": "TemplateResponse",
+        "type": "object"
+      },
+      "TruthFlagSchema": {
+        "description": "One deterministic or semantic Truth Guard flag attached to a proposal.",
+        "properties": {
+          "confirmed": {
+            "default": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "number",
+              "date",
+              "title",
+              "employer",
+              "tech",
+              "semantic"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "default": "rule",
+            "enum": [
+              "rule",
+              "semantic"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "value",
+          "reason"
+        ],
+        "title": "TruthFlagSchema",
         "type": "object"
       },
       "UpdateJobPostingRequest": {
@@ -4646,6 +5283,401 @@
         "summary": "Retry a failed Quick Tailor job",
         "tags": [
           "tailor"
+        ]
+      }
+    },
+    "/v1/tailor/runs": {
+      "get": {
+        "operationId": "get_all_tailor_runs_v1_tailor_runs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TailorRunResponse"
+                  },
+                  "title": "Response Get All Tailor Runs V1 Tailor Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List the current user's tailor runs",
+        "tags": [
+          "tailor-runs"
+        ]
+      },
+      "post": {
+        "operationId": "start_tailor_run_v1_tailor_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTailorRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create and queue a structured tailor run",
+        "tags": [
+          "tailor-runs"
+        ]
+      }
+    },
+    "/v1/tailor/runs/{run_id}": {
+      "get": {
+        "operationId": "read_tailor_run_v1_tailor_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a tailor run with snapshot, proposals, and Truth Guard flags",
+        "tags": [
+          "tailor-runs"
+        ]
+      }
+    },
+    "/v1/tailor/runs/{run_id}/decisions": {
+      "post": {
+        "operationId": "post_tailor_run_decision_v1_tailor_runs__run_id__decisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply a decision, edit, flag confirmation, bulk action, or undo",
+        "tags": [
+          "tailor-runs"
+        ]
+      }
+    },
+    "/v1/tailor/runs/{run_id}/events": {
+      "get": {
+        "operationId": "stream_tailor_run_events_v1_tailor_runs__run_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream tailor run progress over Server-Sent Events",
+        "tags": [
+          "tailor-runs"
+        ]
+      }
+    },
+    "/v1/tailor/runs/{run_id}/privacy": {
+      "get": {
+        "operationId": "read_tailor_run_privacy_v1_tailor_runs__run_id__privacy_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Tailor Run Privacy V1 Tailor Runs  Run Id  Privacy Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Show the redacted text sent to the AI provider for a tailor run",
+        "tags": [
+          "tailor-runs"
+        ]
+      }
+    },
+    "/v1/tailor/runs/{run_id}/retry": {
+      "post": {
+        "operationId": "post_retry_tailor_run_v1_tailor_runs__run_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry a failed tailor run",
+        "tags": [
+          "tailor-runs"
+        ]
+      }
+    },
+    "/v1/tailor/runs/{run_id}/save": {
+      "post": {
+        "operationId": "post_save_tailor_run_v1_tailor_runs__run_id__save_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTailorRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveTailorRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Atomically save a verified tailor run as a new resume",
+        "tags": [
+          "tailor-runs"
+        ]
+      }
+    },
+    "/v1/tailor/runs/{run_id}/semantic-check": {
+      "post": {
+        "operationId": "post_retry_semantic_check_v1_tailor_runs__run_id__semantic_check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetrySemanticCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Re-run the semantic Truth Guard check for a proposal",
+        "tags": [
+          "tailor-runs"
         ]
       }
     },
