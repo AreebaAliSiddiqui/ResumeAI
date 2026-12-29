@@ -462,9 +462,7 @@ def apply_decision(
             prev_by_id: dict[str, dict[str, Any]] = {
                 str(d["target_id"]): d["previous"]
                 for d in deltas_raw
-                if isinstance(d, dict)
-                and "target_id" in d
-                and isinstance(d.get("previous"), dict)
+                if isinstance(d, dict) and "target_id" in d and isinstance(d.get("previous"), dict)
             }
             for idx, prop in enumerate(proposals):
                 tid = str(prop.get("target_id"))
