@@ -26,6 +26,10 @@ uv run python ../../evals/run.py --mode live --provider gemini   # needs GEMINI_
 
 `thresholds.json` holds the limits for each mode. The run exits with an error when one is missed.
 
+## Bullet rewrites
+
+`golden_bullet/` checks the one-click rewrites of the Bullet Strength meter. A trap may only be in a rewrite that Truth Guard blocked, and each case needs at least one rewrite that can be used.
+
 ## Adding a case
 
 Add a JSON file to `golden/`. `requirements` maps each requirement to its accepted spellings and says whether the resume supports it. `traps` are things that a model is tempted to invent. Matching ignores case and respects word boundaries. `personal_data` must never be sent, and `contact_details` must be in the final resume. `replies` are the offline replies in order; use more than one to test a repair.

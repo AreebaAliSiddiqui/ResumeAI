@@ -28,6 +28,8 @@ class StorageService(Protocol):
 
     def read_object_header(self, object_key: str, byte_count: int = 64) -> bytes: ...
 
+    def read_object(self, object_key: str, max_bytes: int) -> bytes: ...
+
     def delete_object(self, object_key: str) -> None: ...
 
 
@@ -127,6 +129,26 @@ class S3StorageService:
                     detail="Uploaded object was not found in storage.",
                 ) from exc
             raise _storage_unavailable() from exc
+
+    def read_object(self, object_key: str, max_bytes: int) -> bytes:
+        """Download a whole object, refusing one that is larger than max_bytes."""
+        try:
+            resp = self._client.get_object(Bucket=self._bucket, Key=object_key)
+            with closing(resp["Body"]) as body:
+                # One byte over the limit is enough to notice that it is too large.
+                data = bytes(body.read(max_bytes + 1))
+        except (ClientError, BotoCoreError) as exc:
+            if _is_not_found(exc):
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="The file is no longer in storage.",
+                ) from exc
+            raise _storage_unavailable() from exc
+        if len(data) > max_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="The file is too large."
+            )
+        return data
 
     def delete_object(self, object_key: str) -> None:
         self._client.delete_object(Bucket=self._bucket, Key=object_key)

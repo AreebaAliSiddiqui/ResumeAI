@@ -136,6 +136,11 @@ def _format_inline(raw: str) -> tuple[str, str]:
     return plain, rich
 
 
+def plain_inline(raw: str) -> str:
+    """The text of a bullet or paragraph without the formatting of the editor."""
+    return _format_inline(raw)[0]
+
+
 def _entry(
     title: str | None,
     subtitle: str | None,

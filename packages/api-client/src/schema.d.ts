@@ -138,6 +138,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bullets/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest rewrites of one bullet, checked by Truth Guard */
+        post: operations["post_rewrite_bullet_v1_bullets_rewrite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bullets/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Score resume bullets, optionally against a saved job */
+        post: operations["post_score_bullets_v1_bullets_score_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/feature-flags/{flag_key}": {
         parameters: {
             query?: never;
@@ -393,6 +427,23 @@ export interface paths {
         };
         /** Get the status and download link of an export */
         get: operations["read_export_v1_resumes__resume_id__exports__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resumes/{resume_id}/exports/{job_id}/ats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Re-parse an exported PDF like an applicant tracking system */
+        get: operations["read_ats_report_v1_resumes__resume_id__exports__job_id__ats_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -791,6 +842,80 @@ export interface components {
             used: number;
         };
         /**
+         * AtsField
+         * @description What the resume says, and what was read back from the PDF.
+         */
+        AtsField: {
+            /** Expected */
+            expected: string;
+            /** Extracted */
+            extracted?: string | null;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "found" | "unclear" | "missing";
+        };
+        /**
+         * AtsFlag
+         * @description One formatting problem that can stop a parser from reading the resume.
+         */
+        AtsFlag: {
+            /** Examples */
+            examples?: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "no_text" | "multi_column" | "table" | "header_footer" | "image" | "icon" | "missing_field";
+            /** Message */
+            message: string;
+            /** Pages */
+            pages?: number[];
+            /**
+             * Penalty
+             * @description Points taken off the score.
+             */
+            penalty: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * AtsReport
+         * @description ATS Lens result for one exported PDF.
+         */
+        AtsReport: {
+            /** Fields */
+            fields: components["schemas"]["AtsField"][];
+            /** Flags */
+            flags: components["schemas"]["AtsFlag"][];
+            /**
+             * Lines
+             * @description Text lines in the order a parser reads them.
+             */
+            lines: components["schemas"]["AtsTextLine"][];
+            /** Page Count */
+            page_count: number;
+            /** Score */
+            score: number;
+            /**
+             * Truncated
+             * @description The PDF has more pages or lines than were checked.
+             */
+            truncated: boolean;
+        };
+        /** AtsTextLine */
+        AtsTextLine: {
+            /** Page */
+            page: number;
+            /** Text */
+            text: string;
+        };
+        /**
          * BasicsSection
          * @description JSON Resume-compatible candidate header & summary section.
          */
@@ -835,6 +960,40 @@ export interface components {
             use_llm: boolean;
         };
         /**
+         * BulletCriterionScore
+         * @description One part of the score, with advice.
+         */
+        BulletCriterionScore: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "action_verb" | "result" | "relevance" | "length";
+            /** Label */
+            label: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "strong" | "fair" | "weak";
+            /** Max Score */
+            max_score: number;
+            /** Message */
+            message: string;
+            /** Score */
+            score: number;
+        };
+        /** BulletInput */
+        BulletInput: {
+            /** Id */
+            id: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /**
          * BulletItem
          * @description Single achievement or responsibility bullet with a stable identifier.
          */
@@ -848,6 +1007,44 @@ export interface components {
              * @default
              */
             text: string;
+        };
+        /**
+         * BulletRewriteSchema
+         * @description A suggested rewrite. Only a ``passed`` one may be applied.
+         */
+        BulletRewriteSchema: {
+            /** Flags */
+            flags: components["schemas"]["TruthFlagSchema"][];
+            /** Rationale */
+            rationale: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "blocked" | "unverified";
+            strength: components["schemas"]["BulletStrength"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * BulletStrength
+         * @description How strong a bullet is, from 0 to 100.
+         */
+        BulletStrength: {
+            /** Criteria */
+            criteria: components["schemas"]["BulletCriterionScore"][];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "strong" | "fair" | "weak";
+            /**
+             * Matched Terms
+             * @description Terms of the job that the bullet mentions.
+             */
+            matched_terms?: string[];
+            /** Score */
+            score: number;
         };
         /**
          * CertificateItem
@@ -1758,6 +1955,26 @@ export interface components {
             target_id: string;
         };
         /**
+         * RewriteBulletRequest
+         * @description The resume as it is in the editor, and the bullet to rewrite.
+         */
+        RewriteBulletRequest: {
+            /** Bullet Id */
+            bullet_id: string;
+            content: components["schemas"]["ResumeDocument"];
+            /** Job Posting Id */
+            job_posting_id?: string | null;
+        };
+        /** RewriteBulletResponse */
+        RewriteBulletResponse: {
+            original_strength: components["schemas"]["BulletStrength"];
+            /** Original Text */
+            original_text: string;
+            privacy: components["schemas"]["PrivacyReport"];
+            /** Rewrites */
+            rewrites: components["schemas"]["BulletRewriteSchema"][];
+        };
+        /**
          * RunMatchRadarRequest
          * @description Run Match Radar for a saved job against a target resume.
          */
@@ -1801,6 +2018,26 @@ export interface components {
             title: string;
             /** Version */
             version: number;
+        };
+        /**
+         * ScoreBulletsRequest
+         * @description Bullets as they are in the editor, saved or not.
+         */
+        ScoreBulletsRequest: {
+            /** Bullets */
+            bullets: components["schemas"]["BulletInput"][];
+            /** Job Posting Id */
+            job_posting_id?: string | null;
+        };
+        /**
+         * ScoreBulletsResponse
+         * @description Scores by bullet ID. Empty bullets have none.
+         */
+        ScoreBulletsResponse: {
+            /** Scores */
+            scores: {
+                [key: string]: components["schemas"]["BulletStrength"];
+            };
         };
         /** SessionSummary */
         SessionSummary: {
@@ -2490,6 +2727,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiUsageResponse"];
+                };
+            };
+        };
+    };
+    post_rewrite_bullet_v1_bullets_rewrite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewriteBulletRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewriteBulletResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_score_bullets_v1_bullets_score_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoreBulletsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreBulletsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3222,6 +3525,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResumeExportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_ats_report_v1_resumes__resume_id__exports__job_id__ats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtsReport"];
                 };
             };
             /** @description Validation Error */

@@ -3,9 +3,11 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
+from botocore.exceptions import ClientError  # type: ignore[import-untyped]
+from fastapi import HTTPException
 
 from resumeai_api.core.config import Settings
-from resumeai_api.services.storage import create_storage_prefix_deleter
+from resumeai_api.services.storage import build_storage_service, create_storage_prefix_deleter
 
 
 def _settings(**overrides: str | None) -> Settings:
@@ -40,3 +42,22 @@ def test_deleter_removes_every_page_and_rejects_empty_prefix() -> None:
 
     with pytest.raises(ValueError, match="empty"):
         delete_prefix("/")
+
+
+def test_read_object_limits_the_size_and_reports_missing_files() -> None:
+    client = MagicMock()
+    with patch("resumeai_api.services.storage.boto3.client", return_value=client):
+        storage = build_storage_service(_settings())
+    assert storage is not None
+    client.get_object.return_value["Body"].read.return_value = b"12345"
+    assert storage.read_object("u1/a", 5) == b"12345"
+    with pytest.raises(HTTPException) as too_large:
+        storage.read_object("u1/a", 4)
+    assert too_large.value.status_code == 413
+
+    for code, expected in (("NoSuchKey", 404), ("SlowDown", 503)):
+        response = {"Error": {"Code": code}, "ResponseMetadata": {"HTTPStatusCode": expected}}
+        client.get_object.side_effect = ClientError(response, "GetObject")
+        with pytest.raises(HTTPException) as failed:
+            storage.read_object("u1/a", 5)
+        assert failed.value.status_code == expected

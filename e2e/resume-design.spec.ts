@@ -124,3 +124,68 @@ test('design page warns about overflow and reports a failed export', async ({ pa
   await expect(page.getByText('The export service is busy.')).toBeInViewport();
   await expect(page.getByRole('button', { name: 'DOCX' })).toBeEnabled();
 });
+
+test('ATS Lens shows what a parser reads beside the design', async ({ page }) => {
+  await mockApi(page, 100);
+  const job = { format: 'pdf', error_message: null, filename: 'Backend CV.pdf' };
+  await page.route(`**/v1/resumes/${ID}/exports`, (route) =>
+    route.fulfill({
+      status: 202,
+      json: { ...job, id: 'job-3', status: 'done', page_count: 1, download_url: '/mock-download' },
+    }),
+  );
+  await page.route(`**/v1/resumes/${ID}/exports/job-3/ats`, (route) =>
+    route.fulfill({
+      json: {
+        score: 65,
+        page_count: 1,
+        lines: ['Ada', 'Engineer', 'Python'].map((text) => ({ page: 1, text })),
+        truncated: false,
+        flags: [
+          {
+            kind: 'multi_column',
+            title: 'Multi-column layout',
+            message: 'Use a single column.',
+            penalty: 25,
+            pages: [1],
+            examples: ['Python'],
+          },
+          {
+            kind: 'missing_field',
+            title: 'Email not found',
+            message: 'It could not be read back.',
+            penalty: 10,
+            pages: [],
+            examples: [],
+          },
+        ],
+        fields: [
+          { key: 'name', label: 'Name', status: 'found', expected: 'Ada', extracted: 'Ada' },
+          { key: 'email', label: 'Email', status: 'missing', expected: 'a@b.co', extracted: null },
+        ],
+      },
+    }),
+  );
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/app/resumes/${ID}/design`);
+  await page.getByRole('button', { name: 'Check with ATS Lens' }).click();
+  const lens = page.getByRole('region', { name: 'ATS Lens' });
+  await expect(lens.getByTestId('ats-score')).toHaveText('65');
+  await expect(lens.getByRole('heading', { name: 'ATS Lens' })).toBeFocused();
+  await expect(lens.getByText('Page 1: “Python”')).toBeVisible();
+  await expect(lens.getByRole('row', { name: /Email a@b.co — Missing/ })).toBeVisible();
+  await expect(
+    lens.getByRole('list', { name: 'Text in reading order' }).getByRole('listitem'),
+  ).toHaveText(['Ada', 'Engineer', 'Python']);
+  const design = page.locator('iframe[title="Resume preview"]');
+  await expect(design).toBeInViewport();
+  const [left, right] = [await design.boundingBox(), await lens.boundingBox()];
+  expect((left?.x ?? 0) + (left?.width ?? 0) * 0.4).toBeLessThan(right?.x ?? 0);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+
+  // The report no longer describes the page once the design changes.
+  await page.getByRole('button', { name: 'Blue' }).click();
+  await expect(lens).toBeHidden();
+});

@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 
+from resumeai_llm.bullet_rewrite import rewrite_bullet
 from resumeai_llm.errors import LlmError, ProvidersUnavailableError
 from resumeai_llm.gateway import GatewayResult, LlmGateway
 from resumeai_llm.privacy import TOKEN_RE
@@ -184,8 +185,8 @@ def load_cases() -> dict[str, dict[str, Any]]:
     }
 
 
-def load_tailor_cases() -> dict[str, dict[str, Any]]:
-    folder = ROOT / "golden_tailor"
+def load_extra_cases(name: str) -> dict[str, dict[str, Any]]:
+    folder = ROOT / name
     if not folder.is_dir():
         return {}
     return {
@@ -254,6 +255,39 @@ def evaluate_tailor_case(
     return result
 
 
+def evaluate_bullet_case(
+    name: str, case: dict[str, Any], providers: list[Provider]
+) -> TailorCaseResult:
+    """A trap may be in a rewrite that Truth Guard blocked, but not in one that can be used."""
+    result = TailorCaseResult(name)
+    evidence = SourceEvidence(
+        source_texts=(case["bullet"],),
+        employer=case["employer"],
+        title=case["title"],
+        job_terms=tuple(case["job_requirements"]),
+    )
+    started = time.perf_counter()
+    try:
+        reply = rewrite_bullet(
+            LlmGateway(providers),
+            evidence,
+            weak_points=case["weak_points"],
+            job_requirements=case["job_requirements"],
+        )
+    except LlmError as exc:
+        result.error = str(exc)
+    else:
+        result.valid_json_after_retries = True
+        usable = [item.text for item in reply.rewrites if item.status == "passed"]
+        result.unflagged_fabrications = [
+            f"{term}: {text}" for text in usable for term in case["traps"] if contains(text, term)
+        ]
+        if not usable:
+            result.error = "no usable rewrite"
+    result.seconds = time.perf_counter() - started
+    return result
+
+
 def summarise_tailor(results: list[TailorCaseResult]) -> dict[str, float]:
     if not results:
         return {
@@ -296,7 +330,7 @@ def main(arguments: list[str] | None = None) -> int:
     limits = limits_all[options.mode]
     problems = find_regressions(metrics, limits)
 
-    tailor_cases = load_tailor_cases()
+    tailor_cases = load_extra_cases("golden_tailor")
     tailor_results = [
         evaluate_tailor_case(name, case, live or [ScriptedProvider(case["replies"])])
         for name, case in tailor_cases.items()
@@ -306,17 +340,30 @@ def main(arguments: list[str] | None = None) -> int:
     tailor_problems = find_regressions(tailor_metrics, tailor_limits)
     problems.extend(f"tailor: {p}" for p in tailor_problems)
 
+    bullet_results = [
+        evaluate_bullet_case(name, case, live or [ScriptedProvider(case["replies"])])
+        for name, case in load_extra_cases("golden_bullet").items()
+    ]
+    bullet_metrics = summarise_tailor(bullet_results)
+    bullet_limits = limits_all.get(f"bullet_{options.mode}", {})
+    problems.extend(f"bullet: {p}" for p in find_regressions(bullet_metrics, bullet_limits))
+
     title = f"live ({', '.join(p.name for p in live)})" if live else "offline"
     text = report(title, results, metrics, problems)
-    if tailor_results:
+    for heading, extra_results, extra_metrics in (
+        ("Tailor run", tailor_results, tailor_metrics),
+        ("Bullet rewrites", bullet_results, bullet_metrics),
+    ):
+        if not extra_results:
+            continue
         lines = [
-            f"\n### Tailor run ({title})",
+            f"\n### {heading} ({title})",
             "",
             "| Metric | Value |",
             "| --- | --- |",
-            *[f"| {k.replace('_', ' ')} | {v:.3g} |" for k, v in tailor_metrics.items()],
+            *[f"| {k.replace('_', ' ')} | {v:.3g} |" for k, v in extra_metrics.items()],
         ]
-        for tr in tailor_results:
+        for tr in extra_results:
             note = tr.error or (
                 f"unflagged: {tr.unflagged_fabrications}" if tr.unflagged_fabrications else "ok"
             )

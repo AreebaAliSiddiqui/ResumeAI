@@ -1,5 +1,7 @@
 """Check that the preview and the exported PDF look the same for every template and page size.
 
+Also checks that ATS Lens reads every field back and finds no problem in our own templates.
+
 Uses Gotenberg by default, like production:
     uv run python scripts/check_render_parity.py --gotenberg-url http://localhost:3030
 Without Docker, a local Chromium works too:
@@ -24,6 +26,7 @@ from resumeai_api.rendering.design import CSS_PX_PER_MM, TEMPLATES, ResolvedStyl
 from resumeai_api.rendering.render import render_html
 from resumeai_api.rendering.view import build_view
 from resumeai_api.schemas.resume import PageSize, ResumeDocument, ResumeStyle
+from resumeai_api.services.ats_lens import analyze_pdf
 
 # Share of pixels that may differ. Text is smoothed differently on screen and in a PDF, so the
 # images are blurred slightly first and only clear differences count.
@@ -170,6 +173,10 @@ def run(screenshot: Screenshot, print_pdf: PrintPdf, output: Path | None) -> lis
             if share > MAX_DIFFERENCE:
                 problems.append(f"{name}: preview and PDF differ by {share:.3%}")
             pages, text = pdf_text(pdf)
+            report = analyze_pdf(pdf, sample_resume())
+            if report.score < 100 or any(f.status != "found" for f in report.fields):
+                kinds = [flag.title for flag in report.flags]
+                problems.append(f"{name}: ATS Lens scored {report.score}, flags {kinds}")
             if pages != 1 or "Łukaszewska" not in text:
                 problems.append(f"{name}: expected one page with the full name, got {pages}")
 

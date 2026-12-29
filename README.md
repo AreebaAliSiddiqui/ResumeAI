@@ -144,7 +144,17 @@ runs and imports use the built-in parser.
 - **Prompts** are in [`prompts/`](prompts/README.md). Run the [evaluations](evals/README.md) after
   changing one.
 
-### 9. Pre-commit hooks
+### 9. Bullet Strength and ATS Lens
+
+- **Bullet Strength** scores every bullet in the resume editor on its action verb, measurable result,
+  relevance to the selected job and length. The rules are in
+  [`bullet_strength.py`](apps/api/src/resumeai_api/services/bullet_strength.py) and use no AI, so
+  the same text always gets the same score. The word lists are English. One-click rewrites need an AI
+  key and count as one AI run. Truth Guard checks each one, and only those that pass can be used.
+- **ATS Lens** on the Design & Export page reads the exported PDF back and shows its text order,
+  fields and formatting problems. It needs the PDF export set up as in step 7.
+
+### 10. Pre-commit hooks
 
 ```bash
 pre-commit install

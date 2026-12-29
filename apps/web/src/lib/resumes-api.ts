@@ -421,7 +421,7 @@ async function request(path: string, init: RequestOptions = {}): Promise<Respons
   return response;
 }
 
-async function requestJson<T>(path: string, init: RequestOptions = {}): Promise<T> {
+export async function requestJson<T>(path: string, init: RequestOptions = {}): Promise<T> {
   const response = await request(path, init);
   if (response.status === 204) {
     return undefined as T;

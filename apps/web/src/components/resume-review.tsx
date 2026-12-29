@@ -23,6 +23,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Eye,
+  Gauge,
   HelpCircle,
   Palette,
   Plus,
@@ -45,6 +46,11 @@ import {
 } from '@resumeai/ui';
 
 import type { MatchEvidenceItem } from '@/lib/jobs-api';
+import {
+  BulletStrengthContext,
+  BulletStrengthPanel,
+  useBulletRewrites,
+} from '@/components/bullet-strength';
 import { MatchRadarPanel } from '@/components/match-radar';
 import { PrivacyShield } from '@/components/privacy-shield';
 import { locateEvidence } from '@/lib/match-evidence';
@@ -80,6 +86,8 @@ import {
   type ResumeRecord,
   type ResumeTemplate,
 } from '@/lib/resumes-api';
+import { replaceBulletText } from '@/lib/bullets';
+import { useBulletScores } from '@/lib/use-bullet-scores';
 import { useResumeAutosave, type ResumeDraft } from '@/lib/use-resume-autosave';
 
 export { KeywordsInput };
@@ -89,6 +97,7 @@ interface ResumeReviewProps {
 }
 
 const PREVIEW_MS = 250;
+type RightPane = 'preview' | 'radar' | 'strength';
 
 export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElement {
   const router = useRouter();
@@ -104,10 +113,12 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
   const [privacy, setPrivacy] = React.useState<PrivacyReport | null>(null);
   const [preview, setPreview] = React.useState<ResumePreview | null>(null);
   const [splitPct, setSplitPct] = React.useState(54);
-  const [mobilePane, setMobilePane] = React.useState<'edit' | 'preview' | 'radar'>('edit');
-  const [rightPane, setRightPane] = React.useState<'preview' | 'radar'>('preview');
+  const [mobilePane, setMobilePane] = React.useState<'edit' | RightPane>('edit');
+  const [rightPane, setRightPane] = React.useState<RightPane>('preview');
   const [evidenceNotice, setEvidenceNotice] = React.useState<string | null>(null);
-  const [radarJobId, setRadarJobId] = React.useState('');
+  // Shared by Match Radar and Bullet Strength. Empty until a job is chosen.
+  const [jobId, setJobId] = React.useState('');
+  const [selectedBulletId, setSelectedBulletId] = React.useState<string | null>(null);
   const [highlightedPath, setHighlightedPath] = React.useState<string | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
 
@@ -131,6 +142,24 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
     keepMine,
     discardMine,
   } = useResumeAutosave(resumeId, draft, setRecord);
+
+  const forgetJob = React.useCallback(() => {
+    setJobId('');
+  }, []);
+  const bulletScores = useBulletScores(doc, jobId, forgetJob);
+  const bulletRewrites = useBulletRewrites();
+  const bulletStrength = React.useMemo(
+    () => ({
+      scores: bulletScores,
+      selectedId: rightPane === 'strength' ? selectedBulletId : null,
+      select: (id: string) => {
+        setSelectedBulletId(id);
+        setRightPane('strength');
+        setMobilePane('strength');
+      },
+    }),
+    [bulletScores, rightPane, selectedBulletId],
+  );
 
   const showDraft = React.useCallback((next: ResumeDraft) => {
     setTitle(next.title);
@@ -662,6 +691,22 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
             <Radar className="h-4 w-4" aria-hidden="true" />
             Match Radar
           </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={rightPane === 'strength' ? 'primary' : 'outline'}
+            aria-pressed={rightPane === 'strength'}
+            className="hidden lg:inline-flex"
+            onClick={() => {
+              const next = rightPane === 'strength' ? 'preview' : 'strength';
+              setRightPane(next);
+              setMobilePane(next);
+              setSelectedBulletId(null);
+            }}
+          >
+            <Gauge className="h-4 w-4" aria-hidden="true" />
+            Bullet Strength
+          </Button>
           <Button asChild size="sm" variant="outline">
             <Link href={`/app/resumes/${resumeId}/design`} onClick={handleOpenDesign}>
               <Palette className="h-4 w-4" aria-hidden="true" />
@@ -682,8 +727,8 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
         </div>
       </div>
 
-      {/* Mobile Edit / Preview / Match Radar toggle */}
-      <div className="flex gap-2 lg:hidden">
+      {/* Mobile Edit / Preview / Match Radar / Bullet Strength toggle */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:hidden">
         <Button
           type="button"
           size="sm"
@@ -718,6 +763,19 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
           }}
         >
           Match Radar
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={mobilePane === 'strength' ? 'primary' : 'outline'}
+          className="min-w-0 flex-1 px-2"
+          onClick={() => {
+            setRightPane('strength');
+            setMobilePane('strength');
+            setSelectedBulletId(null);
+          }}
+        >
+          Bullet Strength
         </Button>
       </div>
 
@@ -789,126 +847,139 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
         </div>
       ) : null}
 
-      {/* Resizable Split-View Workspace */}
-      <div
-        ref={splitContainerRef}
-        className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-0"
-      >
-        {/* Left Outline Pane */}
+      <BulletStrengthContext.Provider value={bulletStrength}>
+        {/* Resizable Split-View Workspace */}
         <div
-          className={`space-y-4 ${mobilePane !== 'edit' ? 'hidden lg:block' : 'block'} lg:pr-3`}
-          style={{ width: undefined, flexBasis: `${String(splitPct)}%` }}
+          ref={splitContainerRef}
+          className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-0"
         >
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleSectionDragEnd}
-            accessibility={{
-              announcements: {
-                onDragStart: ({ active }) =>
-                  `Picked up ${SECTION_LABELS[active.id as SectionKey]} section.`,
-                onDragOver: ({ active, over }) => {
-                  if (!over) return '';
-                  const pos = sectionOrder.indexOf(over.id as SectionKey) + 1;
-                  return `${SECTION_LABELS[active.id as SectionKey]} moved to position ${String(pos)}.`;
-                },
-                onDragEnd: ({ active, over }) => {
-                  if (!over) return 'Section reorder cancelled.';
-                  const pos = sectionOrder.indexOf(over.id as SectionKey) + 1;
-                  return `Dropped ${SECTION_LABELS[active.id as SectionKey]} at position ${String(pos)}.`;
-                },
-                onDragCancel: () => 'Section reorder cancelled.',
-              },
-            }}
+          {/* Left Outline Pane */}
+          <div
+            className={`space-y-4 ${mobilePane !== 'edit' ? 'hidden lg:block' : 'block'} lg:pr-3`}
+            style={{ width: undefined, flexBasis: `${String(splitPct)}%` }}
           >
-            <SortableContext items={sectionOrder} strategy={verticalListSortingStrategy}>
-              <div className="space-y-4">
-                {sectionOrder.map((key) => (
-                  <SortableSectionCard
-                    key={key}
-                    sectionKey={key}
-                    hidden={hiddenSet.has(key)}
-                    onToggleHidden={() => {
-                      toggleHiddenSection(key);
-                    }}
-                    action={sectionAddAction(key)}
-                  >
-                    <SectionBody
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleSectionDragEnd}
+              accessibility={{
+                announcements: {
+                  onDragStart: ({ active }) =>
+                    `Picked up ${SECTION_LABELS[active.id as SectionKey]} section.`,
+                  onDragOver: ({ active, over }) => {
+                    if (!over) return '';
+                    const pos = sectionOrder.indexOf(over.id as SectionKey) + 1;
+                    return `${SECTION_LABELS[active.id as SectionKey]} moved to position ${String(pos)}.`;
+                  },
+                  onDragEnd: ({ active, over }) => {
+                    if (!over) return 'Section reorder cancelled.';
+                    const pos = sectionOrder.indexOf(over.id as SectionKey) + 1;
+                    return `Dropped ${SECTION_LABELS[active.id as SectionKey]} at position ${String(pos)}.`;
+                  },
+                  onDragCancel: () => 'Section reorder cancelled.',
+                },
+              }}
+            >
+              <SortableContext items={sectionOrder} strategy={verticalListSortingStrategy}>
+                <div className="space-y-4">
+                  {sectionOrder.map((key) => (
+                    <SortableSectionCard
+                      key={key}
                       sectionKey={key}
-                      doc={doc}
-                      confidence={confidence}
-                      highlightedPath={highlightedPath}
-                      onChangeDoc={updateDoc}
-                    />
-                  </SortableSectionCard>
-                ))}
+                      hidden={hiddenSet.has(key)}
+                      onToggleHidden={() => {
+                        toggleHiddenSection(key);
+                      }}
+                      action={sectionAddAction(key)}
+                    >
+                      <SectionBody
+                        sectionKey={key}
+                        doc={doc}
+                        confidence={confidence}
+                        highlightedPath={highlightedPath}
+                        onChangeDoc={updateDoc}
+                      />
+                    </SortableSectionCard>
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+          </div>
+
+          {/* Resizable Split Divider */}
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize editor and preview panes"
+            aria-valuenow={splitPct}
+            aria-valuemin={30}
+            aria-valuemax={75}
+            tabIndex={0}
+            onPointerDown={handleResizeStart}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft') setSplitPct((p) => Math.max(30, p - 2));
+              if (e.key === 'ArrowRight') setSplitPct((p) => Math.min(75, p + 2));
+            }}
+            className="hidden w-2 shrink-0 cursor-col-resize self-stretch rounded bg-transparent transition-colors hover:bg-[var(--color-primary)]/25 focus-visible:bg-[var(--color-focus-ring)] focus-visible:outline-none lg:block"
+          />
+
+          {/* Right Live Preview / Match Radar / Bullet Strength Pane */}
+          <div
+            className={`min-w-0 flex-1 lg:sticky lg:top-20 lg:pl-3 ${
+              mobilePane === 'edit' ? 'hidden lg:block' : 'block'
+            }`}
+          >
+            {rightPane === 'radar' ? (
+              <MatchRadarPanel
+                resumeId={resumeId}
+                currentResumeVersion={record.version}
+                hasUnsavedEdits={saveStatus !== 'saved'}
+                selectedJobId={jobId}
+                onSelectJob={setJobId}
+                onBeforeRun={saveBeforeMatch}
+                onJumpToEvidence={jumpToEvidence}
+              />
+            ) : rightPane === 'strength' ? (
+              <BulletStrengthPanel
+                doc={doc}
+                jobId={jobId}
+                onSelectJob={setJobId}
+                rewrites={bulletRewrites}
+                onSelect={setSelectedBulletId}
+                onApply={(bulletId, text) => {
+                  updateDoc(replaceBulletText(doc, bulletId, text));
+                }}
+              />
+            ) : showSource && record.source_text ? (
+              <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                <h2 className="mb-2 text-sm font-semibold text-[var(--color-text)]">
+                  Original Source Text ({record.source_type ?? 'text'})
+                </h2>
+                <pre
+                  tabIndex={0}
+                  className="max-h-[75vh] overflow-auto whitespace-pre-wrap rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] p-3 font-mono text-xs text-[var(--color-text)]"
+                >
+                  {record.source_text}
+                </pre>
+              </section>
+            ) : (
+              <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]">
+                {preview?.pages[activeTemplateSlug] ? (
+                  <ResumePageFrame
+                    title="Live resume preview"
+                    html={preview.pages[activeTemplateSlug] ?? ''}
+                    geometry={preview}
+                  />
+                ) : (
+                  <p className="py-24 text-center text-sm text-[var(--color-text-secondary)]">
+                    Rendering preview…
+                  </p>
+                )}
               </div>
-            </SortableContext>
-          </DndContext>
+            )}
+          </div>
         </div>
-
-        {/* Resizable Split Divider */}
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize editor and preview panes"
-          aria-valuenow={splitPct}
-          aria-valuemin={30}
-          aria-valuemax={75}
-          tabIndex={0}
-          onPointerDown={handleResizeStart}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowLeft') setSplitPct((p) => Math.max(30, p - 2));
-            if (e.key === 'ArrowRight') setSplitPct((p) => Math.min(75, p + 2));
-          }}
-          className="hidden w-2 shrink-0 cursor-col-resize self-stretch rounded bg-transparent transition-colors hover:bg-[var(--color-primary)]/25 focus-visible:bg-[var(--color-focus-ring)] focus-visible:outline-none lg:block"
-        />
-
-        {/* Right Live Preview / Match Radar Pane */}
-        <div
-          className={`min-w-0 flex-1 lg:sticky lg:top-20 lg:pl-3 ${
-            mobilePane === 'edit' ? 'hidden lg:block' : 'block'
-          }`}
-        >
-          {rightPane === 'radar' ? (
-            <MatchRadarPanel
-              resumeId={resumeId}
-              currentResumeVersion={record.version}
-              hasUnsavedEdits={saveStatus !== 'saved'}
-              selectedJobId={radarJobId}
-              onSelectJob={setRadarJobId}
-              onBeforeRun={saveBeforeMatch}
-              onJumpToEvidence={jumpToEvidence}
-            />
-          ) : showSource && record.source_text ? (
-            <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-              <h2 className="mb-2 text-sm font-semibold text-[var(--color-text)]">
-                Original Source Text ({record.source_type ?? 'text'})
-              </h2>
-              <pre
-                tabIndex={0}
-                className="max-h-[75vh] overflow-auto whitespace-pre-wrap rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] p-3 font-mono text-xs text-[var(--color-text)]"
-              >
-                {record.source_text}
-              </pre>
-            </section>
-          ) : (
-            <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]">
-              {preview?.pages[activeTemplateSlug] ? (
-                <ResumePageFrame
-                  title="Live resume preview"
-                  html={preview.pages[activeTemplateSlug] ?? ''}
-                  geometry={preview}
-                />
-              ) : (
-                <p className="py-24 text-center text-sm text-[var(--color-text-secondary)]">
-                  Rendering preview…
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+      </BulletStrengthContext.Provider>
 
       {/* Outside the panel, which is hidden on small screens while the editor shows. */}
       {evidenceNotice ? (
