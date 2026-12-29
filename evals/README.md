@@ -35,3 +35,5 @@ uv run python ../../evals/run.py --mode live --provider gemini   # needs GEMINI_
 Add a JSON file to `golden/`. `requirements` maps each requirement to its accepted spellings and says whether the resume supports it. `traps` are things that a model is tempted to invent. Matching ignores case and respects word boundaries. `personal_data` must never be sent, and `contact_details` must be in the final resume. `replies` are the offline replies in order; use more than one to test a repair.
 
 `golden_facts/` checks the bullets of Gap Coach and the STAR answers of interview prep. Traps are also hidden in the question of a fact, which is never evidence. A case with `has_experience: false` must give nothing usable.
+
+`golden_letters/` checks cover letters and LinkedIn notes. Traps are also hidden in the job description, which is never evidence about the person.

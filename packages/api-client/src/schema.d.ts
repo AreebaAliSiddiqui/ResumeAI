@@ -365,6 +365,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/jobs/{job_id}/letters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Letters of a saved job, and the resumes they can be based on */
+        get: operations["get_letters_v1_jobs__job_id__letters_get"];
+        put?: never;
+        /** Write a cover letter or recruiter message, checked by Truth Guard */
+        post: operations["post_letter_v1_jobs__job_id__letters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/jobs/{job_id}/match": {
         parameters: {
             query?: never;
@@ -377,6 +395,92 @@ export interface paths {
         put?: never;
         /** Run Match Radar comparing a saved job against a resume */
         post: operations["match_job_to_resume_v1_jobs__job_id__match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/letters/{letter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save an edited letter */
+        put: operations["put_letter_v1_letters__letter_id__put"];
+        post?: never;
+        /** Delete a letter */
+        delete: operations["remove_letter_v1_letters__letter_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/letters/{letter_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a letter with Truth Guard after an edit */
+        post: operations["post_check_v1_letters__letter_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/letters/{letter_id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export a cover letter that passed Truth Guard as PDF or DOCX */
+        post: operations["post_export_v1_letters__letter_id__exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/letters/{letter_id}/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the status and download link of a cover letter export */
+        get: operations["get_export_v1_letters__letter_id__exports__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/letters/{letter_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Render a cover letter in the design of its resume */
+        get: operations["get_preview_v1_letters__letter_id__preview_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1549,6 +1653,27 @@ export interface components {
             /** Requirement */
             requirement: string;
         };
+        /** JobLettersResponse */
+        JobLettersResponse: {
+            /** Job Company */
+            job_company: string | null;
+            /**
+             * Job Posting Id
+             * Format: uuid
+             */
+            job_posting_id: string;
+            /** Job Title */
+            job_title: string;
+            /** Letters */
+            letters: components["schemas"]["LetterResponse"][];
+            /**
+             * Resumes
+             * @description Tailored for this job first.
+             */
+            resumes: components["schemas"]["LetterResume"][];
+            /** Subject Limit */
+            subject_limit: number;
+        };
         /**
          * JobPostingResponse
          * @description Full saved job posting with extracted requirements.
@@ -1652,6 +1777,79 @@ export interface components {
              * @default
              */
             language: string;
+        };
+        /** LetterExportRequest */
+        LetterExportRequest: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "docx";
+        };
+        /**
+         * LetterResponse
+         * @description A letter may only be exported or copied while its status is ``passed``.
+         */
+        LetterResponse: {
+            /** Body */
+            body: string;
+            /** Character Limit */
+            character_limit: number | null;
+            /** Flags */
+            flags: components["schemas"]["TruthFlagSchema"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cover_letter" | "linkedin" | "email";
+            /**
+             * Length
+             * @enum {string}
+             */
+            length: "short" | "medium" | "long";
+            /**
+             * Resume Id
+             * @description Empty once the resume is deleted.
+             */
+            resume_id: string | null;
+            /**
+             * Status
+             * @description Unverified until checked, and again after a change of text or resume.
+             * @enum {string}
+             */
+            status: "passed" | "blocked" | "unverified";
+            /** Subject */
+            subject: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "professional" | "friendly" | "confident";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** LetterResume */
+        LetterResume: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tailored
+             * @description Saved from a tailor run for this job.
+             */
+            tailored: boolean;
+            /** Title */
+            title: string;
         };
         /**
          * LocationInfo
@@ -2678,6 +2876,19 @@ export interface components {
              */
             use_llm: boolean;
         };
+        /** UpdateLetterRequest */
+        UpdateLetterRequest: {
+            /**
+             * Body
+             * @description One paragraph per line with inline HTML in a cover letter, else plain text.
+             */
+            body: string;
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+        };
         /** UpdateProfileRequest */
         UpdateProfileRequest: {
             /** Name */
@@ -2801,6 +3012,40 @@ export interface components {
             summary?: string | null;
             /** Url */
             url?: string | null;
+        };
+        /**
+         * WriteLetterRequest
+         * @description Write a letter, replacing the saved one of the same kind.
+         */
+        WriteLetterRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cover_letter" | "linkedin" | "email";
+            /**
+             * Length
+             * @description Only used for cover letters.
+             * @default medium
+             * @enum {string}
+             */
+            length: "short" | "medium" | "long";
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /**
+             * Tone
+             * @default professional
+             * @enum {string}
+             */
+            tone: "professional" | "friendly" | "confident";
+        };
+        /** WriteLetterResponse */
+        WriteLetterResponse: {
+            letter: components["schemas"]["LetterResponse"];
+            privacy: components["schemas"]["PrivacyReport"];
         };
     };
     responses: never;
@@ -3631,6 +3876,72 @@ export interface operations {
             };
         };
     };
+    get_letters_v1_jobs__job_id__letters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobLettersResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_letter_v1_jobs__job_id__letters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteLetterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WriteLetterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_job_match_v1_jobs__job_id__match_get: {
         parameters: {
             query: {
@@ -3686,6 +3997,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MatchAnalysisResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_letter_v1_letters__letter_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLetterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_letter_v1_letters__letter_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_check_v1_letters__letter_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_export_v1_letters__letter_id__exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LetterExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeExportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_v1_letters__letter_id__exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeExportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preview_v1_letters__letter_id__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                letter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
                 };
             };
             /** @description Validation Error */

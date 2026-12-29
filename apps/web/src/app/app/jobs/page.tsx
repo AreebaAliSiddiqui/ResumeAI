@@ -565,9 +565,16 @@ export default function JobsPage(): React.ReactElement {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-[var(--color-border)] pt-2.5 text-xs text-[var(--color-text-secondary)]">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-[var(--color-border)] pt-2.5 text-xs text-[var(--color-text-secondary)]">
                   <span>Saved {formatUpdatedAt(job.updated_at)}</span>
                   <div className="flex items-center gap-1">
+                    <Link
+                      href={`/app/jobs/${job.id}/letters`}
+                      aria-label={`Letters for ${job.title}`}
+                      className="rounded p-1.5 font-medium text-[var(--color-primary)] hover:underline"
+                    >
+                      Letters
+                    </Link>
                     <Link
                       href={`/app/jobs/${job.id}/interview`}
                       aria-label={`Interview prep for ${job.title}`}
@@ -702,8 +709,8 @@ export default function JobsPage(): React.ReactElement {
           <DialogHeader className="pr-8 [overflow-wrap:anywhere]">
             <DialogTitle>Delete this job?</DialogTitle>
             <DialogDescription>
-              &ldquo;{jobToDelete?.title}&rdquo;, its Match Radar results and its interview
-              questions will be deleted. This cannot be undone.
+              &ldquo;{jobToDelete?.title}&rdquo;, its Match Radar results, its letters and its
+              interview questions will be deleted. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           {deleteError ? (

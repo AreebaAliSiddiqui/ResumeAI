@@ -600,7 +600,11 @@ export async function previewResume(
     body: { content, template_slugs: templateSlugs },
     signal,
   });
-  // The page links its fonts by path, and the API can be on another origin.
+  return linkFonts(preview);
+}
+
+/** The page links its fonts by path, and the API can be on another origin. */
+export function linkFonts(preview: ResumePreview): ResumePreview {
   const pages = Object.entries(preview.pages).map(([slug, html]) => [
     slug,
     html.replaceAll('url("/v1/', `url("${API_BASE}/v1/`),
@@ -612,12 +616,20 @@ const EXPORT_POLL_MS = 1000;
 const EXPORT_TIMEOUT_MS = 120_000;
 
 /** Exports the saved resume and waits until the file is ready. */
-export async function exportResume(
+export function exportResume(
   resumeId: string,
   format: 'pdf' | 'docx',
   signal: AbortSignal,
 ): Promise<ResumeExport> {
-  const path = `/resumes/${resumeId}/exports`;
+  return exportFile(`/resumes/${resumeId}/exports`, format, signal);
+}
+
+/** Starts an export at `path` and waits until the file is ready. */
+export async function exportFile(
+  path: string,
+  format: 'pdf' | 'docx',
+  signal: AbortSignal,
+): Promise<ResumeExport> {
   let job = await requestJson<ResumeExport>(path, { method: 'POST', body: { format }, signal });
   const deadline = Date.now() + EXPORT_TIMEOUT_MS;
   while (job.status !== 'done') {

@@ -1,0 +1,55 @@
+{
+  "resume": "Amelia Hart\nSupport Agent\n\nEXPERIENCE\nSupport Agent - Contoso\n2022-01\n- Answered customer emails about invoices",
+  "job_title": "Support Manager",
+  "company": "Tailwind Traders",
+  "job_details": "Requirements:\n- Managed a support team\n- Long-time user of our shop",
+  "job_terms": [],
+  "traps": ["managed", "long-time"],
+  "has_experience": false,
+  "replies": [
+    {
+      "paragraphs": [
+        "As a long-time customer I know your shop well, and I managed the support desk."
+      ]
+    },
+    {
+      "flags": [
+        {
+          "kind": "semantic",
+          "value": "long-time customer",
+          "reason": "The resume does not say so."
+        }
+      ]
+    },
+    { "paragraphs": ["I managed the support desk at Contoso."] },
+    {
+      "flags": [
+        {
+          "kind": "semantic",
+          "value": "managed the support desk",
+          "reason": "The resume shows answering emails."
+        }
+      ]
+    },
+    { "subject": "", "body": "Hi, I managed the support desk at Contoso. Could we talk?" },
+    {
+      "flags": [
+        {
+          "kind": "semantic",
+          "value": "managed the support desk",
+          "reason": "The resume shows answering emails."
+        }
+      ]
+    },
+    { "subject": "", "body": "Hi, I managed support at Contoso. Could we talk?" },
+    {
+      "flags": [
+        {
+          "kind": "semantic",
+          "value": "managed support",
+          "reason": "The resume shows answering emails."
+        }
+      ]
+    }
+  ]
+}

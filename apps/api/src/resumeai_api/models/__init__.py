@@ -14,6 +14,7 @@ from resumeai_api.models.job_posting import (
     ResumeChunkEmbedding,
 )
 from resumeai_api.models.jwks import Jwks
+from resumeai_api.models.letter import Letter
 from resumeai_api.models.resume import Resume, ResumeVersion
 from resumeai_api.models.session import AuthSession
 from resumeai_api.models.tailor_run import TailorRun
@@ -35,6 +36,7 @@ __all__ = [
     "JobRecord",
     "JobRequirementEmbedding",
     "Jwks",
+    "Letter",
     "LlmCall",
     "MatchAnalysis",
     "Resume",

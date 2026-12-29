@@ -203,6 +203,15 @@ def _contacts(doc: ResumeDocument) -> list[ContactView]:
     return contacts
 
 
+LETTER_SECTION = "letter"
+
+
+def build_letter_view(resume: ResumeView, body: str) -> ResumeView:
+    """A letter under the header of the resume. The body has one paragraph per line."""
+    section = _section(LETTER_SECTION, "", paragraphs=_paragraphs(body))
+    return {**resume, "sections": [section]}
+
+
 def build_view(doc: ResumeDocument) -> ResumeView:
     """Build the display structure, leaving out everything that is empty."""
     sections = {

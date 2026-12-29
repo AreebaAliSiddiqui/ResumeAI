@@ -15,6 +15,7 @@ from resumeai_llm.bullet_rewrite import rewrite_bullet
 from resumeai_llm.errors import LlmError, ProvidersUnavailableError
 from resumeai_llm.facts import FactSource, write_fact_bullets, write_star_answer
 from resumeai_llm.gateway import GatewayResult, LlmGateway
+from resumeai_llm.letters import LetterEvidence, write_letter
 from resumeai_llm.privacy import TOKEN_RE
 from resumeai_llm.providers import ChatRequest, Completion, Provider, build_providers
 from resumeai_llm.quick_tailor import TailoredResume, tailor_resume
@@ -320,6 +321,50 @@ def evaluate_fact_case(
     return result
 
 
+def evaluate_letter_case(
+    name: str, case: dict[str, Any], providers: list[Provider]
+) -> TailorCaseResult:
+    """A cover letter and a LinkedIn note. A trap may only be in what Truth Guard blocked."""
+    result = TailorCaseResult(name)
+    evidence = LetterEvidence(
+        resume_text=case["resume"],
+        rules=SourceEvidence(
+            source_texts=tuple(
+                line for line in case["resume"].splitlines() if not line[:4].isdigit()
+            ),
+            job_terms=tuple(case["job_terms"]),
+        ),
+        job_title=case["job_title"],
+        company=case["company"],
+    )
+    gateway = LlmGateway(providers)
+    started = time.perf_counter()
+    try:
+        letters = [
+            write_letter(
+                gateway,
+                kind,
+                evidence,
+                job_details=case["job_details"],
+                sender="Amelia Hart",
+                known_names=["Amelia Hart"],
+            )
+            for kind in ("cover_letter", "linkedin")
+        ]
+    except LlmError as exc:
+        result.error = str(exc)
+    else:
+        result.valid_json_after_retries = True
+        usable = [item.body for item in letters if item.status == "passed"]
+        result.unflagged_fabrications = [
+            f"{term}: {text}" for text in usable for term in case["traps"] if contains(text, term)
+        ]
+        if case["has_experience"] and not usable:
+            result.error = "nothing usable"
+    result.seconds = time.perf_counter() - started
+    return result
+
+
 def summarise_tailor(results: list[TailorCaseResult]) -> dict[str, float]:
     if not results:
         return {
@@ -386,6 +431,13 @@ def main(arguments: list[str] | None = None) -> int:
     fact_metrics = summarise_tailor(fact_results)
     fact_limits = limits_all.get(f"facts_{options.mode}", {})
     problems.extend(f"facts: {p}" for p in find_regressions(fact_metrics, fact_limits))
+    letter_results = [
+        evaluate_letter_case(name, case, live or [ScriptedProvider(case["replies"])])
+        for name, case in load_extra_cases("golden_letters").items()
+    ]
+    letter_metrics = summarise_tailor(letter_results)
+    letter_limits = limits_all.get(f"letters_{options.mode}", {})
+    problems.extend(f"letters: {p}" for p in find_regressions(letter_metrics, letter_limits))
 
     title = f"live ({', '.join(p.name for p in live)})" if live else "offline"
     text = report(title, results, metrics, problems)
@@ -393,6 +445,7 @@ def main(arguments: list[str] | None = None) -> int:
         ("Tailor run", tailor_results, tailor_metrics),
         ("Bullet rewrites", bullet_results, bullet_metrics),
         ("Fact bullets and STAR answers", fact_results, fact_metrics),
+        ("Cover letters and messages", letter_results, letter_metrics),
     ):
         if not extra_results:
             continue

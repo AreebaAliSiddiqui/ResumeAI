@@ -165,7 +165,18 @@ runs and imports use the built-in parser.
   the questions that went worst.
 - Writing bullets, writing questions and drafting one answer each count as one AI run.
 
-### 11. Pre-commit hooks
+### 11. Cover letters and recruiter messages
+
+- Linked from every saved job. There is one cover letter, one LinkedIn note and one email per job, and
+  each is linked to the resume it was written from. Resumes tailored for the job are listed first.
+- **Truth Guard** checks each text against that resume. The job description is never evidence. A
+  cover letter can only be exported, and a message only copied, while its check has passed. Changing
+  the text or the content of the resume needs a new check.
+- Cover letters are exported as PDF or DOCX in the template and style of the resume. This needs the
+  same setup as in step 7.
+- Writing counts as one AI run. So does a check after an edit, unless the rules find a problem first.
+
+### 12. Pre-commit hooks
 
 ```bash
 pre-commit install

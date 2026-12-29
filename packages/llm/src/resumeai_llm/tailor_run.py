@@ -140,6 +140,8 @@ def run_semantic_check(
     proposal_text: str,
     evidence: SourceEvidence,
     *,
+    task: str = SEMANTIC_TASK,
+    extra_inputs: Mapping[str, str] | None = None,
     known_names: Iterable[str] = (),
     deadline_seconds: float = 45.0,
     on_call: Callable[[CallRecord], None] | None = None,
@@ -155,8 +157,9 @@ def run_semantic_check(
     evidence_text = evidence.combined_text()
     try:
         result = gateway.run(
-            SEMANTIC_TASK,
+            task,
             {
+                **(extra_inputs or {}),
                 "source_evidence": evidence_text,
                 "proposed_text": proposal_text,
             },

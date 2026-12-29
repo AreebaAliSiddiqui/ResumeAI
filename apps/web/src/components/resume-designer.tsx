@@ -17,6 +17,7 @@ import { AtsLensPanel } from '@/components/ats-lens';
 import { FormMessage } from '@/components/form-message';
 import { ResumePageFrame } from '@/components/resume-page-frame';
 import { getAtsReport, type AtsReport } from '@/lib/ats-api';
+import { startDownload } from '@/lib/download';
 import {
   DEFAULT_STYLE,
   downloadResumeText,
@@ -61,15 +62,6 @@ type Action = 'save' | 'ats' | ExportFormat;
 
 function messageOf(err: unknown, fallback: string): string {
   return err instanceof ResumeApiError ? err.message : fallback;
-}
-
-function startDownload(url: string, filename: string): void {
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
 }
 
 function SelectField({
