@@ -492,3 +492,78 @@ def test_match_radar_llm_confirmation_and_privacy_shield(tmp_path: Path) -> None
     assert body["counts"]["must_have_met"] == 1
     assert body["counts"]["must_have_partial"] == 1
     assert body["requirements"][0]["evidence"][0]["field_path"] == "work.0.highlights.0"
+
+
+def test_pinned_network_backend_blocks_unvalidated_hosts() -> None:
+    from resumeai_api.services.job_import import _PinnedNetworkBackend
+
+    backend = _PinnedNetworkBackend({"jobs.example.com": "93.184.216.34"})
+    with pytest.raises(JobImportError, match="unvalidated hostname"):
+        backend.connect_tcp("evil.example.com", 443)
+
+
+def test_secondary_job_routes_and_error_handling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _alice, _bob = _build_client(tmp_path)
+
+    # POST /v1/jobs/fetch-url refuses private/localhost URLs
+    bad_fetch = client.post("/v1/jobs/fetch-url", json={"url": "http://127.0.0.1:8000/secret"})
+    assert bad_fetch.status_code == 422
+
+    # POST /v1/jobs/fetch-url and URL-backed POST /v1/jobs succeed when mocked
+    from resumeai_api.schemas.job_posting import FetchJobUrlResponse
+
+    def fake_fetch(url: str) -> FetchJobUrlResponse:
+        return FetchJobUrlResponse(
+            url=url,
+            final_url=url,
+            title="Platform Engineer",
+            company="Contoso",
+            location="Remote",
+            description="Must have: Python, Terraform.\nNice to have: Kubernetes.",
+        )
+
+    monkeypatch.setattr("resumeai_api.routers.jobs.fetch_job_url", fake_fetch)
+
+    good_fetch = client.post("/v1/jobs/fetch-url", json={"url": "https://jobs.example.com/role"})
+    assert good_fetch.status_code == 200
+    assert good_fetch.json()["company"] == "Contoso"
+
+    url_job = client.post(
+        "/v1/jobs",
+        json={"url": "https://jobs.example.com/role", "use_llm": False},
+    )
+    assert url_job.status_code == 201
+    created = url_job.json()
+    job_id = created["id"]
+    assert created["source_type"] == "url"
+    assert created["title"] == "Platform Engineer"
+
+    # PUT with empty description returns 422 (using HTTP_422_UNPROCESSABLE_CONTENT)
+    empty_put = client.put(f"/v1/jobs/{job_id}", json={"description": "   ", "use_llm": False})
+    assert empty_put.status_code == 422
+
+    # PUT with new description refreshes extracted requirements
+    refreshed = client.put(
+        f"/v1/jobs/{job_id}",
+        json={"description": "Must have: Rust, PostgreSQL.", "use_llm": False},
+    )
+    assert refreshed.status_code == 200
+    req_texts = [r["text"].lower() for r in refreshed.json()["requirements"]]
+    assert "rust" in req_texts
+    assert "postgresql" in req_texts
+
+    # Match with unknown resume returns 404
+    missing_resume = client.post(
+        f"/v1/jobs/{job_id}/match",
+        json={"resume_id": "00000000-0000-0000-0000-00000000dead", "use_llm": False},
+    )
+    assert missing_resume.status_code == 404
+
+    # GET match when no analysis exists returns 404
+    missing_match = client.get(
+        f"/v1/jobs/{job_id}/match",
+        params={"resume_id": "00000000-0000-0000-0000-00000000dead"},
+    )
+    assert missing_match.status_code == 404

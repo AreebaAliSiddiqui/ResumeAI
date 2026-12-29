@@ -39,6 +39,7 @@ import {
 
 interface MatchRadarPanelProps {
   resumeId: string;
+  currentResumeVersion?: number;
   onJumpToEvidence: (fieldPath: string) => void;
 }
 
@@ -138,6 +139,7 @@ function RequirementGroup({
 
 export function MatchRadarPanel({
   resumeId,
+  currentResumeVersion,
   onJumpToEvidence,
 }: MatchRadarPanelProps): React.ReactElement {
   const [jobs, setJobs] = React.useState<JobPostingSummary[]>([]);
@@ -342,6 +344,16 @@ export function MatchRadarPanel({
                   value={analysis.score}
                   variant={scoreVariant(analysis.score)}
                 />
+                {currentResumeVersion !== undefined &&
+                analysis.resume_version !== currentResumeVersion ? (
+                  <p
+                    role="status"
+                    className="rounded-[var(--radius-sm)] border border-[var(--color-gold)]/50 bg-[var(--color-gold)]/15 px-2.5 py-1.5 text-xs text-[var(--color-text)]"
+                  >
+                    Resume updated (v{currentResumeVersion}) since this analysis (v
+                    {analysis.resume_version}) — re-run Match Radar to refresh.
+                  </p>
+                ) : null}
                 <p className="text-xs leading-relaxed text-[var(--color-text)]">
                   {analysis.explanation}
                 </p>

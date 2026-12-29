@@ -142,7 +142,16 @@ async function installMocks(context: BrowserContext): Promise<{ jobs: MockJob[] 
   });
   await context.route(/\/v1\/jobs(\?.*)?$/, (route) => {
     if (route.request().method() === 'GET') {
-      return route.fulfill({ json: jobs });
+      const url = new URL(route.request().url());
+      const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+      const matched = q
+        ? jobs.filter((job) =>
+            [job.title, job.company ?? '', job.location ?? '', job.description].some((val) =>
+              val.toLowerCase().includes(q),
+            ),
+          )
+        : jobs;
+      return route.fulfill({ json: matched });
     }
     const body = route.request().postDataJSON() as {
       title?: string;

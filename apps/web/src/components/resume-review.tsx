@@ -857,7 +857,11 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
           }`}
         >
           {rightPane === 'radar' ? (
-            <MatchRadarPanel resumeId={resumeId} onJumpToEvidence={jumpToEditorPath} />
+            <MatchRadarPanel
+              resumeId={resumeId}
+              currentResumeVersion={record.version}
+              onJumpToEvidence={jumpToEditorPath}
+            />
           ) : showSource && record.source_text ? (
             <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
               <h2 className="mb-2 text-sm font-semibold text-[var(--color-text)]">

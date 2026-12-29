@@ -263,7 +263,7 @@ def update_job(
             new_desc = payload.description.strip()
             if not new_desc:
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail="Job description cannot be empty.",
                 )
             gateway = get_llm_gateway(request.app) if payload.use_llm else None

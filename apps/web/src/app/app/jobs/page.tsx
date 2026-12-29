@@ -72,9 +72,20 @@ export default function JobsPage(): React.ReactElement {
     }
   }, []);
 
+  const didMountRef = React.useRef(false);
   React.useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      void refresh();
+      return;
+    }
+    const timer = setTimeout(() => {
+      void refresh(query);
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [query, refresh]);
 
   async function handleFetchUrl(): Promise<void> {
     if (!urlInput.trim()) return;

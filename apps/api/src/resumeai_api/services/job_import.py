@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urljoin, urlsplit
 
+import httpcore
 import httpx
 import trafilatura
 from pydantic import BaseModel
@@ -222,12 +223,12 @@ def _is_public_ip(raw_ip: str) -> bool:
     return True
 
 
-def validate_public_url(
+def validate_and_resolve_public_url(
     raw_url: str,
     *,
     resolver: AddressResolver | None = None,
-) -> str:
-    """Validate URL scheme, hostname, and resolved IP addresses against SSRF attacks."""
+) -> tuple[str, list[str]]:
+    """Validate URL against SSRF and return ``(normalized_url, pinned_public_ips)``."""
     url = raw_url.strip()
     if not url:
         raise JobImportError("Job posting URL cannot be empty.", status_code=422)
@@ -269,7 +270,7 @@ def validate_public_url(
                 "Refusing to fetch private, loopback, or reserved IP addresses.",
                 status_code=422,
             )
-        return url
+        return url, [hostname.split("%", 1)[0]]
 
     resolve = resolver or _default_resolver
     resolved_ips = list(resolve(hostname, port))
@@ -283,7 +284,60 @@ def validate_public_url(
                 status_code=422,
             )
 
+    return url, resolved_ips
+
+
+def validate_public_url(
+    raw_url: str,
+    *,
+    resolver: AddressResolver | None = None,
+) -> str:
+    """Validate URL scheme, hostname, and resolved IP addresses against SSRF attacks."""
+    url, _ = validate_and_resolve_public_url(raw_url, resolver=resolver)
     return url
+
+
+class _PinnedNetworkBackend(httpcore.SyncBackend):
+    """Connects only to pre-validated public IPs to prevent DNS rebinding TOCTOU."""
+
+    def __init__(self, pinned_ips: dict[str, str]) -> None:
+        super().__init__()
+        self._pinned_ips = pinned_ips
+
+    def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options: Any = None,
+    ) -> httpcore.NetworkStream:
+        target = self._pinned_ips.get(host.rstrip(".").lower())
+        if target is None:
+            raise JobImportError(
+                "Refusing connection to unvalidated hostname.",
+                status_code=422,
+            )
+        return super().connect_tcp(
+            target,
+            port,
+            timeout=timeout,
+            local_address=local_address,
+            socket_options=socket_options,
+        )
+
+
+def _build_pinned_client(pinned_ips: dict[str, str]) -> httpx.Client:
+    """Build an httpx.Client whose transport only connects to pre-validated IPs."""
+    transport = httpx.HTTPTransport()
+    pool = transport._pool
+    if isinstance(pool, httpcore.ConnectionPool):
+        pool._network_backend = _PinnedNetworkBackend(pinned_ips)
+    return httpx.Client(
+        transport=transport,
+        follow_redirects=False,
+        timeout=FETCH_TIMEOUT_SECONDS,
+    )
 
 
 def _extract_json_ld_job(raw_html: str) -> dict[str, str | None]:
@@ -451,15 +505,23 @@ def fetch_job_url(
     resolver: AddressResolver | None = None,
 ) -> FetchJobUrlResponse:
     """Fetch a public job URL with SSRF/redirect protection and clean it with trafilatura."""
-    initial_url = validate_public_url(raw_url, resolver=resolver)
+    initial_url, initial_ips = validate_and_resolve_public_url(raw_url, resolver=resolver)
     current_url = initial_url
+    pinned_ips: dict[str, str] = {}
 
     owns_client = client is None
-    http_client = client or httpx.Client(follow_redirects=False, timeout=FETCH_TIMEOUT_SECONDS)
+    http_client = client or _build_pinned_client(pinned_ips)
 
     try:
         for hop in range(MAX_REDIRECTS + 1):
-            validate_public_url(current_url, resolver=resolver)
+            current_url, resolved_ips = (
+                (initial_url, initial_ips)
+                if hop == 0
+                else validate_and_resolve_public_url(current_url, resolver=resolver)
+            )
+            host = (urlsplit(current_url).hostname or "").strip().rstrip(".").lower()
+            if host and resolved_ips:
+                pinned_ips[host] = resolved_ips[0]
             try:
                 with http_client.stream(
                     "GET",

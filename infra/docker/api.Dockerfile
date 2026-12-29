@@ -14,7 +14,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY apps/api/src ./src
 COPY apps/api/alembic ./alembic
 COPY apps/api/alembic.ini ./
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev && \
+  .venv/bin/python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5', cache_dir='.venv/fastembed_cache')"
 
 FROM python:3.12.9-slim AS runtime
 
