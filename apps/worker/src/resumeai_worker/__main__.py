@@ -12,6 +12,7 @@ from resumeai_worker.observability import init_worker_sentry
 from resumeai_worker.resume_export import run_resume_export_loop
 from resumeai_worker.settings import WorkerSettings
 from resumeai_worker.tailor import run_tailor_loop
+from resumeai_worker.tailor_run import run_tailor_run_loop
 
 
 def main(stop_event: threading.Event | None = None) -> None:
@@ -40,6 +41,9 @@ def main(stop_event: threading.Event | None = None) -> None:
     tailor_thread = threading.Thread(
         target=run_tailor_loop, args=(settings, resolved_stop), name="tailor", daemon=True
     )
+    tailor_run_thread = threading.Thread(
+        target=run_tailor_run_loop, args=(settings, resolved_stop), name="tailor-runs", daemon=True
+    )
     resume_export_thread = threading.Thread(
         target=run_resume_export_loop,
         args=(settings, resolved_stop),
@@ -51,6 +55,7 @@ def main(stop_event: threading.Event | None = None) -> None:
     )
     export_thread.start()
     tailor_thread.start()
+    tailor_run_thread.start()
     resume_export_thread.start()
     cleanup_thread.start()
 
@@ -61,6 +66,7 @@ def main(stop_event: threading.Event | None = None) -> None:
     finally:
         export_thread.join(timeout=30)
         tailor_thread.join(timeout=30)
+        tailor_run_thread.join(timeout=30)
         resume_export_thread.join(timeout=30)
         cleanup_thread.join(timeout=10)
         server.shutdown()
