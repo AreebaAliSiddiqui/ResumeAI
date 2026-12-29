@@ -265,7 +265,9 @@ test('imports a job via URL, searches library, deletes, and passes axe', async (
   await page.getByRole('tab', { name: 'Import from URL' }).click();
   await page.getByLabel('Job posting URL').fill('http://127.0.0.1:8000/internal');
   await page.getByRole('button', { name: 'Fetch & Clean' }).click();
-  await expect(page.getByRole('alert')).toContainText('Refusing to fetch localhost');
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Refusing to fetch localhost' }),
+  ).toBeVisible();
 
   // Valid URL import populates metadata and saves
   await page.getByLabel('Job posting URL').fill('https://fabrikam.example/jobs/data-eng');
@@ -303,7 +305,7 @@ test('Match Radar scores resume, filters requirements, and jumps to evidence lin
 
   // Filter chips
   await page.getByRole('button', { name: 'Missing (2)' }).click();
-  await expect(page.getByText('Kubernetes')).toBeVisible();
+  await expect(page.getByText('Kubernetes', { exact: true })).toBeVisible();
   await expect(page.getByText('Built REST APIs in Python and FastAPI')).toBeHidden();
 
   await page.getByRole('button', { name: 'All (3)' }).click();

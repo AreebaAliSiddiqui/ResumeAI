@@ -16,6 +16,9 @@ def get_llm_gateway(app: FastAPI) -> "LlmGateway | None":
 
     Importing it loads the language model for the Privacy Shield, which slows down startup.
     """
+    if hasattr(app.state, "llm_gateway"):
+        injected: LlmGateway | None = app.state.llm_gateway
+        return injected
     if not app.state.settings.llm_provider_order:
         return None
     with _lock:
