@@ -279,16 +279,20 @@ test('imports a job via URL, searches library, deletes, and passes axe', async (
     page.getByRole('dialog').getByRole('heading', { name: 'Staff Data Engineer' }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Staff Data Engineer' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Staff Data Engineer', exact: true }),
+  ).toBeVisible();
 
   // Search filters cards
   await page.getByLabel('Search jobs').fill('Contoso');
-  await expect(page.getByRole('button', { name: 'Staff Data Engineer' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Staff Data Engineer', exact: true })).toBeHidden();
   await page.getByLabel('Search jobs').fill('');
 
   // Delete removes card
-  await page.getByRole('button', { name: 'Delete Senior Python Engineer' }).click();
-  await expect(page.getByRole('button', { name: 'Senior Python Engineer' })).toBeHidden();
+  await page.getByRole('button', { name: 'Delete Senior Python Engineer', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Senior Python Engineer', exact: true }),
+  ).toBeHidden();
 });
 
 test('Match Radar scores resume, filters requirements, and jumps to evidence line', async ({
