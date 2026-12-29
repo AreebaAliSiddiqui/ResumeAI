@@ -431,4 +431,3 @@ def test_create_list_privacy_retry_undo_semantic_and_sse_events(tmp_path: Path) 
     requeued = client.post(f"/v1/tailor/runs/{failed_id}/retry")
     assert requeued.status_code == 202
     assert requeued.json()["status"] == "queued"
-
