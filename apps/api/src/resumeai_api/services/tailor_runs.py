@@ -28,7 +28,11 @@ from resumeai_api.schemas.tailor_run import (
     TailorRunCounts,
     TailorRunResponse,
 )
-from resumeai_api.services.ai_usage import refund_ai_run, require_ai_run
+from resumeai_api.services.ai_usage import (
+    add_llm_calls,
+    refund_ai_run,
+    require_ai_run,
+)
 
 HIGHLIGHT_SECTIONS = ("work", "projects", "volunteer")
 SUMMARY_TARGET_ID = "basics.summary"
@@ -349,6 +353,32 @@ def retry_tailor_run(
     return _to_response(run)
 
 
+def _require_completed(run: TailorRun) -> None:
+    if run.status != "completed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Tailor run must be completed before this action (status: {run.status}).",
+        )
+
+
+def _snapshot_proposed_checks(target: dict[str, Any]) -> None:
+    """Persist the original AI proposal's Truth Guard results before overwriting with an edit."""
+    if "proposed_flags" not in target or target.get("proposed_flags") is None:
+        target["proposed_rules_ran"] = bool(target.get("rules_ran", False))
+        target["proposed_flags"] = copy.deepcopy(target.get("flags") or [])
+        target["proposed_semantic_status"] = str(target.get("semantic_status", "unverified"))
+        target["proposed_semantic_error"] = target.get("semantic_error")
+
+
+def _restore_proposed_checks(target: dict[str, Any]) -> None:
+    """Restore AI proposal Truth Guard results when switching back from edited to accepted."""
+    if target.get("proposed_flags") is not None:
+        target["rules_ran"] = bool(target.get("proposed_rules_ran", False))
+        target["flags"] = copy.deepcopy(target.get("proposed_flags") or [])
+        target["semantic_status"] = str(target.get("proposed_semantic_status", "unverified"))
+        target["semantic_error"] = target.get("proposed_semantic_error")
+
+
 def _check_revision(run: TailorRun, expected: int) -> None:
     if run.revision != expected:
         raise HTTPException(
@@ -364,14 +394,44 @@ def _run_checks_for_text(
     text: str,
     evidence: SourceEvidence,
     gateway: LlmGateway | None,
-) -> tuple[list[dict[str, object]], str, str | None]:
+    *,
+    known_names: list[str] | None = None,
+) -> tuple[list[dict[str, object]], str, str | None, list[Any]]:
     rule_flags: list[TruthFlag] = validate_proposal(text, evidence)
     flags_out = [f.to_dict() for f in rule_flags]
+    calls: list[Any] = []
     if gateway is None:
-        return flags_out, "unverified", "LLM provider is not configured for semantic check."
-    sem = run_semantic_check(gateway, text, evidence)
+        return flags_out, "unverified", "LLM provider is not configured for semantic check.", calls
+    sem = run_semantic_check(
+        gateway,
+        text,
+        evidence,
+        known_names=known_names or (),
+        on_call=calls.append,
+    )
     flags_out.extend(f.to_dict() for f in sem.flags)
-    return flags_out, sem.status, sem.error
+    return flags_out, sem.status, sem.error, calls
+
+
+def _compact_undo_entry(
+    action: str,
+    target_id: str | None,
+    before: list[dict[str, Any]],
+    after: list[dict[str, Any]],
+) -> dict[str, object]:
+    """Store only the changed proposal entries for compact undo history."""
+    after_by_id = {str(p.get("target_id")): p for p in after}
+    deltas: list[dict[str, object]] = []
+    for prop in before:
+        tid = str(prop.get("target_id"))
+        if after_by_id.get(tid) != prop:
+            deltas.append({"target_id": tid, "previous": copy.deepcopy(prop)})
+    return {
+        "action": action,
+        "target_id": target_id,
+        "at": datetime.now(UTC).isoformat(),
+        "deltas": deltas,
+    }
 
 
 def apply_decision(
@@ -381,8 +441,12 @@ def apply_decision(
     payload: ProposalDecisionRequest,
     *,
     gateway: LlmGateway | None = None,
+    user_name: str | None = None,
+    ai_daily_limit: int = 20,
 ) -> TailorRunResponse:
-    run = _get_owned_run(session, user_id, run_id, lock=True)
+    # Phase 1: Validate ownership, status, revision, and inputs before releasing any lock.
+    run = _get_owned_run(session, user_id, run_id, lock=False)
+    _require_completed(run)
     _check_revision(run, payload.revision)
 
     proposals: list[dict[str, Any]] = copy.deepcopy(list(run.proposals or []))
@@ -392,28 +456,91 @@ def apply_decision(
         if not history:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Nothing to undo")
         last = history.pop()
-        prev_proposals = last.get("proposals")
-        if isinstance(prev_proposals, list):
-            run.proposals = prev_proposals
+        deltas_raw = last.get("deltas")
+        legacy_raw = last.get("proposals")
+        if isinstance(deltas_raw, list):
+            prev_by_id: dict[str, dict[str, Any]] = {
+                str(d["target_id"]): d["previous"]
+                for d in deltas_raw
+                if isinstance(d, dict)
+                and "target_id" in d
+                and isinstance(d.get("previous"), dict)
+            }
+            for idx, prop in enumerate(proposals):
+                tid = str(prop.get("target_id"))
+                if tid in prev_by_id:
+                    proposals[idx] = copy.deepcopy(prev_by_id[tid])
+        elif isinstance(legacy_raw, list):
+            proposals = [p for p in legacy_raw if isinstance(p, dict)]
+        run = _get_owned_run(session, user_id, run_id, lock=True)
+        _check_revision(run, payload.revision)
+        run.proposals = proposals
         run.decision_history = history
         run.revision += 1
         session.commit()
         session.refresh(run)
         return _to_response(run)
 
-    # Save current proposals snapshot for undo before mutating.
-    history.append(
-        {
-            "action": payload.action,
-            "target_id": payload.target_id,
-            "at": datetime.now(UTC).isoformat(),
-            "proposals": copy.deepcopy(proposals),
-        }
-    )
+    # For edits, sanitize input and run LLM check OUTSIDE the DB row lock.
+    edit_check_result: tuple[list[dict[str, object]], str, str | None, list[Any]] | None = None
+    usage_day: date | None = None
+    new_text: str | None = None
+    if payload.action == "edit":
+        if not payload.target_id:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="target_id is required for this action",
+            )
+        raw_text = payload.edited_text or ""
+        if "\x00" in raw_text:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="edited_text cannot contain null characters",
+            )
+        new_text = raw_text.strip()
+        if not new_text:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="edited_text cannot be empty",
+            )
+        if len(new_text) > 2000:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="edited_text cannot exceed 2000 characters",
+            )
+        target_snap = next((p for p in proposals if p.get("target_id") == payload.target_id), None)
+        if target_snap is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Proposal '{payload.target_id}' not found",
+            )
+        job = session.get(JobPosting, run.job_posting_id)
+        ev = _build_evidence(dict(run.resume_snapshot or {}), target_snap, job)
+        known_names = [user_name] if user_name else []
+        if gateway is not None:
+            usage_day = require_ai_run(session, user_id, ai_daily_limit)
+            session.commit()
+        edit_check_result = _run_checks_for_text(new_text, ev, gateway, known_names=known_names)
+        flags_out, sem_status, _sem_err, calls = edit_check_result
+        if calls:
+            add_llm_calls(session, user_id, calls)
+        if usage_day is not None and sem_status == "unverified":
+            refund_ai_run(session, user_id, usage_day)
+        session.commit()
+
+    # Phase 2: Lock row, re-check status and revision, apply atomically.
+    run = _get_owned_run(session, user_id, run_id, lock=True)
+    _require_completed(run)
+    _check_revision(run, payload.revision)
+
+    before_proposals: list[dict[str, Any]] = copy.deepcopy(list(run.proposals or []))
+    proposals = copy.deepcopy(before_proposals)
+    history = copy.deepcopy(list(run.decision_history or []))
 
     if payload.action == "accept_all":
         for prop in proposals:
             if prop.get("decision") == "pending":
+                _restore_proposed_checks(prop)
                 prop["decision"] = "accepted"
         # Accept all NEVER clears any flag.
     elif payload.action == "reject_all":
@@ -433,6 +560,8 @@ def apply_decision(
             )
 
         if payload.action == "accept":
+            # Restore original AI proposal checks so Edit -> Accept can never bypass Truth Guard.
+            _restore_proposed_checks(target)
             target["decision"] = "accepted"
         elif payload.action == "reject":
             target["decision"] = "rejected"
@@ -446,23 +575,23 @@ def apply_decision(
                 if isinstance(flag, dict):
                     flag["confirmed"] = True
         elif payload.action == "edit":
-            new_text = (payload.edited_text or "").strip()
-            if not new_text:
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="edited_text cannot be empty",
-                )
+            assert new_text is not None and edit_check_result is not None
+            _snapshot_proposed_checks(target)
+            flags_out, sem_status, sem_err, _calls = edit_check_result
             target["edited_text"] = new_text
             target["decision"] = "edited"
-            # Edit clears confirmations and re-runs both checks.
-            job = session.get(JobPosting, run.job_posting_id)
-            ev = _build_evidence(dict(run.resume_snapshot or {}), target, job)
-            flags_out, sem_status, sem_err = _run_checks_for_text(new_text, ev, gateway)
+            target["edited_rules_ran"] = True
+            target["edited_flags"] = copy.deepcopy(flags_out)
+            target["edited_semantic_status"] = sem_status
+            target["edited_semantic_error"] = sem_err
             target["rules_ran"] = True
             target["flags"] = flags_out
             target["semantic_status"] = sem_status
             target["semantic_error"] = sem_err
 
+    history.append(
+        _compact_undo_entry(payload.action, payload.target_id, before_proposals, proposals)
+    )
     run.proposals = proposals
     run.decision_history = history
     run.revision += 1
@@ -478,8 +607,45 @@ def retry_semantic_check_for_proposal(
     payload: RetrySemanticCheckRequest,
     *,
     gateway: LlmGateway | None = None,
+    user_name: str | None = None,
+    ai_daily_limit: int = 20,
 ) -> TailorRunResponse:
+    # Phase 1: Validate without holding DB row lock during the LLM call.
+    run = _get_owned_run(session, user_id, run_id, lock=False)
+    _require_completed(run)
+    _check_revision(run, payload.revision)
+
+    proposals_snap: list[dict[str, Any]] = copy.deepcopy(list(run.proposals or []))
+    target_snap = next((p for p in proposals_snap if p.get("target_id") == payload.target_id), None)
+    if target_snap is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Proposal '{payload.target_id}' not found",
+        )
+
+    is_edited = target_snap.get("decision") == "edited" and bool(target_snap.get("edited_text"))
+    text_to_check = str(target_snap["edited_text"] if is_edited else target_snap["proposed_text"])
+    job = session.get(JobPosting, run.job_posting_id)
+    ev = _build_evidence(dict(run.resume_snapshot or {}), target_snap, job)
+    known_names = [user_name] if user_name else []
+
+    usage_day: date | None = None
+    if gateway is not None:
+        usage_day = require_ai_run(session, user_id, ai_daily_limit)
+        session.commit()
+
+    flags_out, sem_status, sem_err, calls = _run_checks_for_text(
+        text_to_check, ev, gateway, known_names=known_names
+    )
+    if calls:
+        add_llm_calls(session, user_id, calls)
+    if usage_day is not None and sem_status == "unverified":
+        refund_ai_run(session, user_id, usage_day)
+    session.commit()
+
+    # Phase 2: Lock row, verify revision, persist check result.
     run = _get_owned_run(session, user_id, run_id, lock=True)
+    _require_completed(run)
     _check_revision(run, payload.revision)
 
     proposals: list[dict[str, Any]] = copy.deepcopy(list(run.proposals or []))
@@ -490,16 +656,20 @@ def retry_semantic_check_for_proposal(
             detail=f"Proposal '{payload.target_id}' not found",
         )
 
-    text_to_check = str(
-        target["edited_text"] if target.get("decision") == "edited" else target["proposed_text"]
-    )
-    job = session.get(JobPosting, run.job_posting_id)
-    ev = _build_evidence(dict(run.resume_snapshot or {}), target, job)
-    flags_out, sem_status, sem_err = _run_checks_for_text(text_to_check, ev, gateway)
     target["rules_ran"] = True
     target["flags"] = flags_out
     target["semantic_status"] = sem_status
     target["semantic_error"] = sem_err
+    if is_edited:
+        target["edited_rules_ran"] = True
+        target["edited_flags"] = copy.deepcopy(flags_out)
+        target["edited_semantic_status"] = sem_status
+        target["edited_semantic_error"] = sem_err
+    else:
+        target["proposed_rules_ran"] = True
+        target["proposed_flags"] = copy.deepcopy(flags_out)
+        target["proposed_semantic_status"] = sem_status
+        target["proposed_semantic_error"] = sem_err
 
     run.proposals = proposals
     run.revision += 1
@@ -568,11 +738,20 @@ def save_tailor_run(
     """
     try:
         run = _get_owned_run(session, user_id, run_id, lock=True)
+        _require_completed(run)
 
-        # Idempotent repeated Save returns the already-created resume.
+        # Idempotent repeated Save returns the already-created resume unless trashed.
         if run.saved_resume_id is not None:
             existing = session.get(Resume, run.saved_resume_id)
             if existing is not None:
+                if existing.deleted_at is not None:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=(
+                            "The saved resume is currently in the trash. "
+                            "Restore it from trash or start a new tailor run."
+                        ),
+                    )
                 return SaveTailorRunResponse(
                     run_id=run.id,
                     saved_resume_id=existing.id,

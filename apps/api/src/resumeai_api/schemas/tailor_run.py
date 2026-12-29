@@ -41,6 +41,15 @@ class TailorProposalSchema(BaseModel):
     flags: list[TruthFlagSchema] = Field(default_factory=list)
     semantic_status: SemanticStatus = "unverified"
     semantic_error: str | None = None
+    # Separate check snapshots so Accept after Edit never reuses edited check results.
+    proposed_rules_ran: bool | None = None
+    proposed_flags: list[TruthFlagSchema] | None = None
+    proposed_semantic_status: SemanticStatus | None = None
+    proposed_semantic_error: str | None = None
+    edited_rules_ran: bool | None = None
+    edited_flags: list[TruthFlagSchema] | None = None
+    edited_semantic_status: SemanticStatus | None = None
+    edited_semantic_error: str | None = None
 
 
 class TailorRunCounts(BaseModel):
@@ -74,7 +83,7 @@ class ProposalDecisionRequest(BaseModel):
         "undo",
     ]
     target_id: str | None = None
-    edited_text: str | None = None
+    edited_text: str | None = Field(default=None, max_length=2000)
 
 
 class RetrySemanticCheckRequest(BaseModel):

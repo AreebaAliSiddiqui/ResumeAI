@@ -9,9 +9,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
-from resumeai_llm.gateway import LlmGateway
 
 from resumeai_api.core.auth import get_current_user
+from resumeai_api.core.llm import get_llm_gateway
 from resumeai_api.models.user import User
 from resumeai_api.schemas.tailor_run import (
     CreateTailorRunRequest,
@@ -37,11 +37,6 @@ router = APIRouter(prefix="/v1/tailor/runs", tags=["tailor-runs"])
 STREAM_POLL_SECONDS = 1.0
 STREAM_MAX_POLLS = 600
 KEEPALIVE_EVERY_POLLS = 15
-
-
-def _optional_gateway(request: Request) -> LlmGateway | None:
-    gw: object = getattr(request.app.state, "llm_gateway", None)
-    return gw if isinstance(gw, LlmGateway) else None
 
 
 @router.post(
@@ -130,9 +125,17 @@ def post_tailor_run_decision(
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
 ) -> TailorRunResponse:
-    gateway = _optional_gateway(request)
+    gateway = get_llm_gateway(request.app) if payload.action == "edit" else None
     with request.app.state.session_factory() as session:
-        return apply_decision(session, user.id, run_id, payload, gateway=gateway)
+        return apply_decision(
+            session,
+            user.id,
+            run_id,
+            payload,
+            gateway=gateway,
+            user_name=user.name,
+            ai_daily_limit=request.app.state.settings.ai_daily_run_limit,
+        )
 
 
 @router.post(
@@ -146,9 +149,17 @@ def post_retry_semantic_check(
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
 ) -> TailorRunResponse:
-    gateway = _optional_gateway(request)
+    gateway = get_llm_gateway(request.app)
     with request.app.state.session_factory() as session:
-        return retry_semantic_check_for_proposal(session, user.id, run_id, payload, gateway=gateway)
+        return retry_semantic_check_for_proposal(
+            session,
+            user.id,
+            run_id,
+            payload,
+            gateway=gateway,
+            user_name=user.name,
+            ai_daily_limit=request.app.state.settings.ai_daily_run_limit,
+        )
 
 
 @router.post(

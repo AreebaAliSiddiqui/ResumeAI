@@ -431,3 +431,84 @@ def test_create_list_privacy_retry_undo_semantic_and_sse_events(tmp_path: Path) 
     requeued = client.post(f"/v1/tailor/runs/{failed_id}/retry")
     assert requeued.status_code == 202
     assert requeued.json()["status"] == "queued"
+
+
+def test_edit_then_accept_restores_proposed_flags_and_blocks_non_completed_save(
+    tmp_path: Path,
+) -> None:
+    client, sf, _user_a, _user_b = _make_client(tmp_path)
+    client.app.state.llm_gateway = LlmGateway([_StaticProvider({"flags": []})])  # type: ignore[attr-defined]
+    resume_id, job_id, _ = _seed_resume_and_job(sf)
+
+    # Non-completed runs (queued, processing, failed) refuse Save/decisions/semantic-check with 409.
+    for bad_status in ("queued", "processing", "failed"):
+        rid = _seed_completed_run(sf, resume_id, job_id, [_clean_proposal()], status=bad_status)
+        assert client.post(f"/v1/tailor/runs/{rid}/save", json={"revision": 2}).status_code == 409
+        assert (
+            client.post(
+                f"/v1/tailor/runs/{rid}/decisions",
+                json={"revision": 2, "action": "accept", "target_id": "b1"},
+            ).status_code
+            == 409
+        )
+        assert (
+            client.post(
+                f"/v1/tailor/runs/{rid}/semantic-check",
+                json={"revision": 2, "target_id": "b1"},
+            ).status_code
+            == 409
+        )
+
+    # Flagged AI proposal -> Edit to clean text -> Accept must restore original flag!
+    flagged_prop = _clean_proposal(
+        proposed="Cut checkout latency by 90% as CTO using Kafka.",
+        decision="pending",
+        flags=[
+            {
+                "kind": "tech",
+                "value": "Kafka",
+                "reason": "Not in source.",
+                "source": "rule",
+                "confirmed": False,
+            }
+        ],
+    )
+    run_id = _seed_completed_run(sf, resume_id, job_id, [flagged_prop])
+
+    # Null byte in edit is rejected cleanly with 422.
+    null_res = client.post(
+        f"/v1/tailor/runs/{run_id}/decisions",
+        json={"revision": 2, "action": "edit", "target_id": "b1", "edited_text": "hi\x00there"},
+    )
+    assert null_res.status_code == 422
+
+    # Clean edit produces 0 flags.
+    edited = client.post(
+        f"/v1/tailor/runs/{run_id}/decisions",
+        json={
+            "revision": 2,
+            "action": "edit",
+            "target_id": "b1",
+            "edited_text": "Cut checkout latency by 35% using Redis caching.",
+        },
+    )
+    assert edited.status_code == 200
+    assert edited.json()["proposals"][0]["flags"] == []
+
+    # Switching back to Accept restores the original AI proposal's unconfirmed Kafka flag.
+    accepted = client.post(
+        f"/v1/tailor/runs/{run_id}/decisions",
+        json={"revision": edited.json()["revision"], "action": "accept", "target_id": "b1"},
+    )
+    assert accepted.status_code == 200
+    assert any(
+        f["value"] == "Kafka" and f["confirmed"] is False
+        for f in accepted.json()["proposals"][0]["flags"]
+    )
+    assert (
+        client.post(
+            f"/v1/tailor/runs/{run_id}/save",
+            json={"revision": accepted.json()["revision"]},
+        ).status_code
+        == 409
+    )
