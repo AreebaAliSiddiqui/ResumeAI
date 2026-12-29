@@ -64,6 +64,14 @@ pnpm install
 
 ### 4. Run database migrations (`apps/api`)
 
+PostgreSQL needs the [pgvector](https://github.com/pgvector/pgvector) extension, which Match Radar
+uses. Neon includes it. For a local database, use the image that CI uses:
+
+```bash
+docker run -d --name resumeai-db -p 5432:5432 -e POSTGRES_USER=resumeai \
+  -e POSTGRES_PASSWORD=resumeai -e POSTGRES_DB=resumeai pgvector/pgvector:pg16
+```
+
 ```bash
 cd apps/api
 uv run alembic upgrade head

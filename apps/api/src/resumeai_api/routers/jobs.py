@@ -1,16 +1,20 @@
 """Job import, searchable job library CRUD, and Match Radar endpoints."""
 
+import logging
 import uuid
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from resumeai_llm.gateway import CallRecord
-from sqlalchemy import or_, select
+from resumeai_llm.gateway import CallRecord, LlmGateway
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from resumeai_api.core.auth import get_current_user
 from resumeai_api.core.llm import get_llm_gateway
-from resumeai_api.models.job_posting import JobPosting
+from resumeai_api.models.job_posting import JobPosting, MatchAnalysis
 from resumeai_api.models.resume import Resume
 from resumeai_api.models.user import User
 from resumeai_api.schemas.job_posting import (
@@ -25,16 +29,73 @@ from resumeai_api.schemas.job_posting import (
     UpdateJobPostingRequest,
 )
 from resumeai_api.services.ai_usage import add_llm_calls, refund_ai_run, reserve_ai_run
-from resumeai_api.services.job_import import JobImportError, extract_job_data, fetch_job_url
+from resumeai_api.services.job_import import (
+    JobImportError,
+    extract_job_data,
+    fetch_job_url,
+    parse_job_url,
+)
 from resumeai_api.services.match_radar import (
+    EmbeddingError,
     TextEmbedder,
+    delete_job_requirement_embeddings,
     get_default_embedder,
     get_match_analysis,
     run_match_radar,
     sync_job_requirement_embeddings,
 )
 
+logger = logging.getLogger("resumeai_api.jobs")
+
 router = APIRouter(prefix="/v1/jobs", tags=["jobs"])
+
+
+@dataclass
+class _AiRun:
+    """One daily AI run. ``gateway`` is None when the request must go on without AI."""
+
+    gateway: LlmGateway | None
+    used_llm: bool = False
+    calls: list[CallRecord] = field(default_factory=list)
+
+
+@contextmanager
+def _ai_run(
+    request: Request, session: Session, user_id: uuid.UUID, use_llm: bool
+) -> Iterator[_AiRun]:
+    """Reserve an AI run, then log its calls and commit. Refund it if AI gave no result."""
+    gateway = get_llm_gateway(request.app) if use_llm else None
+    day = None
+    if gateway is not None:
+        day = reserve_ai_run(session, user_id, request.app.state.settings.ai_daily_run_limit)
+        session.commit()
+    run = _AiRun(gateway if day is not None else None)
+
+    def settle(*, refund: bool) -> None:
+        add_llm_calls(session, user_id, run.calls)
+        if day is not None and refund:
+            refund_ai_run(session, user_id, day)
+        session.commit()
+
+    try:
+        yield run
+        settle(refund=not run.used_llm)
+    except Exception:
+        session.rollback()
+        settle(refund=True)
+        raise
+
+
+def _embed_requirements(
+    request: Request, session: Session, job: JobPosting, requirements: Sequence[JobRequirementItem]
+) -> None:
+    """Prepare the vectors for Match Radar, which creates them itself if this fails."""
+    try:
+        sync_job_requirement_embeddings(session, job, requirements, _get_embedder(request))
+        session.commit()
+    except EmbeddingError as exc:
+        session.rollback()
+        logger.warning("Job saved without requirement embeddings: %s", exc)
 
 
 def _get_embedder(request: Request) -> TextEmbedder:
@@ -116,13 +177,13 @@ def list_jobs(
     with request.app.state.session_factory() as session:
         stmt = select(JobPosting).where(JobPosting.user_id == user.id)
         if q and q.strip():
-            term = f"%{q.strip()}%"
+            term = q.strip()
             stmt = stmt.where(
                 or_(
-                    JobPosting.title.ilike(term),
-                    JobPosting.company.ilike(term),
-                    JobPosting.location.ilike(term),
-                    JobPosting.description.ilike(term),
+                    JobPosting.title.icontains(term, autoescape=True),
+                    JobPosting.company.icontains(term, autoescape=True),
+                    JobPosting.location.icontains(term, autoescape=True),
+                    JobPosting.description.icontains(term, autoescape=True),
                 )
             )
         rows = session.scalars(stmt.order_by(JobPosting.updated_at.desc(), JobPosting.id.desc()))
@@ -149,7 +210,11 @@ def create_job(
     if payload.description and payload.description.strip():
         description = payload.description.strip()
         if payload.url and payload.url.strip():
-            source_url = payload.url.strip()
+            try:
+                source_url, _, _ = parse_job_url(payload.url)
+            except JobImportError as exc:
+                raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+            source_type = "url"
     else:
         assert payload.url is not None
         try:
@@ -163,27 +228,12 @@ def create_job(
         fetched_company = fetched.company
         fetched_location = fetched.location
 
-    settings = request.app.state.settings
-    gateway = get_llm_gateway(request.app) if payload.use_llm else None
-    calls: list[CallRecord] = []
-
-    with request.app.state.session_factory() as session:
-        reserved_day = None
-        if gateway is not None:
-            reserved_day = reserve_ai_run(session, user.id, settings.ai_daily_run_limit)
-            session.commit()
-            if reserved_day is None:
-                gateway = None
-
-        extracted = extract_job_data(
-            description,
-            gateway=gateway,
-            on_call=calls.append,
-        )
-        if calls:
-            add_llm_calls(session, user.id, calls)
-        if reserved_day is not None and not extracted.used_llm:
-            refund_ai_run(session, user.id, reserved_day)
+    with (
+        request.app.state.session_factory() as session,
+        _ai_run(request, session, user.id, payload.use_llm) as run,
+    ):
+        extracted = extract_job_data(description, gateway=run.gateway, on_call=run.calls.append)
+        run.used_llm = extracted.used_llm
 
         title = (
             (payload.title.strip() if payload.title and payload.title.strip() else None)
@@ -215,11 +265,9 @@ def create_job(
         session.add(job)
         session.flush()
 
-        sync_job_requirement_embeddings(
-            session, job, extracted.requirements, _get_embedder(request)
-        )
-        session.commit()
-        session.refresh(job)
+    with request.app.state.session_factory() as session:
+        job = _get_user_job(session, user.id, job.id)
+        _embed_requirements(request, session, job, extracted.requirements)
         return _to_response(job, privacy=extracted.privacy)
 
 
@@ -248,17 +296,9 @@ def update_job(
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
 ) -> JobPostingResponse:
-    settings = request.app.state.settings
     privacy = None
     with request.app.state.session_factory() as session:
         job = _get_user_job(session, user.id, job_id)
-        if payload.title is not None and payload.title.strip():
-            job.title = payload.title.strip()[:255]
-        if payload.company is not None:
-            job.company = payload.company.strip()[:255] or None
-        if payload.location is not None:
-            job.location = payload.location.strip()[:255] or None
-
         if payload.description is not None and payload.description.strip() != job.description:
             new_desc = payload.description.strip()
             if not new_desc:
@@ -266,32 +306,26 @@ def update_job(
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail="Job description cannot be empty.",
                 )
-            gateway = get_llm_gateway(request.app) if payload.use_llm else None
-            calls: list[CallRecord] = []
-            reserved_day = None
-            if gateway is not None:
-                reserved_day = reserve_ai_run(session, user.id, settings.ai_daily_run_limit)
-                session.commit()
-                if reserved_day is None:
-                    gateway = None
-
-            extracted = extract_job_data(
-                new_desc,
-                gateway=gateway,
-                on_call=calls.append,
-            )
-            if calls:
-                add_llm_calls(session, user.id, calls)
-            if reserved_day is not None and not extracted.used_llm:
-                refund_ai_run(session, user.id, reserved_day)
-
-            job.description = new_desc
-            job.requirements = [r.model_dump(mode="json") for r in extracted.requirements]
+            with _ai_run(request, session, user.id, payload.use_llm) as run:
+                extracted = extract_job_data(
+                    new_desc, gateway=run.gateway, on_call=run.calls.append
+                )
+                run.used_llm = extracted.used_llm
+                job.description = new_desc
+                job.requirements = [r.model_dump(mode="json") for r in extracted.requirements]
+                # The old vectors and results belong to the old requirements.
+                delete_job_requirement_embeddings(session, job)
+                session.execute(delete(MatchAnalysis).where(MatchAnalysis.job_posting_id == job.id))
             privacy = extracted.privacy
-            sync_job_requirement_embeddings(
-                session, job, extracted.requirements, _get_embedder(request)
-            )
+            _embed_requirements(request, session, job, extracted.requirements)
 
+        # After the AI step, which commits: a failed update must not be half saved.
+        if payload.title is not None and payload.title.strip():
+            job.title = payload.title.strip()[:255]
+        if payload.company is not None:
+            job.company = payload.company.strip()[:255] or None
+        if payload.location is not None:
+            job.location = payload.location.strip()[:255] or None
         session.commit()
         session.refresh(job)
         return _to_response(job, privacy=privacy)
@@ -325,10 +359,6 @@ def match_job_to_resume(
     request: Request,
     user: Annotated[User, Depends(get_current_user)],
 ) -> MatchAnalysisResponse:
-    settings = request.app.state.settings
-    gateway = get_llm_gateway(request.app) if payload.use_llm else None
-    calls: list[CallRecord] = []
-
     with request.app.state.session_factory() as session:
         job = _get_user_job(session, user.id, job_id)
         resume = session.scalar(
@@ -341,29 +371,25 @@ def match_job_to_resume(
         if resume is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
 
-        reserved_day = None
-        if gateway is not None:
-            reserved_day = reserve_ai_run(session, user.id, settings.ai_daily_run_limit)
-            session.commit()
-            if reserved_day is None:
-                gateway = None
-
-        response = run_match_radar(
-            session,
-            user_id=user.id,
-            job_posting=job,
-            resume=resume,
-            embedder=_get_embedder(request),
-            gateway=gateway,
-            use_llm=payload.use_llm,
-            on_call=calls.append,
-        )
-        if calls:
-            add_llm_calls(session, user.id, calls)
-        if reserved_day is not None and not response.used_llm:
-            refund_ai_run(session, user.id, reserved_day)
-        if calls or reserved_day is not None:
-            session.commit()
+        try:
+            with _ai_run(request, session, user.id, payload.use_llm) as run:
+                response = run_match_radar(
+                    session,
+                    user_id=user.id,
+                    job_posting=job,
+                    resume=resume,
+                    embedder=_get_embedder(request),
+                    gateway=run.gateway,
+                    use_llm=payload.use_llm,
+                    on_call=run.calls.append,
+                )
+                run.used_llm = response.used_llm
+        except EmbeddingError as exc:
+            logger.warning("Match Radar failed: %s", exc)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Match Radar is not available right now. Please try again in a moment.",
+            ) from exc
         return response
 
 

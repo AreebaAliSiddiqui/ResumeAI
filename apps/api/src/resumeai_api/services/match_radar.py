@@ -13,8 +13,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from fastapi import HTTPException, status
+from pgvector.sqlalchemy import Vector
 from pydantic import BaseModel
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, type_coerce
 from sqlalchemy.orm import Session
 
 from resumeai_api.models.job_posting import (
@@ -55,6 +56,10 @@ class TextEmbedder(Protocol):
     """Protocol for producing fixed-dimension dense text embeddings."""
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
+
+
+class EmbeddingError(Exception):
+    """The embedding model could not be loaded or run."""
 
 
 class FastEmbedProvider:
@@ -124,6 +129,13 @@ def _normalize_vector(vec: Sequence[float]) -> list[float]:
     if norm == 0.0:
         return values
     return [x / norm for x in values]
+
+
+def _embed(embedder: TextEmbedder, texts: Sequence[str]) -> list[list[float]]:
+    try:
+        return [_normalize_vector(v) for v in embedder.embed(texts)]
+    except Exception as exc:
+        raise EmbeddingError(f"Embedding failed: {type(exc).__name__}") from exc
 
 
 @dataclass(frozen=True)
@@ -252,6 +264,15 @@ def _chunks_content_hash(chunks: Sequence[ResumeChunk]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def delete_job_requirement_embeddings(session: Session, job_posting: JobPosting) -> None:
+    session.execute(
+        delete(JobRequirementEmbedding).where(
+            JobRequirementEmbedding.job_posting_id == job_posting.id,
+            JobRequirementEmbedding.user_id == job_posting.user_id,
+        )
+    )
+
+
 def sync_job_requirement_embeddings(
     session: Session,
     job_posting: JobPosting,
@@ -259,17 +280,12 @@ def sync_job_requirement_embeddings(
     embedder: TextEmbedder,
 ) -> None:
     """Compute fastembed vectors for job requirements and persist them in pgvector."""
-    session.execute(
-        delete(JobRequirementEmbedding).where(
-            JobRequirementEmbedding.job_posting_id == job_posting.id,
-            JobRequirementEmbedding.user_id == job_posting.user_id,
-        )
-    )
+    delete_job_requirement_embeddings(session, job_posting)
     if not requirements:
         return
 
     texts = [f"{r.text} ({', '.join(r.keywords)})" if r.keywords else r.text for r in requirements]
-    vectors = [_normalize_vector(v) for v in embedder.embed(texts)]
+    vectors = _embed(embedder, texts)
 
     for req, vec in zip(requirements, vectors, strict=True):
         session.add(
@@ -319,7 +335,7 @@ def sync_resume_chunk_embeddings(
             ResumeChunkEmbedding.user_id == resume.user_id,
         )
     )
-    vectors = [_normalize_vector(v) for v in embedder.embed([c.embed_text for c in chunks])]
+    vectors = _embed(embedder, [c.embed_text for c in chunks])
     rows: list[ResumeChunkEmbedding] = []
     for chunk, vec in zip(chunks, vectors, strict=True):
         row = ResumeChunkEmbedding(
@@ -358,7 +374,9 @@ def _top_k_for_requirement(
         return []
 
     if _is_postgres(session):
-        distance = ResumeChunkEmbedding.embedding.cosine_distance(list(req_vec))
+        # The column's Python type is JSON (for SQLite), which has no vector operators.
+        embedding = type_coerce(ResumeChunkEmbedding.embedding, Vector(EMBEDDING_DIM))
+        distance = embedding.cosine_distance(list(req_vec))
         stmt = (
             select(ResumeChunkEmbedding, distance.label("distance"))
             .where(
@@ -550,6 +568,7 @@ def _confirm_with_llm(
     gateway: "LlmGateway",
     *,
     resume_chunks: Sequence[ResumeChunkEmbedding],
+    known_names: Sequence[str] = (),
     on_call: "Callable[[CallRecord], None] | None" = None,
 ) -> tuple[list[RequirementMatchResult], str, PrivacyReport] | None:
     chunk_by_id = {c.chunk_id: c for c in resume_chunks}
@@ -577,9 +596,14 @@ def _confirm_with_llm(
             missing = sorted(valid_req_ids - returned_ids)
             raise ValueError(f"Missing assessments for requirement_id(s): {', '.join(missing)}")
         for verdict in output.assessments:
-            unknown = [cid for cid in verdict.evidence_chunk_ids if cid not in chunk_by_id]
+            unknown = [cid for cid in verdict.evidence_chunk_ids if cid not in used_chunk_ids]
             if unknown:
                 raise ValueError(f"Unknown evidence_chunk_id(s): {', '.join(unknown)}")
+            if verdict.status != "missing" and not verdict.evidence_chunk_ids:
+                raise ValueError(
+                    f"{verdict.requirement_id} is {verdict.status} without evidence_chunk_ids: "
+                    "cite the chunks that show it, or use missing"
+                )
 
     try:
         reply = gateway.run(
@@ -589,7 +613,9 @@ def _confirm_with_llm(
                 "resume_chunks": json.dumps(chunk_payload, ensure_ascii=False),
             },
             _LlmMatchRadarOutput,
-            resume_input="resume_chunks",
+            # No resume_input: that turns on rules for the contact block at the top of a resume,
+            # which is not sent here. They would hide "Computer Science, TU Berlin" as an address.
+            known_names=known_names,
             check=_validate,
             temperature=0.1,
             deadline_seconds=LLM_DEADLINE_SECONDS,
@@ -703,6 +729,7 @@ def run_match_radar(
             candidates_by_req,
             gateway,
             resume_chunks=resume_rows,
+            known_names=[doc.basics.name],
             on_call=on_call,
         )
         if llm_result is not None:

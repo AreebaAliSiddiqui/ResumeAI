@@ -5,6 +5,9 @@ import type { PrivacyReport } from '@/lib/ai';
 export type RequirementPriority = 'must_have' | 'nice_to_have';
 export type RequirementStatus = 'met' | 'partial' | 'missing';
 
+/** The limits of the API (schemas/job_posting.py). */
+export const JOB_LIMITS = { shortText: 255, url: 2048, description: 80_000, search: 200 } as const;
+
 export interface JobRequirementItem {
   id: string;
   text: string;
@@ -140,6 +143,10 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
       const body = (await res.json()) as { detail?: unknown };
       if (typeof body.detail === 'string') {
         detail = body.detail;
+      } else if (Array.isArray(body.detail)) {
+        // FastAPI validation errors: [{ msg: "..." }]
+        const first = body.detail[0] as { msg?: unknown } | undefined;
+        if (typeof first?.msg === 'string') detail = first.msg;
       }
     } catch {
       // keep fallback detail

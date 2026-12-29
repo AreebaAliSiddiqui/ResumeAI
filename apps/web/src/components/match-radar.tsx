@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from '@resumeai/ui';
 
+import { AiUsageNote, useAiUsage } from '@/components/ai-usage';
 import { PrivacyShield } from '@/components/privacy-shield';
 import {
   getMatchAnalysis,
@@ -32,6 +33,7 @@ import {
   runMatchRadar,
   type JobPostingSummary,
   type MatchAnalysis,
+  type MatchEvidenceItem,
   type RequirementMatchResult,
   type RequirementPriority,
   type RequirementStatus,
@@ -40,7 +42,13 @@ import {
 interface MatchRadarPanelProps {
   resumeId: string;
   currentResumeVersion?: number;
-  onJumpToEvidence: (fieldPath: string) => void;
+  /** The editor holds changes that are not saved yet. */
+  hasUnsavedEdits?: boolean;
+  selectedJobId: string;
+  onSelectJob: (jobId: string) => void;
+  /** Saves the edits. Resolves to false when that fails. */
+  onBeforeRun?: () => Promise<boolean>;
+  onJumpToEvidence: (evidence: MatchEvidenceItem) => void;
 }
 
 type StatusFilter = 'all' | RequirementStatus;
@@ -77,6 +85,17 @@ function StatusChip({ status }: { status: RequirementStatus }): React.ReactEleme
   );
 }
 
+function ErrorMessage({ children }: { children: React.ReactNode }): React.ReactElement {
+  return (
+    <div
+      role="alert"
+      className="rounded-[var(--radius-md)] border border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] px-3 py-2 text-xs text-[var(--color-danger)]"
+    >
+      {children}
+    </div>
+  );
+}
+
 function RequirementGroup({
   title,
   items,
@@ -84,7 +103,7 @@ function RequirementGroup({
 }: {
   title: string;
   items: RequirementMatchResult[];
-  onJumpToEvidence: (fieldPath: string) => void;
+  onJumpToEvidence: (evidence: MatchEvidenceItem) => void;
 }): React.ReactElement | null {
   if (items.length === 0) return null;
   return (
@@ -99,10 +118,14 @@ function RequirementGroup({
             className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3"
           >
             <div className="flex items-start justify-between gap-2">
-              <p className="text-sm font-medium text-[var(--color-text)]">{req.text}</p>
+              <p className="min-w-0 text-sm font-medium text-[var(--color-text)] [overflow-wrap:anywhere]">
+                {req.text}
+              </p>
               <StatusChip status={req.status} />
             </div>
-            <p className="text-xs text-[var(--color-text-secondary)]">{req.reason}</p>
+            <p className="text-xs text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
+              {req.reason}
+            </p>
             {req.evidence.length > 0 ? (
               <div className="space-y-1.5 pt-1">
                 {req.evidence.map((ev) => (
@@ -110,12 +133,12 @@ function RequirementGroup({
                     key={`${req.requirement_id}-${ev.chunk_id}`}
                     type="button"
                     onClick={() => {
-                      onJumpToEvidence(ev.field_path);
+                      onJumpToEvidence(ev);
                     }}
                     className="group flex w-full items-start justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2 text-left transition-colors hover:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                   >
                     <div className="min-w-0 space-y-0.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-primary)]">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-primary)] [overflow-wrap:anywhere]">
                         <Crosshair className="h-3 w-3 shrink-0" aria-hidden="true" />
                         {ev.label}
                       </span>
@@ -140,69 +163,80 @@ function RequirementGroup({
 export function MatchRadarPanel({
   resumeId,
   currentResumeVersion,
+  hasUnsavedEdits = false,
+  selectedJobId,
+  onSelectJob,
+  onBeforeRun,
   onJumpToEvidence,
 }: MatchRadarPanelProps): React.ReactElement {
+  const { usage, refreshUsage } = useAiUsage();
   const [jobs, setJobs] = React.useState<JobPostingSummary[]>([]);
-  const [selectedJobId, setSelectedJobId] = React.useState<string>('');
-  const [analysis, setAnalysis] = React.useState<MatchAnalysis | null>(null);
+  // Kept per job, so that a slow answer can never show under another job.
+  const [results, setResults] = React.useState<Record<string, MatchAnalysis | null>>({});
+  const [errors, setErrors] = React.useState<Record<string, string | null>>({});
+  const [runningJobs, setRunningJobs] = React.useState<string[]>([]);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const [loadingJobs, setLoadingJobs] = React.useState(true);
-  const [running, setRunning] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>('all');
   const [priorityFilter, setPriorityFilter] = React.useState<PriorityFilter>('all');
 
-  React.useEffect(() => {
-    let active = true;
+  // The chosen job may have been deleted since.
+  const jobId = jobs.some((job) => job.id === selectedJobId) ? selectedJobId : (jobs[0]?.id ?? '');
+  const analysis = results[jobId] ?? null;
+  const error = errors[jobId] ?? null;
+  const running = runningJobs.includes(jobId);
+  const loadingResult = Boolean(jobId) && !(jobId in results);
+
+  const loadJobs = React.useCallback(async (): Promise<void> => {
     setLoadingJobs(true);
-    listJobs()
-      .then((items) => {
-        if (!active) return;
-        setJobs(items);
-        if (items.length > 0 && items[0]) {
-          setSelectedJobId((prev) => prev || items[0]?.id || '');
-        }
-      })
-      .catch(() => {
-        // Silently ignore when unauthenticated/offline so editor stays usable.
-      })
-      .finally(() => {
-        if (active) setLoadingJobs(false);
-      });
-    return () => {
-      active = false;
-    };
+    try {
+      const items = await listJobs();
+      setJobs(items);
+      setLoadError(null);
+    } catch (err: unknown) {
+      setLoadError(err instanceof JobApiError ? err.message : 'Unable to load saved jobs.');
+    } finally {
+      setLoadingJobs(false);
+    }
   }, []);
 
-  // Load any previously saved match analysis when target job changes.
   React.useEffect(() => {
-    if (!selectedJobId) {
-      setAnalysis(null);
-      return;
-    }
-    let active = true;
-    getMatchAnalysis(selectedJobId, resumeId)
-      .then((saved) => {
-        if (active) setAnalysis(saved);
-      })
-      .catch(() => {
-        if (active) setAnalysis(null);
-      });
-    return () => {
-      active = false;
+    void loadJobs();
+  }, [loadJobs]);
+
+  // Load the saved analysis of the job, unless there is already a result for it.
+  React.useEffect(() => {
+    if (!jobId) return;
+    const keep = (saved: MatchAnalysis | null): void => {
+      setResults((prev) => (jobId in prev ? prev : { ...prev, [jobId]: saved }));
     };
-  }, [selectedJobId, resumeId]);
+    getMatchAnalysis(jobId, resumeId).then(keep, (err: unknown) => {
+      keep(null);
+      // 404 only means that this job was not analysed yet.
+      if (err instanceof JobApiError && err.status === 404) return;
+      setErrors((prev) => ({ ...prev, [jobId]: 'Could not load the saved result for this job.' }));
+    });
+  }, [jobId, resumeId]);
 
   async function handleRunMatch(): Promise<void> {
-    if (!selectedJobId) return;
-    setRunning(true);
-    setError(null);
+    if (!jobId || running) return;
+    setRunningJobs((prev) => [...prev, jobId]);
+    setErrors((prev) => ({ ...prev, [jobId]: null }));
     try {
-      const result = await runMatchRadar(selectedJobId, resumeId);
-      setAnalysis(result);
+      // Score what the user sees, including edits that are not saved yet.
+      if (onBeforeRun && !(await onBeforeRun())) {
+        const message = 'Your latest changes could not be saved, so the match was not run.';
+        setErrors((prev) => ({ ...prev, [jobId]: message }));
+        return;
+      }
+      const result = await runMatchRadar(jobId, resumeId);
+      setResults((prev) => ({ ...prev, [jobId]: result }));
     } catch (err: unknown) {
-      setError(err instanceof JobApiError ? err.message : 'Unable to run Match Radar.');
+      const message = err instanceof JobApiError ? err.message : 'Unable to run Match Radar.';
+      setErrors((prev) => ({ ...prev, [jobId]: message }));
     } finally {
-      setRunning(false);
+      setRunningJobs((prev) => prev.filter((id) => id !== jobId));
+      refreshUsage();
     }
   }
 
@@ -249,6 +283,19 @@ export function MatchRadarPanel({
 
       {loadingJobs ? (
         <p className="text-sm text-[var(--color-text-secondary)]">Loading saved jobs…</p>
+      ) : loadError ? (
+        <div className="space-y-3">
+          <ErrorMessage>{loadError}</ErrorMessage>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void loadJobs();
+            }}
+          >
+            Try again
+          </Button>
+        </div>
       ) : jobs.length === 0 ? (
         <EmptyState
           icon={<Briefcase className="h-7 w-7" aria-hidden="true" />}
@@ -264,13 +311,21 @@ export function MatchRadarPanel({
         <>
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="min-w-0 flex-1">
-              <Select value={selectedJobId} onValueChange={setSelectedJobId}>
-                <SelectTrigger aria-label="Target job posting">
+              <Select
+                value={jobId}
+                onValueChange={(next) => {
+                  onSelectJob(next);
+                }}
+              >
+                <SelectTrigger
+                  aria-label="Target job posting"
+                  className="[&>span]:min-w-0 [&>span]:truncate [&>span]:text-left"
+                >
                   <SelectValue placeholder="Choose a saved job…" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
                   {jobs.map((job) => (
-                    <SelectItem key={job.id} value={job.id}>
+                    <SelectItem key={job.id} value={job.id} className="[overflow-wrap:anywhere]">
                       {job.company ? `${job.title} — ${job.company}` : job.title}
                     </SelectItem>
                   ))}
@@ -281,11 +336,13 @@ export function MatchRadarPanel({
               type="button"
               size="sm"
               variant="primary"
-              disabled={!selectedJobId || running}
+              disabled={!jobId}
+              // Not `disabled`: that would drop the keyboard focus.
+              aria-disabled={running}
               onClick={() => {
                 void handleRunMatch();
               }}
-              className="shrink-0"
+              className={`shrink-0 ${running ? 'cursor-wait opacity-60' : ''}`}
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${running ? 'animate-spin' : ''}`}
@@ -295,16 +352,17 @@ export function MatchRadarPanel({
             </Button>
           </div>
 
-          {error ? (
-            <div
-              role="alert"
-              className="rounded-[var(--radius-md)] border border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] px-3 py-2 text-xs text-[var(--color-danger)]"
-            >
-              {error}
-            </div>
-          ) : null}
+          <AiUsageNote usage={usage} whenEmpty="Match Radar still works without AI." />
 
-          {!analysis ? (
+          {error ? <ErrorMessage>{error}</ErrorMessage> : null}
+
+          <p role="status" className="sr-only">
+            {running ? 'Analyzing…' : analysis ? `Match score ${String(analysis.score)}%` : ''}
+          </p>
+
+          {loadingResult ? (
+            <p className="text-sm text-[var(--color-text-secondary)]">Loading saved result…</p>
+          ) : !analysis ? (
             <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border-strong)] p-6 text-center text-sm text-[var(--color-text-secondary)]">
               Run Match Radar to score this resume against the selected job&apos;s must-have and
               nice-to-have requirements.
@@ -343,18 +401,29 @@ export function MatchRadarPanel({
                   aria-label="Overall match score"
                   value={analysis.score}
                   variant={scoreVariant(analysis.score)}
+                  className="bg-[var(--color-border)]"
                 />
-                {currentResumeVersion !== undefined &&
-                analysis.resume_version !== currentResumeVersion ? (
+                {hasUnsavedEdits ||
+                (currentResumeVersion !== undefined &&
+                  analysis.resume_version !== currentResumeVersion) ? (
                   <p
                     role="status"
                     className="rounded-[var(--radius-sm)] border border-[var(--color-gold)]/50 bg-[var(--color-gold)]/15 px-2.5 py-1.5 text-xs text-[var(--color-text)]"
                   >
-                    Resume updated (v{currentResumeVersion}) since this analysis (v
-                    {analysis.resume_version}) — re-run Match Radar to refresh.
+                    Resume updated since this analysis (v{analysis.resume_version}) — re-run Match
+                    Radar to refresh.
                   </p>
                 ) : null}
-                <p className="text-xs leading-relaxed text-[var(--color-text)]">
+                {!analysis.used_llm ? (
+                  <p
+                    role="note"
+                    className="rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] px-2.5 py-1.5 text-xs text-[var(--color-text-secondary)]"
+                  >
+                    This result was made without AI, by comparing keywords and similar wording. It
+                    is less exact than an AI check.
+                  </p>
+                ) : null}
+                <p className="text-xs leading-relaxed text-[var(--color-text)] [overflow-wrap:anywhere]">
                   {analysis.explanation}
                 </p>
                 {analysis.privacy ? (
@@ -425,7 +494,9 @@ export function MatchRadarPanel({
               {/* Grouped Requirements */}
               {filtered.length === 0 ? (
                 <p className="py-4 text-center text-sm text-[var(--color-text-secondary)]">
-                  No requirements match the selected filters.
+                  {analysis.requirements.length === 0
+                    ? 'No requirements were found in this job description.'
+                    : 'No requirements match the selected filters.'}
                 </p>
               ) : (
                 <div className="space-y-4">

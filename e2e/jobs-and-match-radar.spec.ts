@@ -30,7 +30,10 @@ interface MockJob {
   updated_at: string;
 }
 
-async function installMocks(context: BrowserContext): Promise<{ jobs: MockJob[] }> {
+async function installMocks(
+  context: BrowserContext,
+  { usedLlm = true } = {},
+): Promise<{ jobs: MockJob[] }> {
   const jobs: MockJob[] = [
     {
       id: JOB_ID,
@@ -248,7 +251,7 @@ async function installMocks(context: BrowserContext): Promise<{ jobs: MockJob[] 
             evidence: [],
           },
         ],
-        used_llm: true,
+        used_llm: usedLlm,
         privacy: null,
         updated_at: '2026-12-29T00:00:00Z',
       },
@@ -295,10 +298,35 @@ test('imports a job via URL, searches library, deletes, and passes axe', async (
   // Search filters cards
   await page.getByLabel('Search jobs').fill('Contoso');
   await expect(page.getByRole('button', { name: 'Staff Data Engineer', exact: true })).toBeHidden();
-  await page.getByLabel('Search jobs').fill('');
 
-  // Delete removes card
-  await page.getByRole('button', { name: 'Delete Senior Python Engineer', exact: true }).click();
+  // A match in the description only is shown too
+  await page.getByLabel('Search jobs').fill('Airflow');
+  await expect(
+    page.getByRole('button', { name: 'Staff Data Engineer', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Senior Python Engineer', exact: true }),
+  ).toBeHidden();
+
+  // A search without results can be cleared
+  await page.getByLabel('Search jobs').fill('zzz');
+  await expect(page.getByText('No jobs match “zzz”.')).toBeVisible();
+  await page.getByLabel('Search jobs').fill('');
+  await expect(page.getByLabel('Search jobs')).toBeFocused();
+  await expect(
+    page.getByRole('button', { name: 'Staff Data Engineer', exact: true }),
+  ).toBeVisible();
+
+  // Delete asks first, then removes the card
+  const deleteButton = page.getByRole('button', {
+    name: 'Delete Senior Python Engineer',
+    exact: true,
+  });
+  await deleteButton.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await expect(deleteButton).toBeFocused();
+  await deleteButton.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete job' }).click();
   await expect(
     page.getByRole('button', { name: 'Senior Python Engineer', exact: true }),
   ).toBeHidden();
@@ -333,4 +361,129 @@ test('Match Radar scores resume, filters requirements, and jumps to evidence lin
   // Clicking evidence focuses the corresponding bullet in the editor outline
   const bullet = page.getByLabel('Role 1 bullet 1', { exact: true });
   await expect(bullet).toBeFocused();
+});
+
+test('Match Radar says when a result was made without AI', async ({ page, context }) => {
+  await installMocks(context, { usedLlm: false });
+  await page.goto(`/app/resumes/${RESUME_ID}`);
+  await page.getByRole('button', { name: 'Match Radar' }).first().click();
+
+  const radar = page.getByRole('region', { name: 'Match Radar' });
+  await radar.getByRole('button', { name: 'Run Match Radar' }).click();
+  await expect(radar.getByText('This result was made without AI')).toBeVisible();
+});
+
+test('a second fetched page replaces the first, but not typed text', async ({ page, context }) => {
+  await installMocks(context);
+  await context.route('**/v1/jobs/fetch-url', (route) => {
+    const { url } = route.request().postDataJSON() as { url: string };
+    const name = url.endsWith('/a') ? 'A' : 'B';
+    return route.fulfill({
+      json: {
+        url,
+        final_url: url,
+        title: `Job ${name}`,
+        company: `Company ${name}`,
+        location: null,
+        description: `Must have: skill ${name}`,
+      },
+    });
+  });
+  await page.goto('/app/jobs');
+  await page.getByRole('tab', { name: 'Import from URL' }).click();
+  await page.getByLabel('Job posting URL').fill('https://x.example/a');
+  await page.getByRole('button', { name: 'Fetch & Clean' }).click();
+  await expect(page.getByLabel('Title')).toHaveValue('Job A');
+  await page.getByLabel('Company').fill('Typed Company');
+
+  // Changing the link drops the old page's text, so it cannot be saved under the new link
+  await page.getByLabel('Job posting URL').fill('https://x.example/b');
+  await expect(page.getByLabel('Job description')).toHaveValue('');
+  await page.getByRole('button', { name: 'Fetch & Clean' }).click();
+  await expect(page.getByLabel('Title')).toHaveValue('Job B');
+  await expect(page.getByLabel('Company')).toHaveValue('Typed Company');
+});
+
+test('a failed job list is not shown as an empty library', async ({ page, context }) => {
+  await installMocks(context);
+  let fail = true;
+  await context.route(/\/v1\/jobs$/, (route) =>
+    fail ? route.fulfill({ status: 500, json: {} }) : route.fallback(),
+  );
+  await page.goto('/app/jobs');
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.getByText('No saved jobs yet')).toBeHidden();
+  fail = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Senior Python Engineer', exact: true }),
+  ).toBeVisible();
+});
+
+test('a slow Match Radar result does not show under another job', async ({ page, context }) => {
+  const { jobs } = await installMocks(context);
+  const first = jobs[0];
+  if (!first) throw new Error('no job');
+  jobs.push({ ...first, id: '00000000-0000-0000-0000-0000000000f3', title: 'Other Job' });
+  let finish = (): void => undefined;
+  const gate = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  await context.route(/\/match$/, async (route) => {
+    await gate;
+    return route.fallback();
+  });
+  await page.goto(`/app/resumes/${RESUME_ID}`);
+  await page.getByRole('button', { name: 'Match Radar' }).first().click();
+  const radar = page.getByRole('region', { name: 'Match Radar' });
+  const select = radar.getByRole('combobox', { name: 'Target job posting' });
+  await radar.getByRole('button', { name: 'Run Match Radar' }).click();
+  await expect(radar.getByRole('button', { name: 'Analyzing…' })).toBeFocused();
+
+  await select.click();
+  await page.getByRole('option', { name: /Other Job/ }).click();
+  const answered = page.waitForResponse(/\/match$/);
+  finish();
+  await answered;
+  await expect(radar.getByRole('button', { name: 'Run Match Radar' })).toBeVisible();
+  await expect(radar.getByTestId('match-radar-score')).toBeHidden();
+
+  await select.click();
+  await page.getByRole('option', { name: /Senior Python Engineer/ }).click();
+  await expect(radar.getByTestId('match-radar-score')).toHaveText('50%');
+});
+
+test('Match Radar fits small screens and keeps the resume title readable', async ({
+  page,
+  context,
+}) => {
+  await installMocks(context);
+  for (const width of [360, 768, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/app/resumes/${RESUME_ID}`);
+    await page.getByRole('button', { name: 'Match Radar' }).last().click();
+    await expect(page.getByRole('region', { name: 'Match Radar' })).toBeVisible();
+    const title = await page.getByLabel('Resume title').boundingBox();
+    expect(title?.width).toBeGreaterThan(120);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  }
+});
+
+test('evidence that was deleted is explained, also on a small screen', async ({
+  page,
+  context,
+}) => {
+  await installMocks(context);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`/app/resumes/${RESUME_ID}`);
+  await page.getByLabel('Role 1 bullet 1', { exact: true }).fill('Something else entirely');
+  await page.getByRole('button', { name: 'Match Radar' }).click();
+  const radar = page.getByRole('region', { name: 'Match Radar' });
+  // The mock has no PUT for this resume, but answers it with the saved version.
+  await radar.getByRole('button', { name: /Run Match Radar|Re-run Match/ }).click();
+  await radar.getByRole('button', { name: /Role #1 · Bullet 1/ }).click();
+  await expect(page.getByText('This line has changed since the analysis.')).toBeInViewport();
 });
