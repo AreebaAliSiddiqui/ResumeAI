@@ -5,12 +5,13 @@ from __future__ import annotations
 import logging
 import threading
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import psycopg
 from psycopg.rows import DictRow, dict_row
 from psycopg.types.json import Jsonb
+from resumeai_llm.errors import ProvidersUnavailableError
 from resumeai_llm.gateway import CallRecord, LlmGateway
 from resumeai_llm.tailor_run import (
     TailorTargetInput,
@@ -233,6 +234,16 @@ def process_next_tailor_run(database_url: str, gateway: LlmGateway) -> bool:
                 "privacy_report = %s, provider = %s, model = %s, error_message = NULL, "
                 "revision = revision + 1, updated_at = now() WHERE id = %s",
                 (Jsonb(proposals), Jsonb(privacy_report), provider, model, run_id),
+            )
+        except ProvidersUnavailableError as exc:
+            retry_at = datetime.now(UTC) + timedelta(
+                seconds=max(60.0, min(exc.retry_after, 1800.0))
+            )
+            logger.warning("Tailor run %s deferred until %s: all providers busy", run_id, retry_at)
+            conn.execute(
+                "UPDATE tailor_runs SET status = 'queued', run_after = %s, "
+                "error_message = %s, updated_at = now() WHERE id = %s",
+                (retry_at, f"Providers unavailable; retry after {retry_at.isoformat()}", run_id),
             )
         except Exception as exc:
             logger.exception("Tailor run %s failed", run_id)
