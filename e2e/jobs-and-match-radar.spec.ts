@@ -275,8 +275,11 @@ test('imports a job via URL, searches library, deletes, and passes axe', async (
   await expect(page.getByLabel('Title')).toHaveValue('Staff Data Engineer');
   await expect(page.getByLabel('Company')).toHaveValue('Fabrikam');
   await page.getByRole('button', { name: 'Save Job' }).click();
-  await expect(page.getByRole('button', { name: 'Staff Data Engineer' })).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: 'Staff Data Engineer' }),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Staff Data Engineer' })).toBeVisible();
 
   // Search filters cards
   await page.getByLabel('Search jobs').fill('Contoso');
@@ -296,20 +299,23 @@ test('Match Radar scores resume, filters requirements, and jumps to evidence lin
   await page.goto(`/app/resumes/${RESUME_ID}`);
   await page.getByRole('button', { name: 'Match Radar' }).first().click();
 
-  await page.getByRole('button', { name: 'Run Match Radar' }).click();
-  await expect(page.getByTestId('match-radar-score')).toHaveText('50%');
-  await expect(page.getByText('Strong Python evidence; missing Kubernetes and AWS.')).toBeVisible();
+  const radar = page.getByRole('region', { name: 'Match Radar' });
+  await radar.getByRole('button', { name: 'Run Match Radar' }).click();
+  await expect(radar.getByTestId('match-radar-score')).toHaveText('50%');
+  await expect(
+    radar.getByText('Strong Python evidence; missing Kubernetes and AWS.'),
+  ).toBeVisible();
 
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
 
   // Filter chips
-  await page.getByRole('button', { name: 'Missing (2)' }).click();
-  await expect(page.getByText('Kubernetes', { exact: true })).toBeVisible();
-  await expect(page.getByText('Built REST APIs in Python and FastAPI')).toBeHidden();
+  await radar.getByRole('button', { name: 'Missing (2)' }).click();
+  await expect(radar.getByText('Kubernetes', { exact: true })).toBeVisible();
+  await expect(radar.getByText('Built REST APIs in Python and FastAPI')).toBeHidden();
 
-  await page.getByRole('button', { name: 'All (3)' }).click();
-  await page.getByRole('button', { name: /Role #1 · Bullet 1/ }).click();
+  await radar.getByRole('button', { name: 'All (3)' }).click();
+  await radar.getByRole('button', { name: /Role #1 · Bullet 1/ }).click();
 
   // Clicking evidence focuses the corresponding bullet in the editor outline
   const bullet = page.getByLabel('Role 1 bullet 1', { exact: true });
