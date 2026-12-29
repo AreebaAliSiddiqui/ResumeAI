@@ -3,7 +3,18 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, GraduationCap, Sparkles, Trash2 } from 'lucide-react';
-import { Badge, Button, EmptyState, Progress } from '@resumeai/ui';
+import {
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+  Progress,
+} from '@resumeai/ui';
 
 import { AiUsageNote, useAiUsage } from '@/components/ai-usage';
 import { FormMessage } from '@/components/form-message';
@@ -113,7 +124,7 @@ function Flashcards({
         </p>
         <Progress
           aria-label="Cards done"
-          className="h-1.5"
+          className="h-1.5 bg-[var(--color-border)]"
           value={(index / Math.max(cards.length, 1)) * 100}
         />
       </div>
@@ -179,7 +190,7 @@ function Flashcards({
           You got {ratings.filter((rating) => rating === 'got_it').length} of {cards.length}
         </h2>
       )}
-      <Button type="button" size="sm" variant="ghost" onClick={onExit}>
+      <Button type="button" size="sm" variant="ghost" className="-ml-3" onClick={onExit}>
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to questions
       </Button>
@@ -203,6 +214,8 @@ function QuestionCard({
   const [busy, setBusy] = React.useState<'draft' | 'delete' | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [attempt, setAttempt] = React.useState<DraftAnswer | null>(null);
+  const [confirming, setConfirming] = React.useState(false);
+  const deleteButtonRef = React.useRef<HTMLButtonElement>(null);
   const rating = question.rating ? RATINGS[question.rating] : null;
 
   async function handleDraft(): Promise<void> {
@@ -234,6 +247,7 @@ function QuestionCard({
         onDeleted();
         return;
       }
+      setConfirming(false);
       setError(messageOf(err, 'Could not delete this question. Please try again.'));
       setBusy(null);
     }
@@ -323,17 +337,58 @@ function QuestionCard({
               : 'Draft answer'}
         </Button>
         <Button
+          ref={deleteButtonRef}
           type="button"
           size="sm"
           variant="ghost"
           aria-disabled={busy !== null}
           aria-label={`Delete question: ${question.question}`}
           onClick={() => {
-            void handleDelete();
+            if (!busy) setConfirming(true);
           }}
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
         </Button>
+        <Dialog
+          open={confirming}
+          onOpenChange={(open) => {
+            if (!open && !busy) setConfirming(false);
+          }}
+        >
+          <DialogContent
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              deleteButtonRef.current?.focus();
+            }}
+          >
+            <DialogHeader className="pr-8 [overflow-wrap:anywhere]">
+              <DialogTitle>Delete this question?</DialogTitle>
+              <DialogDescription>
+                &ldquo;{question.question}&rdquo; will be deleted with its answer and practice
+                progress. This cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (!busy) setConfirming(false);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                aria-disabled={busy !== null}
+                onClick={() => {
+                  void handleDelete();
+                }}
+              >
+                {busy === 'delete' ? 'Deleting…' : 'Delete question'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </li>
   );
@@ -385,10 +440,14 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
   const questions = prep?.questions ?? [];
   const known = questions.filter((q) => q.rating === 'got_it').length;
   const requirements = [...new Set(questions.map((q) => q.requirement))];
-  const writeButton = (label: string): React.ReactElement => (
+  const writeButton = (
+    label: string,
+    variant: 'primary' | 'outline' = 'primary',
+  ): React.ReactElement => (
     <Button
       type="button"
       size="sm"
+      variant={variant}
       disabled={usage?.remaining === 0}
       aria-disabled={writing}
       onClick={() => {
@@ -490,6 +549,7 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
                 {prep.requirements_without_questions > 0
                   ? writeButton(
                       `Add questions for ${String(prep.requirements_without_questions)} more`,
+                      'outline',
                     )
                   : null}
               </div>
@@ -498,6 +558,7 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
               aria-label="Questions known"
               value={(known / questions.length) * 100}
               variant="success"
+              className="bg-[var(--color-border)]"
             />
             <AiUsageNote usage={usage} />
             <p className="text-xs text-[var(--color-text-secondary)]">
@@ -524,7 +585,10 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
                       onChanged={change}
                       onUsed={refreshUsage}
                       onDeleted={() => {
-                        headingRef.current?.focus();
+                        // The open dialog holds the focus until it is gone.
+                        requestAnimationFrame(() => {
+                          headingRef.current?.focus();
+                        });
                         // Also counts the requirements that have no question left.
                         setPrep(
                           (prev) =>

@@ -154,8 +154,9 @@ export const auth = betterAuth({
     enabled: true,
     window: 60,
     max: 30,
-    // Read on every page and by the API. Once limited, signed-in users would look signed out.
-    customRules: { '/get-session': false, '/jwks': false },
+    // Read on every page, by the API or before each API call. Once limited, signed-in users would
+    // look signed out.
+    customRules: { '/get-session': false, '/jwks': false, '/token': false },
   },
   // Codes only verify an email address. The plugin's passwordless sign-in and reset endpoints
   // would skip Turnstile and two-factor authentication.

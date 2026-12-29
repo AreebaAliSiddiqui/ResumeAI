@@ -26,6 +26,18 @@ export function factsFor(facts: Fact[], requirement: string): Fact[] {
   return facts.filter((fact) => normalise(fact.requirement) === normalise(requirement));
 }
 
+/** By requirement, with the newest group first and the facts of a group in the order they came. */
+export function groupFacts(facts: Fact[]): [string, Fact[]][] {
+  const groups = new Map<string, [string, Fact[]]>();
+  for (const fact of facts) {
+    const key = normalise(fact.requirement);
+    const group = groups.get(key) ?? [fact.requirement ?? '', []];
+    group[1].unshift(fact);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
 export type BulletSection = 'work' | 'projects' | 'volunteer';
 
 export interface BulletTarget {

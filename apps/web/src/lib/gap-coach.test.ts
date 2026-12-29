@@ -4,6 +4,7 @@ import type { Fact, InterviewQuestion } from './facts-api';
 import {
   addFactBullet,
   factsFor,
+  groupFacts,
   hasFactBullet,
   listBulletTargets,
   practiceOrder,
@@ -38,6 +39,19 @@ describe('gap coach', () => {
   it('finds facts whatever the spacing and case of the requirement', () => {
     const facts = [{ requirement: ' Kubernetes  in Production' }, { requirement: null }] as Fact[];
     expect(factsFor(facts, 'kubernetes in production')).toEqual([facts[0]]);
+  });
+
+  it('groups facts by requirement, in the order they were given', () => {
+    const facts = [
+      { id: '3', requirement: 'go' },
+      { id: '2', requirement: null },
+      { id: '1', requirement: 'Go' },
+    ] as Fact[];
+    const ids = groupFacts(facts).map(([name, items]) => [name, items.map((item) => item.id)]);
+    expect(ids).toEqual([
+      ['go', ['1', '3']],
+      ['', ['2']],
+    ]);
   });
 
   it('suggests an entry only when the facts name exactly one', () => {

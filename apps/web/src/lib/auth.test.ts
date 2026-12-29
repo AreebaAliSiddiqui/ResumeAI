@@ -76,6 +76,7 @@ describe('Auth rate limits', () => {
     };
 
     expect(await statuses('/get-session')).not.toContain(429);
+    expect(await statuses('/token')).not.toContain(429);
     expect(await statuses('/sign-in/email', { method: 'POST', body: '{}' })).toContain(429);
   });
 });

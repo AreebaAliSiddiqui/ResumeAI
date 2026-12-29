@@ -110,7 +110,7 @@ function RequirementGroup({
   title: string;
   items: RequirementMatchResult[];
   onJumpToEvidence: (evidence: MatchEvidenceItem) => void;
-  onCoach: (requirement: RequirementMatchResult) => void;
+  onCoach: (requirement: RequirementMatchResult, button: HTMLElement) => void;
 }): React.ReactElement | null {
   if (items.length === 0) return null;
   return (
@@ -166,8 +166,8 @@ function RequirementGroup({
                 size="sm"
                 variant="outline"
                 aria-label={`I have done this: ${req.text}`}
-                onClick={() => {
-                  onCoach(req);
+                onClick={(e) => {
+                  onCoach(req, e.currentTarget);
                 }}
               >
                 I have done this
@@ -198,6 +198,8 @@ export function MatchRadarPanel({
   const [errors, setErrors] = React.useState<Record<string, string | null>>({});
   const [runningJobs, setRunningJobs] = React.useState<string[]>([]);
   const [coached, setCoached] = React.useState<RequirementMatchResult | null>(null);
+  const runButtonRef = React.useRef<HTMLButtonElement>(null);
+  const focusAfterCoach = React.useRef<HTMLElement | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [loadingJobs, setLoadingJobs] = React.useState(true);
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>('all');
@@ -261,6 +263,11 @@ export function MatchRadarPanel({
       setRunningJobs((prev) => prev.filter((id) => id !== jobId));
       refreshUsage();
     }
+  }
+
+  function handleCoach(requirement: RequirementMatchResult, button: HTMLElement): void {
+    focusAfterCoach.current = button;
+    setCoached(requirement);
   }
 
   const filtered = React.useMemo(() => {
@@ -356,6 +363,7 @@ export function MatchRadarPanel({
               </Select>
             </div>
             <Button
+              ref={runButtonRef}
               type="button"
               size="sm"
               variant="primary"
@@ -527,13 +535,13 @@ export function MatchRadarPanel({
                     title="Must-Have Requirements"
                     items={mustHaves}
                     onJumpToEvidence={onJumpToEvidence}
-                    onCoach={setCoached}
+                    onCoach={handleCoach}
                   />
                   <RequirementGroup
                     title="Nice-to-Have Requirements"
                     items={niceToHaves}
                     onJumpToEvidence={onJumpToEvidence}
-                    onCoach={setCoached}
+                    onCoach={handleCoach}
                   />
                 </div>
               )}
@@ -547,7 +555,12 @@ export function MatchRadarPanel({
           jobId={jobId}
           doc={doc}
           onChangeDoc={onChangeDoc}
+          onReturnFocus={() => {
+            focusAfterCoach.current?.focus();
+          }}
           onRerun={() => {
+            // Shows the progress, which is at the top of the panel.
+            focusAfterCoach.current = runButtonRef.current;
             void handleRunMatch();
           }}
           onClose={() => {

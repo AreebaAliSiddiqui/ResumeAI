@@ -19,7 +19,15 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, Eye, EyeOff, GripVertical, Plus, Trash2 } from 'lucide-react';
+import {
+  BookOpenCheck,
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 
 import { Button, Input } from '@resumeai/ui';
 
@@ -143,9 +151,11 @@ function SortableBullet({
                 <Link
                   href={`/app/facts#fact-${bullet.factIds[0]}`}
                   aria-label={`${label}: open source fact`}
-                  className="text-xs font-medium text-[var(--color-primary)] underline"
+                  title="From your facts"
+                  className="inline-flex h-6 items-center gap-1 text-xs font-medium text-[var(--color-primary)] hover:underline"
                 >
-                  From your facts
+                  <BookOpenCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">From your facts</span>
                 </Link>
               ) : null}
               <BulletStrengthPill bulletId={bullet.id} label={label} />

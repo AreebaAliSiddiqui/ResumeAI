@@ -52,6 +52,8 @@ interface GapCoachProps {
   onChangeDoc: (doc: ResumeDocument) => void;
   onRerun: () => void;
   onClose: () => void;
+  /** The dialog has no trigger element, so its owner decides where the focus goes. */
+  onReturnFocus: () => void;
 }
 
 function messageOf(err: unknown, fallback: string): string {
@@ -66,6 +68,7 @@ export function GapCoach({
   onChangeDoc,
   onRerun,
   onClose,
+  onReturnFocus,
 }: GapCoachProps): React.ReactElement {
   const [facts, setFacts] = React.useState<Fact[] | null>(null);
   const [step, setStep] = React.useState(0);
@@ -78,6 +81,9 @@ export function GapCoach({
   const { usage, refreshUsage } = useAiUsage();
   const answerRef = React.useRef<HTMLTextAreaElement>(null);
   const reviewRef = React.useRef<HTMLHeadingElement>(null);
+  const resultRef = React.useRef<HTMLHeadingElement>(null);
+  const targetRef = React.useRef<HTMLButtonElement>(null);
+  const [targetMissing, setTargetMissing] = React.useState(false);
   const answerId = React.useId();
   const targetId = React.useId();
 
@@ -118,6 +124,13 @@ export function GapCoach({
     if (step === REVIEW) reviewRef.current?.focus();
     else answerRef.current?.focus();
   }, [step, loaded]);
+
+  // New bullets appear below the fold on small screens.
+  React.useEffect(() => {
+    if (!result) return;
+    resultRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    resultRef.current?.focus({ preventScroll: true });
+  }, [result]);
 
   /** Saves the card at once, so that leaving later loses nothing. Resolves to null on failure. */
   async function saveAnswer(): Promise<Fact[] | null> {
@@ -197,265 +210,317 @@ export function GapCoach({
         if (!open) void handleClose();
       }}
     >
-      <DialogContent className="flex max-h-[90vh] max-w-xl flex-col gap-4 overflow-y-auto">
-        <DialogHeader className="pr-8 [overflow-wrap:anywhere]">
+      <DialogContent
+        className="flex max-h-[90vh] max-w-xl flex-col gap-4 overflow-hidden"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          onReturnFocus();
+        }}
+      >
+        <DialogHeader className="shrink-0 pr-8 [overflow-wrap:anywhere]">
           <DialogTitle>Gap Coach</DialogTitle>
           <DialogDescription>
             The job asks for: <strong>{requirement.text}</strong>
           </DialogDescription>
         </DialogHeader>
 
-        {!loaded ? (
-          error ? (
+        {/* The padding keeps focus rings from being cut off. */}
+        <div className="-m-1 min-h-0 space-y-4 overflow-y-auto p-1">
+          {!loaded ? (
+            error ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="self-start"
+                onClick={() => {
+                  void load();
+                }}
+              >
+                Try again
+              </Button>
+            ) : (
+              <p className="text-sm text-[var(--color-text-secondary)]">Loading your facts…</p>
+            )
+          ) : card ? (
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!busy) void goTo(step + 1);
+              }}
+            >
+              <div className="space-y-1.5">
+                <p className="text-xs text-[var(--color-text-secondary)]">
+                  Question {step + 1} of {COACH_QUESTIONS.length}
+                </p>
+                <Progress
+                  aria-label="Questions"
+                  className="h-1.5 bg-[var(--color-border)]"
+                  value={((step + 1) / COACH_QUESTIONS.length) * 100}
+                />
+              </div>
+              <div className="space-y-2.5">
+                <label htmlFor={answerId} className="block text-base font-semibold">
+                  {card.question}
+                </label>
+                <p id={`${answerId}-hint`} className="text-sm text-[var(--color-text-secondary)]">
+                  {card.hint}
+                </p>
+                <Textarea
+                  id={answerId}
+                  ref={answerRef}
+                  aria-describedby={`${answerId}-hint`}
+                  rows={5}
+                  maxLength={FACT_MAX_LENGTH}
+                  readOnly={busy !== null}
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    setCloseFailed(false);
+                  }}
+                />
+                <p className="text-xs text-[var(--color-text-secondary)]">
+                  Answers are saved to your fact bank as you go. Skip what does not apply.
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2">
+                {step > 0 ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      if (!busy) void goTo(step - 1);
+                    }}
+                  >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    Back
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant={text.trim() ? 'primary' : 'outline'}
+                  aria-disabled={busy !== null}
+                >
+                  {busy === 'save' ? 'Saving…' : text.trim() ? 'Save and continue' : 'Skip'}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="space-y-4">
+              <h3
+                ref={reviewRef}
+                tabIndex={-1}
+                className="text-base font-semibold focus:outline-none"
+              >
+                {facts.length > 0 ? 'Your facts' : 'No facts yet'}
+              </h3>
+              {facts.length > 0 ? (
+                <ul aria-label="Your facts" className="space-y-2">
+                  {facts.map((fact) => (
+                    <li
+                      key={fact.id}
+                      className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-sm [overflow-wrap:anywhere]"
+                    >
+                      {fact.question ? (
+                        <p className="text-xs text-[var(--color-text-secondary)]">
+                          {fact.question}
+                        </p>
+                      ) : null}
+                      {fact.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  That is fine. If you have not done this, leave it off your resume. Answer at least
+                  one question to get a bullet.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (!busy) void goTo(0);
+                  }}
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Change answers
+                </Button>
+                {facts.length > 0 ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={usage?.remaining === 0}
+                    aria-disabled={busy !== null}
+                    onClick={() => {
+                      void handleWrite();
+                    }}
+                  >
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    {busy === 'write'
+                      ? 'Writing and checking…'
+                      : result
+                        ? 'Write again'
+                        : 'Write bullets'}
+                  </Button>
+                ) : null}
+              </div>
+              {facts.length > 0 ? <AiUsageNote usage={usage} /> : null}
+
+              {result?.bullets.length === 0 ? (
+                <p role="status" className="text-sm text-[var(--color-text-secondary)]">
+                  Your facts do not describe experience with this yet, so there is no bullet to
+                  write.
+                </p>
+              ) : null}
+              {result && result.bullets.length > 0 ? (
+                <>
+                  <h3
+                    ref={resultRef}
+                    tabIndex={-1}
+                    className="border-t border-[var(--color-border)] pt-4 text-base font-semibold focus:outline-none"
+                  >
+                    Suggested bullets
+                  </h3>
+                  {targets.length > 0 ? (
+                    <div>
+                      <label htmlFor={targetId} className="mb-1 block text-xs font-medium">
+                        Add to
+                      </label>
+                      <Select
+                        value={target}
+                        onValueChange={(value) => {
+                          setChosenTarget(value);
+                          setTargetMissing(false);
+                        }}
+                      >
+                        <SelectTrigger
+                          id={targetId}
+                          ref={targetRef}
+                          aria-invalid={targetMissing}
+                          aria-describedby={target ? undefined : `${targetId}-hint`}
+                        >
+                          <SelectValue placeholder="Choose where you did this…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {targets.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {target ? null : (
+                        <p
+                          id={`${targetId}-hint`}
+                          role={targetMissing ? 'alert' : undefined}
+                          className={`mt-1 text-xs ${targetMissing ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-secondary)]'}`}
+                        >
+                          Choose the role or project this belongs to, then add the bullet.
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-sm">
+                      Add a role, project or volunteering entry to your resume first. Your facts are
+                      saved.
+                    </p>
+                  )}
+                  <ul aria-label="Suggested bullets" className="space-y-3">
+                    {result.bullets.map((bullet) => {
+                      const passed = bullet.status === 'passed';
+                      const inResume = hasFactBullet(doc, bullet.text, bullet.fact_ids);
+                      return (
+                        <li
+                          key={bullet.text}
+                          className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <TruthBadge status={bullet.status} />
+                            <span className="text-xs text-[var(--color-text-secondary)]">
+                              Strength {bullet.strength.score}
+                            </span>
+                          </div>
+                          <p
+                            className={`text-sm [overflow-wrap:anywhere] ${passed ? '' : 'text-[var(--color-text-secondary)] line-through'}`}
+                          >
+                            {bullet.text}
+                          </p>
+                          <TruthReasons status={bullet.status} flags={bullet.flags} />
+                          {passed && targets.length > 0 ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              // Not `disabled`: that would drop the keyboard focus.
+                              aria-disabled={inResume}
+                              variant={inResume ? 'outline' : 'primary'}
+                              onClick={() => {
+                                if (inResume) return;
+                                if (!target) {
+                                  setTargetMissing(true);
+                                  targetRef.current?.focus();
+                                  return;
+                                }
+                                onChangeDoc(
+                                  addFactBullet(doc, target, bullet.text, bullet.fact_ids),
+                                );
+                              }}
+                            >
+                              <Check className="h-4 w-4" aria-hidden="true" />
+                              {inResume ? 'Added' : 'Add to resume'}
+                            </Button>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {privacy ? (
+                    <PrivacyShield
+                      redactions={privacy.redactions}
+                      loadReport={() => Promise.resolve(privacy)}
+                    />
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+          )}
+
+          {error ? <FormMessage tone="error">{error}</FormMessage> : null}
+          {closeFailed ? (
             <Button
               type="button"
               size="sm"
               variant="outline"
-              className="self-start"
+              className="self-end"
+              onClick={onClose}
+            >
+              Close without saving this answer
+            </Button>
+          ) : null}
+        </div>
+        {added && step === REVIEW ? (
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-4">
+            <p role="status" className="text-sm font-medium text-[var(--color-success)]">
+              Added to your resume.
+            </p>
+            <Button
+              type="button"
+              size="sm"
               onClick={() => {
-                void load();
+                onClose();
+                onRerun();
               }}
             >
-              Try again
+              Re-run Match Radar
             </Button>
-          ) : (
-            <p className="text-sm text-[var(--color-text-secondary)]">Loading your facts…</p>
-          )
-        ) : card ? (
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!busy) void goTo(step + 1);
-            }}
-          >
-            <div className="space-y-1.5">
-              <p className="text-xs text-[var(--color-text-secondary)]">
-                Question {step + 1} of {COACH_QUESTIONS.length}
-              </p>
-              <Progress
-                aria-label="Questions"
-                className="h-1.5"
-                value={((step + 1) / COACH_QUESTIONS.length) * 100}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor={answerId} className="block text-base font-semibold">
-                {card.question}
-              </label>
-              <p id={`${answerId}-hint`} className="text-sm text-[var(--color-text-secondary)]">
-                {card.hint}
-              </p>
-              <Textarea
-                id={answerId}
-                ref={answerRef}
-                aria-describedby={`${answerId}-hint`}
-                rows={5}
-                maxLength={FACT_MAX_LENGTH}
-                readOnly={busy !== null}
-                value={text}
-                onChange={(e) => {
-                  setText(e.target.value);
-                  setCloseFailed(false);
-                }}
-              />
-              <p className="text-xs text-[var(--color-text-secondary)]">
-                Answers are saved to your fact bank as you go. Skip what does not apply.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2">
-              {step > 0 ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    if (!busy) void goTo(step - 1);
-                  }}
-                >
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  Back
-                </Button>
-              ) : (
-                <span />
-              )}
-              <Button type="submit" size="sm" aria-disabled={busy !== null}>
-                {busy === 'save' ? 'Saving…' : text.trim() ? 'Save and continue' : 'Skip'}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <div className="space-y-4">
-            <h3
-              ref={reviewRef}
-              tabIndex={-1}
-              className="text-base font-semibold focus:outline-none"
-            >
-              {facts.length > 0 ? 'Your facts' : 'No facts yet'}
-            </h3>
-            {facts.length > 0 ? (
-              <ul aria-label="Your facts" className="space-y-2">
-                {facts.map((fact) => (
-                  <li
-                    key={fact.id}
-                    className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-sm [overflow-wrap:anywhere]"
-                  >
-                    {fact.question ? (
-                      <p className="text-xs text-[var(--color-text-secondary)]">{fact.question}</p>
-                    ) : null}
-                    {fact.text}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-[var(--color-text-secondary)]">
-                That is fine. If you have not done this, leave it off your resume. Answer at least
-                one question to get a bullet.
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  if (!busy) void goTo(0);
-                }}
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Change answers
-              </Button>
-              {facts.length > 0 ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={usage?.remaining === 0}
-                  aria-disabled={busy !== null}
-                  onClick={() => {
-                    void handleWrite();
-                  }}
-                >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  {busy === 'write'
-                    ? 'Writing and checking…'
-                    : result
-                      ? 'Write again'
-                      : 'Write bullets'}
-                </Button>
-              ) : null}
-            </div>
-            {facts.length > 0 ? <AiUsageNote usage={usage} /> : null}
-
-            {result?.bullets.length === 0 ? (
-              <p role="status" className="text-sm text-[var(--color-text-secondary)]">
-                Your facts do not describe experience with this yet, so there is no bullet to write.
-              </p>
-            ) : null}
-            {result && result.bullets.length > 0 ? (
-              <>
-                {targets.length > 0 ? (
-                  <div>
-                    <label htmlFor={targetId} className="mb-1 block text-xs font-medium">
-                      Add to
-                    </label>
-                    <Select value={target} onValueChange={setChosenTarget}>
-                      <SelectTrigger id={targetId}>
-                        <SelectValue placeholder="Choose where you did this…" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {targets.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {target ? null : (
-                      <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                        Choose the role or project this belongs to, then add the bullet.
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-sm">
-                    Add a role, project or volunteering entry to your resume first. Your facts are
-                    saved.
-                  </p>
-                )}
-                <ul aria-label="Suggested bullets" className="space-y-3">
-                  {result.bullets.map((bullet) => {
-                    const passed = bullet.status === 'passed';
-                    const inResume = hasFactBullet(doc, bullet.text, bullet.fact_ids);
-                    return (
-                      <li
-                        key={bullet.text}
-                        className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <TruthBadge status={bullet.status} />
-                          <span className="text-xs text-[var(--color-text-secondary)]">
-                            Strength {bullet.strength.score}
-                          </span>
-                        </div>
-                        <p
-                          className={`text-sm [overflow-wrap:anywhere] ${passed ? '' : 'text-[var(--color-text-secondary)] line-through'}`}
-                        >
-                          {bullet.text}
-                        </p>
-                        <TruthReasons status={bullet.status} flags={bullet.flags} />
-                        {passed && target ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            // Not `disabled`: that would drop the keyboard focus.
-                            aria-disabled={inResume}
-                            variant={inResume ? 'outline' : 'primary'}
-                            onClick={() => {
-                              if (inResume) return;
-                              onChangeDoc(addFactBullet(doc, target, bullet.text, bullet.fact_ids));
-                            }}
-                          >
-                            <Check className="h-4 w-4" aria-hidden="true" />
-                            {inResume ? 'Added' : 'Add to resume'}
-                          </Button>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {privacy ? (
-                  <PrivacyShield
-                    redactions={privacy.redactions}
-                    loadReport={() => Promise.resolve(privacy)}
-                  />
-                ) : null}
-              </>
-            ) : null}
-            {added ? (
-              <div className="space-y-2">
-                <FormMessage tone="success">
-                  The bullet is in your resume. Re-run Match Radar to see the new score.
-                </FormMessage>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    onClose();
-                    onRerun();
-                  }}
-                >
-                  Re-run Match Radar
-                </Button>
-              </div>
-            ) : null}
           </div>
-        )}
-
-        {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-        {closeFailed ? (
-          <Button type="button" size="sm" variant="outline" className="self-end" onClick={onClose}>
-            Close without saving this answer
-          </Button>
         ) : null}
       </DialogContent>
     </Dialog>

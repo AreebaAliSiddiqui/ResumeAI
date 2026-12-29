@@ -23,7 +23,7 @@ interface MockFact {
 }
 
 /** A small server: facts and the resume are kept, and Match Radar reads the saved resume. */
-async function installMocks(context: BrowserContext) {
+async function installMocks(context: BrowserContext, { secondRole = false } = {}) {
   const state = { facts: [] as MockFact[], failSaves: false, nextId: 1 };
   const strength = { score: 60, level: 'fair', criteria: [], matched_terms: [] };
   let resume = {
@@ -44,6 +44,9 @@ async function installMocks(context: BrowserContext) {
           position: 'Engineer',
           highlights: [{ id: 'b1', text: 'Built APIs in Python' }] as Bullet[],
         },
+        ...(secondRole
+          ? [{ id: 'w2', name: 'Contoso', position: 'Developer', highlights: [] as Bullet[] }]
+          : []),
       ],
       education: [],
       skills: [],
@@ -208,8 +211,13 @@ test('missing requirement → questions → new bullet → Match Radar updates',
 
   await bullets.getByRole('button', { name: 'Add to resume' }).click();
   await expect(bullets.getByRole('button', { name: 'Added' })).toBeVisible();
+  await expect(coach.getByRole('button', { name: 'Re-run Match Radar' })).toBeInViewport({
+    ratio: 1,
+  });
   await coach.getByRole('button', { name: 'Re-run Match Radar' }).click();
   await expect(coach).toBeHidden();
+  // The progress is at the top of the panel, so the focus has to move there.
+  await expect(radar.getByRole('button', { name: 'Re-run Match', exact: true })).toBeFocused();
   await expect(radar.getByTestId('match-radar-score')).toHaveText('100%');
 
   // The bullet links to its source, and the page shows that fact.
@@ -217,6 +225,32 @@ test('missing requirement → questions → new bullet → Match Radar updates',
   await page.getByRole('link', { name: 'Role 1 bullet 2: open source fact' }).click();
   await expect(page.getByRole('heading', { name: 'Fact Bank', level: 1 })).toBeVisible();
   await expect(page.locator('#fact-fact1')).toBeFocused();
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: 'Fact Bank' }),
+  ).toHaveAttribute('aria-current', 'page');
+});
+
+test('a bullet needs a role when the facts do not name one', async ({ page, context }) => {
+  await installMocks(context, { secondRole: true });
+  await page.setViewportSize({ width: 375, height: 740 });
+  const { coach } = await openCoach(page);
+  await coach.getByRole('textbox').fill('I moved 3 services to Kubernetes');
+  await coach.getByRole('button', { name: 'Save and continue' }).click();
+  await coach.getByRole('button', { name: 'Skip' }).click();
+  await coach.getByRole('button', { name: 'Skip' }).click();
+  await coach.getByRole('button', { name: 'Write bullets' }).click();
+  await expect(coach.getByRole('heading', { name: 'Suggested bullets' })).toBeInViewport();
+
+  await coach.getByRole('button', { name: 'Add to resume' }).click();
+  await expect(coach.getByRole('alert')).toContainText('Choose the role or project');
+  await expect(coach.getByLabel('Add to', { exact: true })).toBeFocused();
+  await coach.getByLabel('Add to', { exact: true }).click();
+  await page.getByRole('option', { name: 'Developer at Contoso' }).click();
+  await coach.getByRole('button', { name: 'Add to resume' }).click();
+  await expect(coach.getByText('Added to your resume.')).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Edit Outline' }).click();
+  await expect(page.getByLabel('Role 2 bullet 1', { exact: true })).toHaveText(GOOD);
 });
 
 test('leaving halfway keeps the answers, and a failed save is not lost', async ({
@@ -241,6 +275,7 @@ test('leaving halfway keeps the answers, and a failed save is not lost', async (
   state.failSaves = false;
   await page.keyboard.press('Escape');
   await expect(coach).toBeHidden();
+  await expect(radar.getByRole('button', { name: /^I have done this/ })).toBeFocused();
   expect(state.facts.map((fact) => fact.text)).toEqual(['Second answer', 'First answer']);
 
   await radar.getByRole('button', { name: 'I have done this: Kubernetes' }).click();
@@ -257,7 +292,7 @@ test('facts can be added, edited and deleted', async ({ page, context }) => {
   await expect(page.getByText('No facts yet')).toBeVisible();
   await page.getByLabel('Add a fact').fill('I ran on-call for a year');
   await page.getByRole('button', { name: 'Add fact' }).click();
-  const list = page.getByRole('list', { name: 'Your facts' });
+  const list = page.getByRole('group', { name: 'Your facts' });
   await expect(list.getByText('I ran on-call for a year')).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
@@ -327,6 +362,13 @@ test('interview prep writes questions, drafts from facts, and tracks practice', 
       },
     });
   });
+  await context.route('**/v1/interview-questions/*', (route) => {
+    questions.splice(
+      questions.findIndex((q) => route.request().url().endsWith(q.id)),
+      1,
+    );
+    return route.fulfill({ status: 204, body: '' });
+  });
   await context.route('**/v1/interview-questions/*/rating', (route) => {
     const question = questions.find((q) => route.request().url().includes(`/${q.id}/`));
     Object.assign(question ?? {}, route.request().postDataJSON());
@@ -360,4 +402,13 @@ test('interview prep writes questions, drafts from facts, and tracks practice', 
   await expect(cards.getByRole('heading', { name: 'You got 1 of 2' })).toBeVisible();
   await cards.getByRole('button', { name: 'Back to questions' }).click();
   await expect(page.getByTestId('practice-progress')).toHaveText('1 of 2 questions known');
+
+  const remove = page.getByRole('button', { name: 'Delete question: When did you use AWS?' });
+  await remove.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await expect(remove).toBeFocused();
+  await remove.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete question' }).click();
+  await expect(page.getByTestId('practice-progress')).toHaveText('1 of 1 questions known');
+  await expect(page.getByRole('heading', { name: 'Interview Prep' })).toBeFocused();
 });

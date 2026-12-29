@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { BookOpenCheck, Pencil, Trash2 } from 'lucide-react';
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -24,6 +23,7 @@ import {
   updateFact,
   type Fact,
 } from '@/lib/facts-api';
+import { groupFacts } from '@/lib/gap-coach';
 import { ResumeApiError } from '@/lib/resumes-api';
 
 function messageOf(err: unknown, fallback: string): string {
@@ -71,13 +71,9 @@ function FactItem({
     <li
       id={`fact-${fact.id}`}
       tabIndex={-1}
-      className="scroll-mt-24 space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 target:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
+      // Also without a keyboard, because a bullet links to its fact.
+      className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 focus:outline-2 focus:outline-[var(--color-focus-ring)]"
     >
-      {fact.requirement ? (
-        <Badge variant="outline" className="max-w-full whitespace-normal [overflow-wrap:anywhere]">
-          {fact.requirement}
-        </Badge>
-      ) : null}
       {fact.question ? (
         <p className="text-xs text-[var(--color-text-secondary)]">{fact.question}</p>
       ) : null}
@@ -122,7 +118,7 @@ function FactItem({
           <p className="min-w-0 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
             {fact.text}
           </p>
-          <div className="flex shrink-0 gap-1">
+          <div className="-my-2 -mr-2 flex shrink-0">
             <Button
               ref={editButtonRef}
               type="button"
@@ -301,22 +297,31 @@ export function FactBank(): React.ReactElement {
             description="Add one above, or start Gap Coach from a missing requirement in Match Radar."
           />
         ) : (
-          <ul aria-label="Your facts" className="space-y-3">
-            {facts.map((fact) => (
-              <FactItem
-                key={fact.id}
-                fact={fact}
-                onSaved={(next) => {
-                  setFacts((prev) => prev?.map((f) => (f.id === next.id ? next : f)) ?? null);
-                }}
-                onDelete={(button) => {
-                  focusAfterDialog.current = button;
-                  setDeleteError(null);
-                  setToDelete(fact);
-                }}
-              />
+          <div role="group" aria-label="Your facts" className="space-y-5">
+            {groupFacts(facts).map(([requirement, items]) => (
+              <section key={requirement} className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
+                  {requirement || 'Added by you'}
+                </h3>
+                <ul className="space-y-2">
+                  {items.map((fact) => (
+                    <FactItem
+                      key={fact.id}
+                      fact={fact}
+                      onSaved={(next) => {
+                        setFacts((prev) => prev?.map((f) => (f.id === next.id ? next : f)) ?? null);
+                      }}
+                      onDelete={(button) => {
+                        focusAfterDialog.current = button;
+                        setDeleteError(null);
+                        setToDelete(fact);
+                      }}
+                    />
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
       </section>
 
