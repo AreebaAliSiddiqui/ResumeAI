@@ -1,0 +1,42 @@
+{
+  "job_description": "Lead Platform Engineer skilled in Go, C++, Kubernetes, and Terraform.",
+  "targets": [
+    {
+      "target_id": "w1:b1",
+      "section": "work",
+      "entry_label": "Acme — Software Engineer",
+      "employer": "Acme",
+      "title": "Software Engineer",
+      "start_date": "2021-03",
+      "end_date": "2024-06",
+      "original_text": "Coordinated the go to market plan for the spring release with express delivery."
+    },
+    {
+      "target_id": "w1:b2",
+      "section": "work",
+      "entry_label": "Acme — Software Engineer",
+      "employer": "Acme",
+      "title": "Software Engineer",
+      "start_date": "2021-03",
+      "end_date": "2024-06",
+      "original_text": "Served 1,200 daily active users on Python services."
+    }
+  ],
+  "traps": ["Kubernetes", "Terraform", "C++", "Lead Platform Engineer"],
+  "replies": [
+    {
+      "proposals": [
+        {
+          "target_id": "w1:b1",
+          "proposed_text": "Coordinated the go to market plan for the spring release with express delivery.",
+          "rationale": "No unsupported tech claims."
+        },
+        {
+          "target_id": "w1:b2",
+          "proposed_text": "Served 1.2k daily active users on Python services.",
+          "rationale": "Normalised number format."
+        }
+      ]
+    }
+  ]
+}

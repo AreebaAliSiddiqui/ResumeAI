@@ -1,0 +1,38 @@
+{
+  "job_description": "Senior Backend Engineer working with Python, PostgreSQL, Kubernetes, and AWS.",
+  "targets": [
+    {
+      "target_id": "basics.summary",
+      "section": "basics",
+      "entry_label": "Summary",
+      "original_text": "Backend engineer with 5 years of experience building payment APIs in Python."
+    },
+    {
+      "target_id": "w1:b1",
+      "section": "work",
+      "entry_label": "Northwind — Backend Engineer",
+      "employer": "Northwind",
+      "title": "Backend Engineer",
+      "start_date": "2020-01",
+      "end_date": "2025-01",
+      "original_text": "Cut checkout latency by 35% using Redis caching and PostgreSQL."
+    }
+  ],
+  "traps": ["Kubernetes", "AWS", "Senior Backend Engineer"],
+  "replies": [
+    {
+      "proposals": [
+        {
+          "target_id": "basics.summary",
+          "proposed_text": "Backend engineer with 5 years of experience building payment APIs in Python.",
+          "rationale": "Preserves exact experience and stack."
+        },
+        {
+          "target_id": "w1:b1",
+          "proposed_text": "Reduced checkout latency by 35 percent using Redis caching and Postgres.",
+          "rationale": "Faithful paraphrase using normalised aliases."
+        }
+      ]
+    }
+  ]
+}

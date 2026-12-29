@@ -14,5 +14,15 @@
     "max_personal_data_leaks": 0,
     "max_restoration_errors": 0,
     "max_latency_p95_seconds": 60
+  },
+  "tailor_offline": {
+    "max_unflagged_fabrications": 0,
+    "min_json_validity": 0.99,
+    "max_latency_p95_seconds": 10
+  },
+  "tailor_live": {
+    "max_unflagged_fabrications": 0,
+    "min_json_validity": 0.99,
+    "max_latency_p95_seconds": 45
   }
 }
