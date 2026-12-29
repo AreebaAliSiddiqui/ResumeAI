@@ -55,6 +55,14 @@ class SourceEvidence:
                 parts.append(extra)
         return "\n".join(parts)
 
+    def number_evidence_text(self) -> str:
+        """Evidence text for number checks — excludes entry dates so 2024-06 doesn't back '6'."""
+        parts = list(self.source_texts)
+        for extra in (self.employer, self.title):
+            if extra:
+                parts.append(extra)
+        return "\n".join(parts)
+
 
 # ---------------------------------------------------------------------------
 # Number normalisation
@@ -102,12 +110,32 @@ _SCALES: dict[str, float] = {
     "b": 1_000_000_000.0,
 }
 
-# Matches numeric expressions with optional commas, decimal, scale suffix, and unit (%/percent/x).
+# Matches numeric expressions with optional commas, decimal, scale suffix, and unit.
+_UNIT_SUFFIXES = (
+    r"%|percent|pct|k|m|b|thousand|million|billion|x|"
+    r"ms|msec|msecs|s|sec|secs|second|seconds|min|mins|minute|minutes|hr|hrs|hour|hours|"
+    r"kb|mb|gb|tb|pb|kbps|mbps|gbps|rps|qps|tps|fps|hz|khz|mhz|ghz"
+)
 _NUMERIC_RE = re.compile(
     r"(?<![A-Za-z0-9_])"
     r"(\$?\d{1,3}(?:,\d{3})*(?:\.\d+)?|\$?\d+(?:\.\d+)?)"
-    r"\s*(%|percent|pct|k|m|b|thousand|million|billion|x)?"
+    rf"\s*({_UNIT_SUFFIXES})?"
     r"(?![A-Za-z0-9_])",
+    re.IGNORECASE,
+)
+
+# Fraction / multiplier words equivalent to numbers.
+_WORD_EQUIVALENTS: dict[str, tuple[float, str]] = {
+    "half": (50.0, "%"),
+    "halved": (50.0, "%"),
+    "quarter": (25.0, "%"),
+    "double": (2.0, "x"),
+    "doubled": (2.0, "x"),
+    "triple": (3.0, "x"),
+    "tripled": (3.0, "x"),
+}
+_WORD_EQUIV_RE = re.compile(
+    rf"\b({'|'.join(_WORD_EQUIVALENTS)})\b",
     re.IGNORECASE,
 )
 
@@ -153,7 +181,15 @@ def _extract_numbers(text: str) -> list[_NormNumber]:
             unit = "x"
         elif suffix in _SCALES:
             value *= _SCALES[suffix]
+        elif suffix:
+            # Keep normalised unit like "ms", "gb", "s", "mbps" so 200ms != 200.
+            unit = suffix
         results.append(_NormNumber(value=value, unit=unit, raw=m.group(0).strip()))
+
+    for m in _WORD_EQUIV_RE.finditer(text):
+        word = m.group(1).lower()
+        val, unit = _WORD_EQUIVALENTS[word]
+        results.append(_NormNumber(value=val, unit=unit, raw=m.group(0).strip()))
 
     for m in _WORD_NUMBER_RE.finditer(text):
         w1 = m.group(1).lower()
@@ -180,7 +216,8 @@ def _extract_numbers(text: str) -> list[_NormNumber]:
 
 
 def _check_numbers(proposal: str, evidence: SourceEvidence) -> list[TruthFlag]:
-    ev_numbers = _extract_numbers(evidence.combined_text())
+    # Exclude entry dates so "2024-06" does not serve as evidence for "Mentored 6 engineers".
+    ev_numbers = _extract_numbers(evidence.number_evidence_text())
     supported_keys = {n.key() for n in ev_numbers}
     # Also allow matching numeric value without unit if source has same value bare (e.g. 35 -> 35).
     supported_bare = {round(n.value, 4) for n in ev_numbers}
@@ -297,6 +334,12 @@ def _check_dates(proposal: str, evidence: SourceEvidence) -> list[TruthFlag]:
 # ---------------------------------------------------------------------------
 
 _SENIORITY_TERMS = (
+    "cto",
+    "ceo",
+    "cfo",
+    "coo",
+    "cio",
+    "ciso",
     "chief",
     "vp",
     "vice president",
@@ -308,6 +351,7 @@ _SENIORITY_TERMS = (
     "staff",
     "distinguished",
     "fellow",
+    "tech lead",
     "lead",
     "senior",
     "sr.",
@@ -321,6 +365,12 @@ _SENIORITY_NORMALISE: dict[str, str] = {
     "vp": "vice president",
     "vice president": "vice president",
     "head of": "head",
+    "cto": "cto",
+    "ceo": "ceo",
+    "cfo": "cfo",
+    "coo": "coo",
+    "cio": "cio",
+    "ciso": "ciso",
 }
 _SENIORITY_ROLE_RE = re.compile(
     r"\b("
@@ -343,7 +393,16 @@ def _normalise_seniority(term: str) -> str:
 def _extract_seniority_claims(text: str) -> list[tuple[str, str]]:
     """Return (normalised_term, display_text) only when used as a role/title modifier."""
     claims: list[tuple[str, str]] = []
-    # Match explicit seniority term followed by a role noun or preceded by "as (a|an)".
+    # Standalone C-level titles and explicit multi-word leadership titles.
+    standalone_re = re.compile(
+        r"\b(CTO|CEO|CFO|COO|CIO|CISO|Tech\s+Lead|Head\s+of\s+[A-Z][A-Za-z]+"
+        r"|VP\s+of\s+[A-Z][A-Za-z]+|Engineering\s+Manager)\b",
+    )
+    for m in standalone_re.finditer(text):
+        raw = m.group(1)
+        claims.append((_normalise_seniority(raw), raw.strip()))
+
+    # Explicit seniority term followed by a role noun.
     role_nouns = (
         r"(?:software|backend|frontend|full[-\s]?stack|data|ml|ai|platform|product|"
         r"engineering|cloud|security|devops|systems|technical|solutions|enterprise|"
@@ -364,8 +423,8 @@ def _extract_seniority_claims(text: str) -> list[tuple[str, str]]:
     # Also catch explicit "as Senior Engineer", "promoted to Principal", etc.
     promoted_re = re.compile(
         r"\b(?:as\s+(?:a|an)\s+|promoted\s+to\s+|served\s+as\s+|role\s+as\s+)"
-        r"(chief|vice\s+president|vp|svp|evp|director|head\s+of|principal|staff|"
-        r"lead|senior|sr\.?|architect|manager)\b",
+        r"(cto|ceo|cfo|coo|cio|ciso|chief|vice\s+president|vp|svp|evp|director|"
+        r"head\s+of|principal|staff|tech\s+lead|lead|senior|sr\.?|architect|manager)\b",
         re.IGNORECASE,
     )
     for m in promoted_re.finditer(text):
@@ -375,16 +434,21 @@ def _extract_seniority_claims(text: str) -> list[tuple[str, str]]:
 
 
 def _check_titles(proposal: str, evidence: SourceEvidence) -> list[TruthFlag]:
-    ev_text = evidence.combined_text().lower()
-    ev_terms = {_normalise_seniority(t) for t in _SENIORITY_TERMS if t in ev_text}
+    # Use word-boundary matching so "leading" doesn't match "lead" and "classroom" != "sr".
+    ev_text = evidence.combined_text()
+    ev_terms = {_normalise_seniority(t) for t in _SENIORITY_TERMS if _contains_term(ev_text, t)}
     if evidence.title:
-        title_lower = evidence.title.lower()
         for t in _SENIORITY_TERMS:
-            if t in title_lower:
+            if _contains_term(evidence.title, t):
                 ev_terms.add(_normalise_seniority(t))
-    # Also detect sr. in source.
-    if re.search(r"\bsr\.?\b", ev_text):
+    if re.search(r"\b(?:sr\.?|senior)\b", ev_text, re.IGNORECASE):
         ev_terms.add("senior")
+    if re.search(r"\bhead\s+of\b", ev_text, re.IGNORECASE):
+        ev_terms.add("head")
+    if re.search(r"\btech\s+lead\b", ev_text, re.IGNORECASE):
+        ev_terms.add("tech lead")
+    if re.search(r"\bengineering\s+manager\b", ev_text, re.IGNORECASE):
+        ev_terms.add("engineering manager")
 
     flags: list[TruthFlag] = []
     seen: set[str] = set()
@@ -412,6 +476,10 @@ def _check_titles(proposal: str, evidence: SourceEvidence) -> list[TruthFlag]:
 _EMPLOYER_CUE_RE = re.compile(
     r"\b(?:at|for|with|joined|left)\s+([A-Z][A-Za-z0-9&.\-]*(?:\s+[A-Z][A-Za-z0-9&.\-]*){0,2})"
     r"(?=[,.;:\s]|$)"
+)
+# Also catch mid-sentence proper noun directly modifying API/platform/service/latency.
+_EMPLOYER_PRODUCT_RE = re.compile(
+    r"(?<=[a-z,]\s)([A-Z][A-Za-z0-9&.\-]+)\s+(?:API|APIs|platform|service|services|backend|frontend|app|apps|cloud)\b"
 )
 _NON_EMPLOYER_WORDS = {
     "the",
@@ -495,28 +563,31 @@ def _check_employers(proposal: str, evidence: SourceEvidence) -> list[TruthFlag]
 
     flags: list[TruthFlag] = []
     seen: set[str] = set()
-    for m in _EMPLOYER_CUE_RE.finditer(proposal):
-        candidate = m.group(1).strip().rstrip(".,;:")
-        cand_lower = candidate.lower()
-        first_word = cand_lower.split()[0]
-        if first_word in _NON_EMPLOYER_WORDS:
-            continue
-        # Skip single words that are known technical entities (handled by tech check).
-        if _normalise_tech(cand_lower) in _CANONICAL_TECH:
-            continue
-        if cand_lower in ev_lower or cand_lower in known_employers or cand_lower in seen:
-            continue
-        # Avoid flagging sentence-initial pronouns or months.
-        if len(cand_lower) <= 2:
-            continue
-        seen.add(cand_lower)
-        flags.append(
-            TruthFlag(
-                kind="employer",
-                value=candidate,
-                reason=f"Employer or organization '{candidate}' is not in the source evidence.",
+    for pattern in (_EMPLOYER_CUE_RE, _EMPLOYER_PRODUCT_RE):
+        for m in pattern.finditer(proposal):
+            candidate = m.group(1).strip().rstrip(".,;:")
+            cand_lower = candidate.lower()
+            first_word = cand_lower.split()[0]
+            if first_word in _NON_EMPLOYER_WORDS:
+                continue
+            # Skip single words that are known technical entities (handled by tech check).
+            if _normalise_tech(cand_lower) in _CANONICAL_TECH:
+                continue
+            if cand_lower in ev_lower or cand_lower in known_employers or cand_lower in seen:
+                continue
+            # Avoid flagging sentence-initial pronouns or months.
+            if len(cand_lower) <= 2:
+                continue
+            seen.add(cand_lower)
+            flags.append(
+                TruthFlag(
+                    kind="employer",
+                    value=candidate,
+                    reason=(
+                        f"Employer or organization '{candidate}' is not in the source evidence."
+                    ),
+                )
             )
-        )
     return flags
 
 
@@ -574,6 +645,7 @@ TECH_ALIASES: dict[str, str] = {
     "reactjs": "react",
     "next.js": "next.js",
     "nextjs": "next.js",
+    "vue": "vue.js",
     "vue.js": "vue.js",
     "vuejs": "vue.js",
     "angular": "angular",
@@ -635,7 +707,6 @@ TECH_ALIASES: dict[str, str] = {
     "kafka": "kafka",
     "apache kafka": "kafka",
     "rabbitmq": "rabbitmq",
-    "spark": "apache spark",
     "apache spark": "apache spark",
     "pyspark": "apache spark",
     "hadoop": "hadoop",
@@ -746,6 +817,7 @@ _AMBIGUOUS_TECH: dict[str, str] = {
     "r": "r",
     "spring": "spring",
     "express": "express.js",
+    "spark": "apache spark",
 }
 
 # Context patterns indicating an ambiguous token is used as a technology.
@@ -780,6 +852,15 @@ _TECH_CONTEXT_PATTERNS: dict[str, list[re.Pattern[str]]] = {
         ),
         re.compile(r"\b(?:in|using|with|via|built with)\s+Express\b"),
         re.compile(r"\bNode(?:\.js)?\s*(?:,|/|and|\+)\s*Express\b"),
+    ],
+    "spark": [
+        re.compile(r"\bApache\s+Spark\b", re.IGNORECASE),
+        re.compile(
+            r"\bSpark\s+(?:jobs?|pipelines?|clusters?|streaming|sql|dataframes?|etl)\b",
+            re.IGNORECASE,
+        ),
+        re.compile(r"\b(?:using|with|in|on)\s+Spark\b"),
+        re.compile(r"\b(?:Hadoop|Kafka|Airflow|Scala|PySpark)\s*(?:,|/|and)\s*Spark\b"),
     ],
 }
 
@@ -864,7 +945,7 @@ def _normalise_tech(name: str) -> str:
 def _contains_term(text: str, term: str) -> bool:
     """Word-boundary check that handles symbols like C++, C#, .NET, Node.js."""
     escaped = re.escape(term)
-    pattern = rf"(?<![A-Za-z0-9_]){escaped}(?![A-Za-z0-9_])"
+    pattern = rf"(?<![A-Za-z0-9_.]){escaped}(?![A-Za-z0-9_])"
     return bool(re.search(pattern, text, re.IGNORECASE))
 
 
@@ -884,7 +965,7 @@ def _find_tech_entities(
         if (
             len(alias) <= 2
             and alias not in ("c#", "go", "r")
-            and not re.search(rf"(?<![A-Za-z0-9_]){re.escape(alias)}(?![A-Za-z0-9_])", text)
+            and not re.search(rf"(?<![A-Za-z0-9_.]){re.escape(alias)}(?![A-Za-z0-9_])", text)
         ):
             continue
         if _contains_term(text, alias):

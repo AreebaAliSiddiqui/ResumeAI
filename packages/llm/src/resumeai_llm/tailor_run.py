@@ -56,7 +56,7 @@ class SemanticFlagItem(BaseModel):
 class SemanticCheckOutput(BaseModel):
     """Reply to the ``truth_guard_semantic`` prompt."""
 
-    flags: list[SemanticFlagItem] = Field(default_factory=list)
+    flags: list[SemanticFlagItem]
 
 
 @dataclass(frozen=True)
@@ -173,17 +173,29 @@ def run_semantic_check(
             error=f"{type(exc).__name__}: {exc}"[:300],
         )
 
-    flags = [
-        TruthFlag(
-            kind=item.kind,
-            value=item.value.strip(),
-            reason=item.reason.strip(),
-            source="semantic",
-            confirmed=False,
+    flags: list[TruthFlag] = []
+    dropped = False
+    for item in result.output.flags:
+        value = item.value.strip()
+        reason = item.reason.strip()
+        if not value or not reason:
+            dropped = True
+            continue
+        flags.append(
+            TruthFlag(
+                kind=item.kind,
+                value=value,
+                reason=reason,
+                source="semantic",
+                confirmed=False,
+            )
         )
-        for item in result.output.flags
-        if item.value.strip() and item.reason.strip()
-    ]
+    if dropped:
+        return SemanticCheckResult(
+            status="unverified",
+            flags=flags,
+            error="Semantic check returned an incomplete flag entry.",
+        )
     if flags:
         return SemanticCheckResult(status="flagged", flags=flags)
     return SemanticCheckResult(status="passed", flags=[])

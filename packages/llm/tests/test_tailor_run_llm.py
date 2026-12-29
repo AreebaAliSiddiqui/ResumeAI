@@ -195,6 +195,21 @@ def test_semantic_check_invalid_json_returns_unverified() -> None:
     assert res.status == "unverified"
 
 
+def test_semantic_check_empty_object_or_blank_flag_returns_unverified() -> None:
+    ev = SourceEvidence(source_texts=("Built APIs.",))
+    empty_obj_gw = LlmGateway([_SequenceProvider(["{}"])])
+    assert run_semantic_check(empty_obj_gw, "Built APIs.", ev).status == "unverified"
+
+    blank_flag_gw = LlmGateway(
+        [
+            _SequenceProvider(
+                [json.dumps({"flags": [{"kind": "semantic", "value": "  ", "reason": "x"}]})]
+            )
+        ]
+    )
+    assert run_semantic_check(blank_flag_gw, "Built APIs.", ev).status == "unverified"
+
+
 def test_proposals_raises_when_missing_ids_persist() -> None:
     only_one = json.dumps(
         {

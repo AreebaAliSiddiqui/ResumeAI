@@ -131,3 +131,50 @@ def test_flags_job_requirement_term_injected_without_evidence() -> None:
     )
     flags = validate_proposal("Built internal dashboards with Terraform.", ev)
     assert any(f.kind == "tech" and "terraform" in f.value.lower() for f in flags)
+
+
+def test_review_truth_guard_fixes() -> None:
+    ev = _ev(
+        "Leading classroom workshops for junior engineers and improved API latency.",
+        start_date="2021-03",
+        end_date="2024-06",
+    )
+    # 200ms and 500GB must be flagged.
+    assert any(f.kind == "number" for f in validate_proposal("Cut API latency to 200ms.", ev))
+    assert any(f.kind == "number" for f in validate_proposal("Processed 500GB of data daily.", ev))
+    # Entry dates (2024-06) must NOT back unrelated numbers like "6".
+    assert any(f.kind == "number" for f in validate_proposal("Mentored 6 engineers.", ev))
+    # Word boundaries: "leading" != "lead" and "classroom" != "sr".
+    assert any(f.kind == "title" for f in validate_proposal("Served as Tech Lead.", ev))
+    assert any(f.kind == "title" for f in validate_proposal("Served as Head of Engineering.", ev))
+    assert any(f.kind == "title" for f in validate_proposal("Served as Engineering Manager.", ev))
+    assert any(f.kind == "title" for f in validate_proposal("Served as CTO.", ev))
+    assert any(f.kind == "title" for f in validate_proposal("Served as Senior Engineer.", ev))
+    # Vue and Netflix API latency must be flagged.
+    assert any(f.kind == "tech" for f in validate_proposal("Built dashboards in Vue.", ev))
+    assert any(
+        f.kind == "employer" and f.value == "Netflix"
+        for f in validate_proposal("Improved Netflix API latency.", ev)
+    )
+    # Honest rewordings must NOT be flagged.
+    assert (
+        validate_proposal(
+            "Cut response time by 50%.",
+            _ev("Cut response time in half."),
+        )
+        == []
+    )
+    assert (
+        validate_proposal(
+            "Built dashboards in Vue.js.",
+            _ev("Built dashboards in Vue."),
+        )
+        == []
+    )
+    assert (
+        validate_proposal(
+            "Helped spark interest in engineering workshops.",
+            _ev("Helped encourage interest in engineering workshops."),
+        )
+        == []
+    )
