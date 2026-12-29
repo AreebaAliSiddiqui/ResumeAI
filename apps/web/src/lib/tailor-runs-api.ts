@@ -1,4 +1,4 @@
-import { callTailorApi } from '@/lib/tailor-api';
+import { TailorApiError } from '@/lib/tailor-api';
 
 export type TailorTone = 'concise' | 'balanced' | 'confident';
 export type TailorLength = 'shorter' | 'same' | 'longer';
@@ -75,27 +75,72 @@ export interface SaveTailorRunResponse {
 export type DecisionAction =
   'accept' | 'reject' | 'edit' | 'confirm_flags' | 'accept_all' | 'reject_all' | 'undo';
 
-export async function createTailorRun(payload: {
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+
+async function requestJson<T>(
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+): Promise<T> {
+  const tokenRes = await fetch('/api/auth/token');
+  if (tokenRes.status === 401) {
+    throw new TailorApiError('Please sign in to continue.', 401);
+  }
+  const tokenBody = (await tokenRes.json().catch(() => null)) as { token?: string } | null;
+  if (!tokenRes.ok || !tokenBody?.token) {
+    throw new TailorApiError('Could not reach the server. Please try again.', tokenRes.status);
+  }
+
+  const res = await fetch(`${API_BASE}/v1${path}`, {
+    method: init.method ?? 'GET',
+    headers: {
+      Authorization: `Bearer ${tokenBody.token}`,
+      ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+  });
+
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    let message = 'Something went wrong. Please try again.';
+    if (typeof body?.detail === 'string') {
+      message = body.detail;
+    } else if (
+      body?.detail &&
+      typeof body.detail === 'object' &&
+      'message' in body.detail &&
+      typeof (body.detail as { message?: unknown }).message === 'string'
+    ) {
+      message = (body.detail as { message: string }).message;
+    }
+    throw new TailorApiError(message, res.status);
+  }
+  return (await res.json()) as T;
+}
+
+export function createTailorRun(payload: {
   resume_id: string;
   job_posting_id: string;
   tone?: TailorTone;
   length?: TailorLength;
 }): Promise<TailorRun> {
-  const res = await callTailorApi('/tailor/runs', { method: 'POST', body: payload });
-  return (await res.json()) as TailorRun;
+  return requestJson<TailorRun>('/tailor/runs', { method: 'POST', body: payload });
 }
 
-export async function getTailorRun(runId: string): Promise<TailorRun> {
-  const res = await callTailorApi(`/tailor/runs/${encodeURIComponent(runId)}`);
-  return (await res.json()) as TailorRun;
+export function getTailorRun(runId: string): Promise<TailorRun> {
+  return requestJson<TailorRun>(`/tailor/runs/${encodeURIComponent(runId)}`);
 }
 
-export async function listTailorRuns(): Promise<TailorRun[]> {
-  const res = await callTailorApi('/tailor/runs');
-  return (await res.json()) as TailorRun[];
+export function listTailorRuns(): Promise<TailorRun[]> {
+  return requestJson<TailorRun[]>('/tailor/runs');
 }
 
-export async function applyTailorDecision(
+export function retryTailorRun(runId: string): Promise<TailorRun> {
+  return requestJson<TailorRun>(`/tailor/runs/${encodeURIComponent(runId)}/retry`, {
+    method: 'POST',
+  });
+}
+
+export function applyTailorDecision(
   runId: string,
   payload: {
     revision: number;
@@ -104,31 +149,28 @@ export async function applyTailorDecision(
     edited_text?: string;
   },
 ): Promise<TailorRun> {
-  const res = await callTailorApi(`/tailor/runs/${encodeURIComponent(runId)}/decisions`, {
+  return requestJson<TailorRun>(`/tailor/runs/${encodeURIComponent(runId)}/decisions`, {
     method: 'POST',
     body: payload,
   });
-  return (await res.json()) as TailorRun;
 }
 
-export async function retrySemanticCheck(
+export function retrySemanticCheck(
   runId: string,
   payload: { revision: number; target_id: string },
 ): Promise<TailorRun> {
-  const res = await callTailorApi(`/tailor/runs/${encodeURIComponent(runId)}/semantic-check`, {
+  return requestJson<TailorRun>(`/tailor/runs/${encodeURIComponent(runId)}/semantic-check`, {
     method: 'POST',
     body: payload,
   });
-  return (await res.json()) as TailorRun;
 }
 
-export async function saveTailorRun(
+export function saveTailorRun(
   runId: string,
   payload: { revision: number; title?: string },
 ): Promise<SaveTailorRunResponse> {
-  const res = await callTailorApi(`/tailor/runs/${encodeURIComponent(runId)}/save`, {
+  return requestJson<SaveTailorRunResponse>(`/tailor/runs/${encodeURIComponent(runId)}/save`, {
     method: 'POST',
     body: payload,
   });
-  return (await res.json()) as SaveTailorRunResponse;
 }

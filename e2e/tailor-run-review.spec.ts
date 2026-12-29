@@ -181,19 +181,23 @@ test('tailor run diff review: source chip, resolve flags, save, export link, and
   await expect(
     region.getByRole('heading', { name: 'Tailor diff review', exact: true }),
   ).toBeVisible();
-  await expect(region.getByTestId('save-counts')).toHaveText('Pending: 2 · Unverified: 1');
+  await expect(region.getByTestId('save-counts')).toHaveText(
+    'Pending: 2 · Flagged: 1 · Unverified: 1',
+  );
 
   const saveBtn = region.getByRole('button', { name: 'Save tailored resume', exact: true });
   await expect(saveBtn).toBeDisabled();
 
   // Source chip preview works on tap/click.
   const b1Card = region.getByTestId('proposal-b1');
-  await b1Card.getByRole('button', { name: 'Source: b1', exact: true }).click();
+  await b1Card.getByRole('button', { name: 'Original bullet', exact: true }).click();
   await expect(b1Card.getByRole('tooltip')).toContainText('Cut checkout latency by 35%');
 
   // Accept all accepts pending proposals but never clears flags.
   await region.getByRole('button', { name: 'Accept all', exact: true }).click();
-  await expect(region.getByTestId('save-counts')).toHaveText('Pending: 0 · Unverified: 1');
+  await expect(region.getByTestId('save-counts')).toHaveText(
+    'Pending: 0 · Flagged: 1 · Unverified: 1',
+  );
   await expect(saveBtn).toBeDisabled();
 
   // Confirm flag on b1.
@@ -205,7 +209,9 @@ test('tailor run diff review: source chip, resolve flags, save, export link, and
   const b2Card = region.getByTestId('proposal-b2');
   await b2Card.getByRole('button', { name: 'Retry check', exact: true }).click();
   await expect(b2Card.getByText('Verified', { exact: true })).toBeVisible();
-  await expect(region.getByTestId('save-counts')).toHaveText('Pending: 0 · Unverified: 0');
+  await expect(region.getByTestId('save-counts')).toHaveText(
+    'Pending: 0 · Flagged: 0 · Unverified: 0',
+  );
   await expect(saveBtn).toBeEnabled();
 
   // Light mode axe check.

@@ -4,10 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Badge, Button, Textarea } from '@resumeai/ui';
 
+import { TailorApiError } from '@/lib/tailor-api';
 import {
   applyTailorDecision,
   getTailorRun,
   retrySemanticCheck,
+  retryTailorRun,
   saveTailorRun,
   type DecisionAction,
   type TailorProposal,
@@ -24,6 +26,10 @@ const SECTION_LABELS: Record<string, string> = {
   projects: 'Projects',
   volunteer: 'Volunteer',
 };
+
+function stripInlineHtml(text: string): string {
+  return text.replace(/<[^>]+>/g, '');
+}
 
 function decisionLabel(decision: TailorProposal['decision']): string {
   switch (decision) {
@@ -44,13 +50,12 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [draftText, setDraftText] = useState('');
+  const [draftsById, setDraftsById] = useState<Record<string, string>>({});
   const [hoveredChipKey, setHoveredChipKey] = useState<string | null>(null);
   const [pinnedChipKey, setPinnedChipKey] = useState<string | null>(null);
   const [savedResumeId, setSavedResumeId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
       const data = await getTailorRun(runId);
@@ -66,8 +71,22 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
   }, [runId]);
 
   useEffect(() => {
+    setLoading(true);
     void load();
   }, [load]);
+
+  // Poll automatically while queued or processing so users don't have to reload.
+  useEffect(() => {
+    if (!run || (run.status !== 'queued' && run.status !== 'processing')) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      void load();
+    }, 2000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [run, load]);
 
   const sendDecision = useCallback(
     async (action: DecisionAction, targetId?: string, editedText?: string) => {
@@ -82,17 +101,22 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
           ...(editedText !== undefined ? { edited_text: editedText } : {}),
         });
         setRun(updated);
-        if (action === 'edit') {
+        if (action === 'edit' && targetId) {
           setEditingId(null);
-          setDraftText('');
+          setDraftsById((prev) =>
+            Object.fromEntries(Object.entries(prev).filter(([key]) => key !== targetId)),
+          );
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Action failed. Please try again.');
+        if (err instanceof TailorApiError && err.status === 409) {
+          void load();
+        }
       } finally {
         setBusy(false);
       }
     },
-    [run],
+    [run, load],
   );
 
   const handleRetrySemantic = useCallback(
@@ -108,12 +132,29 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
         setRun(updated);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not retry verification.');
+        if (err instanceof TailorApiError && err.status === 409) {
+          void load();
+        }
       } finally {
         setBusy(false);
       }
     },
-    [run],
+    [run, load],
   );
+
+  const handleRetryRun = useCallback(async () => {
+    if (!run) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await retryTailorRun(run.id);
+      setRun(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not retry tailor run.');
+    } finally {
+      setBusy(false);
+    }
+  }, [run]);
 
   const handleSave = useCallback(async () => {
     if (!run) return;
@@ -122,13 +163,18 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
     try {
       const res = await saveTailorRun(run.id, { revision: run.revision });
       setSavedResumeId(res.saved_resume_id);
-      setRun((prev) => (prev ? { ...prev, saved_resume_id: res.saved_resume_id } : prev));
+      // Reload so run.revision stays in sync for any subsequent actions.
+      const refreshed = await getTailorRun(run.id);
+      setRun(refreshed);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Resolve remaining items before saving.');
+      if (err instanceof TailorApiError && err.status === 409) {
+        void load();
+      }
     } finally {
       setBusy(false);
     }
-  }, [run]);
+  }, [run, load]);
 
   const grouped = useMemo(() => {
     const groups = new Map<string, TailorProposal[]>();
@@ -144,7 +190,7 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
   if (loading) {
     return (
       <section aria-label="Tailor run review" className="mx-auto max-w-6xl p-4 sm:p-6">
-        <p className="text-sm text-[var(--color-text-muted)]">Loading tailor run…</p>
+        <p className="text-sm text-[var(--color-text-secondary)]">Loading tailor run…</p>
       </section>
     );
   }
@@ -152,14 +198,16 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
   if (!run) {
     return (
       <section aria-label="Tailor run review" className="mx-auto max-w-6xl p-4 sm:p-6">
-        <p role="alert" className="text-sm text-[var(--color-danger-text)]">
+        <p role="alert" className="text-sm text-[var(--color-danger)]">
           {error ?? 'Tailor run not found.'}
         </p>
       </section>
     );
   }
 
+  const isCompleted = run.status === 'completed';
   const canSave =
+    isCompleted &&
     run.counts.pending === 0 &&
     run.counts.unverified === 0 &&
     run.counts.flagged_unconfirmed === 0 &&
@@ -172,8 +220,16 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
     >
       <header className="flex flex-col gap-4 border-b border-[var(--color-border)] pb-4 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-[var(--color-text)]">Tailor diff review</h1>
-          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-semibold text-[var(--color-text)]">Tailor diff review</h1>
+            <Link
+              href="/app/tailor/runs"
+              className="text-xs font-medium text-[var(--color-text-secondary)] underline"
+            >
+              New tailor run
+            </Link>
+          </div>
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
             {run.counts.accepted} accepted · {run.counts.edited} edited · {run.counts.rejected}{' '}
             rejected · {run.counts.pending} pending
           </p>
@@ -184,7 +240,7 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
             type="button"
             variant="secondary"
             size="sm"
-            disabled={busy || run.counts.pending === 0}
+            disabled={busy || !isCompleted || run.counts.pending === 0}
             onClick={() => void sendDecision('accept_all')}
           >
             Accept all
@@ -193,7 +249,7 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
             type="button"
             variant="secondary"
             size="sm"
-            disabled={busy || run.proposals.length === 0}
+            disabled={busy || !isCompleted || run.proposals.length === 0}
             onClick={() => void sendDecision('reject_all')}
           >
             Reject all
@@ -202,14 +258,15 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
             type="button"
             variant="ghost"
             size="sm"
-            disabled={busy || !run.can_undo}
+            disabled={busy || !isCompleted || !run.can_undo}
             onClick={() => void sendDecision('undo')}
           >
             Undo
           </Button>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[var(--color-text-muted)]" data-testid="save-counts">
-              Pending: {run.counts.pending} · Unverified: {run.counts.unverified}
+            <span className="text-xs text-[var(--color-text-secondary)]" data-testid="save-counts">
+              Pending: {run.counts.pending} · Flagged: {run.counts.flagged_unconfirmed} ·
+              Unverified: {run.counts.unverified}
             </span>
             <Button
               type="button"
@@ -249,15 +306,24 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
       ) : null}
 
       {run.status === 'queued' || run.status === 'processing' ? (
-        <p className="text-sm text-[var(--color-text-muted)]">
+        <p className="text-sm text-[var(--color-text-secondary)]">
           Tailoring proposals are being generated ({run.status})…
         </p>
       ) : null}
 
       {run.status === 'failed' ? (
-        <p role="alert" className="text-sm text-[var(--color-danger)]">
-          {run.error_message ?? 'Tailor run failed.'}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--color-danger)] bg-[var(--color-danger-soft)] p-3 text-sm text-[var(--color-danger)]">
+          <span role="alert">{run.error_message ?? 'Tailor run failed.'}</span>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => void handleRetryRun()}
+          >
+            Retry run
+          </Button>
+        </div>
       ) : null}
 
       <div className="flex flex-col gap-6">
@@ -271,10 +337,12 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
               const isEditing = editingId === prop.target_id;
               const isUnverified = prop.semantic_status === 'unverified' || !prop.rules_ran;
               const unconfirmedFlags = prop.flags.filter((f) => !f.confirmed);
+              const displayedOriginal = stripInlineHtml(prop.original_text);
               const displayedProposal =
                 prop.decision === 'edited' && prop.edited_text
                   ? prop.edited_text
                   : prop.proposed_text;
+              const draftText = draftsById[prop.target_id] ?? displayedProposal;
 
               return (
                 <article
@@ -285,11 +353,11 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-medium text-[var(--color-text-muted)]">
+                      <span className="text-xs font-medium text-[var(--color-text-secondary)]">
                         {prop.entry_label || prop.target_id}
                       </span>
                       <Badge>{decisionLabel(prop.decision)}</Badge>
-                      {isUnverified ? (
+                      {prop.decision === 'rejected' ? null : isUnverified ? (
                         <Badge variant="warning">Unverified</Badge>
                       ) : unconfirmedFlags.length > 0 ? (
                         <Badge variant="danger">
@@ -327,14 +395,14 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                               }}
                               className="rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2 py-0.5 text-xs text-[var(--color-text)]"
                             >
-                              Source: {sid}
+                              Original bullet
                             </button>
                             {isOpen ? (
                               <div
                                 role="tooltip"
                                 className="absolute right-0 z-20 mt-1 w-64 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-xs text-[var(--color-text)] shadow-md"
                               >
-                                {prop.original_text}
+                                {displayedOriginal}
                               </div>
                             ) : null}
                           </div>
@@ -345,15 +413,15 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
 
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div className="rounded-md bg-[var(--color-surface-2)] p-3">
-                      <p className="mb-1 text-xs font-medium text-[var(--color-text-muted)]">
+                      <p className="mb-1 text-xs font-medium text-[var(--color-text-secondary)]">
                         Original
                       </p>
                       <p className="break-words text-sm text-[var(--color-text)]">
-                        {prop.original_text}
+                        {displayedOriginal}
                       </p>
                     </div>
                     <div className="rounded-md border border-[var(--color-border)] p-3">
-                      <p className="mb-1 text-xs font-medium text-[var(--color-text-muted)]">
+                      <p className="mb-1 text-xs font-medium text-[var(--color-text-secondary)]">
                         Proposed
                       </p>
                       {isEditing ? (
@@ -362,7 +430,8 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                             aria-label={`Edit proposal ${prop.target_id}`}
                             value={draftText}
                             onChange={(e) => {
-                              setDraftText(e.target.value);
+                              const val = e.target.value;
+                              setDraftsById((prev) => ({ ...prev, [prop.target_id]: val }));
                             }}
                             rows={3}
                           />
@@ -371,7 +440,7 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                               type="button"
                               variant="primary"
                               size="sm"
-                              disabled={busy || !draftText.trim()}
+                              disabled={busy || !isCompleted || !draftText.trim()}
                               onClick={() => void sendDecision('edit', prop.target_id, draftText)}
                             >
                               Save edit
@@ -382,7 +451,6 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                               size="sm"
                               onClick={() => {
                                 setEditingId(null);
-                                setDraftText('');
                               }}
                             >
                               Cancel
@@ -390,14 +458,21 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                           </div>
                         </div>
                       ) : (
-                        <p className="break-words text-sm text-[var(--color-text)]">
-                          {displayedProposal}
-                        </p>
+                        <>
+                          <p className="break-words text-sm text-[var(--color-text)]">
+                            {displayedProposal}
+                          </p>
+                          {prop.rationale ? (
+                            <p className="mt-2 text-xs text-[var(--color-text-secondary)]">
+                              Why: {prop.rationale}
+                            </p>
+                          ) : null}
+                        </>
                       )}
                     </div>
                   </div>
 
-                  {prop.flags.length > 0 ? (
+                  {prop.flags.length > 0 && prop.decision !== 'rejected' ? (
                     <div className="flex flex-col gap-2 rounded-md border border-[var(--color-danger)] bg-[var(--color-danger-soft)] p-3">
                       {prop.flags.map((flag, idx) => (
                         <div key={`${flag.kind}-${flag.value}-${String(idx)}`} className="text-xs">
@@ -406,7 +481,7 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                           </span>
                           <span className="text-[var(--color-danger)]"> — {flag.reason}</span>
                           {flag.confirmed ? (
-                            <span className="ml-2 font-medium text-[var(--color-text-muted)]">
+                            <span className="ml-2 font-medium text-[var(--color-text-secondary)]">
                               (Confirmed)
                             </span>
                           ) : null}
@@ -418,7 +493,7 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                             type="button"
                             variant="secondary"
                             size="sm"
-                            disabled={busy}
+                            disabled={busy || !isCompleted}
                             onClick={() => void sendDecision('confirm_flags', prop.target_id)}
                           >
                             Confirm flag
@@ -428,7 +503,7 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                     </div>
                   ) : null}
 
-                  {isUnverified ? (
+                  {isUnverified && prop.decision !== 'rejected' ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-xs">
                       <span className="text-[var(--color-text)]">
                         Semantic check could not verify this proposal. Retry the check or reject it.
@@ -437,7 +512,7 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                         type="button"
                         variant="secondary"
                         size="sm"
-                        disabled={busy}
+                        disabled={busy || !isCompleted}
                         onClick={() => void handleRetrySemantic(prop.target_id)}
                       >
                         Retry check
@@ -450,7 +525,7 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                       type="button"
                       variant={prop.decision === 'accepted' ? 'primary' : 'secondary'}
                       size="sm"
-                      disabled={busy}
+                      disabled={busy || !isCompleted}
                       onClick={() => void sendDecision('accept', prop.target_id)}
                     >
                       Accept
@@ -459,7 +534,7 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                       type="button"
                       variant={prop.decision === 'rejected' ? 'primary' : 'secondary'}
                       size="sm"
-                      disabled={busy}
+                      disabled={busy || !isCompleted}
                       onClick={() => void sendDecision('reject', prop.target_id)}
                     >
                       Reject
@@ -468,10 +543,13 @@ export function TailorRunReview({ runId }: TailorRunReviewProps) {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      disabled={busy}
+                      disabled={busy || !isCompleted}
                       onClick={() => {
                         setEditingId(prop.target_id);
-                        setDraftText(displayedProposal);
+                        setDraftsById((prev) => ({
+                          ...prev,
+                          [prop.target_id]: prev[prop.target_id] ?? displayedProposal,
+                        }));
                       }}
                     >
                       Edit
