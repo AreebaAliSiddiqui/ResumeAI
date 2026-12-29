@@ -9,7 +9,7 @@ import statistics
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 import pdfplumber
 
@@ -281,6 +281,11 @@ def _find_repeated_margins(margins: dict[int, list[tuple[str, int, str]]], out: 
                 out.add("header_footer", page, text)
 
 
+# How build_view writes an entry.
+_HEADING_PARTS: tuple[Literal["title", "subtitle"], ...] = ("title", "subtitle")
+_RANGE_DASH = "\u2013"
+
+
 def _plain(text: str) -> str:
     return re.sub(r"[\W_]", "", text.casefold())
 
@@ -341,6 +346,13 @@ def _compare_fields(doc: ResumeDocument, lines: Sequence[AtsTextLine]) -> list[A
     for section in view["sections"]:
         key, total = section["key"], len(section["entries"])
         found = counts.get(key, 0) if key in counts else int(present.get(key, False))
+        if key in counts and found < total:
+            # The parser starts an entry at a date range, so it merges a current role that has no
+            # end date into its neighbour. Count those entries if every heading was read.
+            headings = [_plain(e[part]) for e in section["entries"] for part in _HEADING_PARTS]
+            if all(heading in plain_text for heading in headings):
+                without_range = sum(_RANGE_DASH not in e["dates"] for e in section["entries"])
+                found = min(total, found + without_range)
         expected = f"{total} {'entry' if total == 1 else 'entries'}" if key in counts else "Present"
         if key in counts:
             extracted = f"{found} {'entry' if found == 1 else 'entries'}" if found else None

@@ -51,6 +51,16 @@ def _page(canvas: Canvas) -> None:
     _lines(canvas, BODY, 72, 130)
 
 
+def resume_pdf(body: list[str]) -> bytes:
+    """A plain one-column resume with this text under the name."""
+
+    def draw(canvas: Canvas) -> None:
+        _name(canvas)
+        _lines(canvas, body, 72, 130)
+
+    return _save(draw)
+
+
 def clean() -> bytes:
     def draw(canvas: Canvas) -> None:
         _page(canvas)

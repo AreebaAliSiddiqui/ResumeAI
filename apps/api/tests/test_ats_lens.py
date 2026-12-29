@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from fastapi import HTTPException
 
-from ats_fixtures import FIXTURES, clean, scan
+from ats_fixtures import FIXTURES, clean, resume_pdf, scan
 from resumeai_api.models.job import JobRecord
 from resumeai_api.schemas.resume import ResumeDocument
 from resumeai_api.services import ats_lens
@@ -53,6 +53,34 @@ def test_text_order_and_fields() -> None:
     assert {fields[key].status for key in ("name", "email", "phone", "skills")} == {"found"}
     assert fields["phone"].extracted == "+1 555 010 0199"
     assert report.score == 100
+
+
+def test_current_role_without_an_end_date_is_counted() -> None:
+    work = [
+        {"position": "Backend Engineer", "name": "Northwind", "startDate": "2021-03"},
+        {
+            "position": "Software Engineer",
+            "name": "Contoso",
+            "startDate": "2018-06",
+            "endDate": "2021-02",
+        },
+    ]
+    doc = ResumeDocument.model_validate({**RESUME, "work": work})
+    lines = [
+        "EXPERIENCE",
+        "Backend Engineer, Northwind 2021-03",
+        "Built billing APIs in Python",
+        "Software Engineer, Contoso 2018-06 - 2021-02",
+        "Moved services to Kubernetes",
+    ]
+
+    def experience(body: list[str]) -> tuple[str, str | None]:
+        fields = {field.key: field for field in analyze_pdf(resume_pdf(body), doc).fields}
+        return fields["work"].status, fields["work"].extracted
+
+    assert experience(lines) == ("found", "2 entries")
+    # A role whose heading was lost is still reported.
+    assert experience([lines[0], *lines[2:]]) == ("unclear", "1 entry")
 
 
 def test_lost_fields_lower_the_score() -> None:
