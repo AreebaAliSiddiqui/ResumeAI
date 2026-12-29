@@ -1920,6 +1920,14 @@ export interface components {
              * @enum {string}
              */
             decision: "pending" | "accepted" | "edited" | "rejected";
+            /** Edited Flags */
+            edited_flags?: components["schemas"]["TruthFlagSchema"][] | null;
+            /** Edited Rules Ran */
+            edited_rules_ran?: boolean | null;
+            /** Edited Semantic Error */
+            edited_semantic_error?: string | null;
+            /** Edited Semantic Status */
+            edited_semantic_status?: ("passed" | "flagged" | "unverified") | null;
             /** Edited Text */
             edited_text?: string | null;
             /** Entry Id */
@@ -1933,6 +1941,14 @@ export interface components {
             flags?: components["schemas"]["TruthFlagSchema"][];
             /** Original Text */
             original_text: string;
+            /** Proposed Flags */
+            proposed_flags?: components["schemas"]["TruthFlagSchema"][] | null;
+            /** Proposed Rules Ran */
+            proposed_rules_ran?: boolean | null;
+            /** Proposed Semantic Error */
+            proposed_semantic_error?: string | null;
+            /** Proposed Semantic Status */
+            proposed_semantic_status?: ("passed" | "flagged" | "unverified") | null;
             /** Proposed Text */
             proposed_text: string;
             /**

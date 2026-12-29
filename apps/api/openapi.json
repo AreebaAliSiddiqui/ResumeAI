@@ -1556,6 +1556,7 @@
           "edited_text": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -2701,6 +2702,58 @@
             "title": "Decision",
             "type": "string"
           },
+          "edited_flags": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TruthFlagSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Flags"
+          },
+          "edited_rules_ran": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Rules Ran"
+          },
+          "edited_semantic_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Semantic Error"
+          },
+          "edited_semantic_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "passed",
+                  "flagged",
+                  "unverified"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Semantic Status"
+          },
           "edited_text": {
             "anyOf": [
               {
@@ -2738,6 +2791,58 @@
           "original_text": {
             "title": "Original Text",
             "type": "string"
+          },
+          "proposed_flags": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TruthFlagSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Flags"
+          },
+          "proposed_rules_ran": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Rules Ran"
+          },
+          "proposed_semantic_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Semantic Error"
+          },
+          "proposed_semantic_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "passed",
+                  "flagged",
+                  "unverified"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Semantic Status"
           },
           "proposed_text": {
             "title": "Proposed Text",
