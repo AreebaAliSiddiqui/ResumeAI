@@ -1,6 +1,6 @@
 """Add saved job postings, pgvector requirement/resume embeddings, and Match Radar analyses.
 
-Revision ID: 0008_job_postings_and_match_radar
+Revision ID: 0008_jobs_and_match_radar
 Revises: 0007_add_ai_usage
 Create Date: 2026-12-29 12:45:00
 """
@@ -12,7 +12,7 @@ from alembic import op
 from pgvector.sqlalchemy import Vector
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0008_job_postings_and_match_radar"
+revision: str = "0008_jobs_and_match_radar"
 down_revision: str | None = "0007_add_ai_usage"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
