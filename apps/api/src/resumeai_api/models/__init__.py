@@ -6,6 +6,12 @@ from resumeai_api.models.audit_event import AuditEvent
 from resumeai_api.models.feature_flag import FeatureFlag
 from resumeai_api.models.file import FileRecord
 from resumeai_api.models.job import JobRecord
+from resumeai_api.models.job_posting import (
+    JobPosting,
+    JobRequirementEmbedding,
+    MatchAnalysis,
+    ResumeChunkEmbedding,
+)
 from resumeai_api.models.jwks import Jwks
 from resumeai_api.models.resume import Resume, ResumeVersion
 from resumeai_api.models.session import AuthSession
@@ -21,10 +27,14 @@ __all__ = [
     "AuthSession",
     "FeatureFlag",
     "FileRecord",
+    "JobPosting",
     "JobRecord",
+    "JobRequirementEmbedding",
     "Jwks",
     "LlmCall",
+    "MatchAnalysis",
     "Resume",
+    "ResumeChunkEmbedding",
     "ResumeVersion",
     "Template",
     "TwoFactor",

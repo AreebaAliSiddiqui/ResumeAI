@@ -20,7 +20,7 @@ jobs:
       DATABASE_URL: postgresql+psycopg://resumeai:resumeai@localhost:5432/resumeai
     services:
       postgres:
-        image: postgres:16-alpine
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: resumeai
           POSTGRES_PASSWORD: resumeai
