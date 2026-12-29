@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowLeft, Check, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -16,6 +16,7 @@ import {
 import { AiUsageNote, useAiUsage } from '@/components/ai-usage';
 import { FormMessage } from '@/components/form-message';
 import { PrivacyShield } from '@/components/privacy-shield';
+import { TruthBadge, TruthReasons } from '@/components/truth-verdict';
 import {
   listBullets,
   rewriteBullet,
@@ -166,18 +167,7 @@ function RewriteCard({
   return (
     <li className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Badge variant={passed ? 'success' : 'danger'}>
-          {passed ? (
-            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-          ) : (
-            <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-          )}
-          {passed
-            ? 'Passed Truth Guard'
-            : rewrite.status === 'blocked'
-              ? 'Blocked by Truth Guard'
-              : 'Not checked'}
-        </Badge>
+        <TruthBadge status={rewrite.status} />
         <span className="text-xs text-[var(--color-text-secondary)]">
           Strength {rewrite.strength.score}
         </span>
@@ -197,18 +187,8 @@ function RewriteCard({
             Use this rewrite
           </Button>
         </>
-      ) : rewrite.status === 'blocked' ? (
-        <ul className="space-y-1 text-xs text-[var(--color-danger)]">
-          {rewrite.flags.map((flag) => (
-            <li key={`${flag.kind}-${flag.value}`} className="[overflow-wrap:anywhere]">
-              <strong>{flag.value}</strong>: {flag.reason}
-            </li>
-          ))}
-        </ul>
       ) : (
-        <p className="text-xs text-[var(--color-text-secondary)]">
-          Truth Guard could not check this one, so it cannot be used. Try again in a minute.
-        </p>
+        <TruthReasons status={rewrite.status} flags={rewrite.flags} />
       )}
     </li>
   );

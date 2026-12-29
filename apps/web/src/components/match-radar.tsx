@@ -25,6 +25,7 @@ import {
 } from '@resumeai/ui';
 
 import { AiUsageNote, useAiUsage } from '@/components/ai-usage';
+import { GapCoach } from '@/components/gap-coach';
 import { PrivacyShield } from '@/components/privacy-shield';
 import {
   getMatchAnalysis,
@@ -38,6 +39,7 @@ import {
   type RequirementPriority,
   type RequirementStatus,
 } from '@/lib/jobs-api';
+import type { ResumeDocument } from '@/lib/resumes-api';
 
 interface MatchRadarPanelProps {
   resumeId: string;
@@ -49,6 +51,9 @@ interface MatchRadarPanelProps {
   /** Saves the edits. Resolves to false when that fails. */
   onBeforeRun?: () => Promise<boolean>;
   onJumpToEvidence: (evidence: MatchEvidenceItem) => void;
+  /** The resume in the editor, which Gap Coach adds bullets to. */
+  doc: ResumeDocument;
+  onChangeDoc: (doc: ResumeDocument) => void;
 }
 
 type StatusFilter = 'all' | RequirementStatus;
@@ -100,10 +105,12 @@ function RequirementGroup({
   title,
   items,
   onJumpToEvidence,
+  onCoach,
 }: {
   title: string;
   items: RequirementMatchResult[];
   onJumpToEvidence: (evidence: MatchEvidenceItem) => void;
+  onCoach: (requirement: RequirementMatchResult) => void;
 }): React.ReactElement | null {
   if (items.length === 0) return null;
   return (
@@ -153,6 +160,19 @@ function RequirementGroup({
                 ))}
               </div>
             ) : null}
+            {req.status === 'missing' ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                aria-label={`I have done this: ${req.text}`}
+                onClick={() => {
+                  onCoach(req);
+                }}
+              >
+                I have done this
+              </Button>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -168,6 +188,8 @@ export function MatchRadarPanel({
   onSelectJob,
   onBeforeRun,
   onJumpToEvidence,
+  doc,
+  onChangeDoc,
 }: MatchRadarPanelProps): React.ReactElement {
   const { usage, refreshUsage } = useAiUsage();
   const [jobs, setJobs] = React.useState<JobPostingSummary[]>([]);
@@ -175,6 +197,7 @@ export function MatchRadarPanel({
   const [results, setResults] = React.useState<Record<string, MatchAnalysis | null>>({});
   const [errors, setErrors] = React.useState<Record<string, string | null>>({});
   const [runningJobs, setRunningJobs] = React.useState<string[]>([]);
+  const [coached, setCoached] = React.useState<RequirementMatchResult | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [loadingJobs, setLoadingJobs] = React.useState(true);
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>('all');
@@ -504,11 +527,13 @@ export function MatchRadarPanel({
                     title="Must-Have Requirements"
                     items={mustHaves}
                     onJumpToEvidence={onJumpToEvidence}
+                    onCoach={setCoached}
                   />
                   <RequirementGroup
                     title="Nice-to-Have Requirements"
                     items={niceToHaves}
                     onJumpToEvidence={onJumpToEvidence}
+                    onCoach={setCoached}
                   />
                 </div>
               )}
@@ -516,6 +541,20 @@ export function MatchRadarPanel({
           )}
         </>
       )}
+      {coached ? (
+        <GapCoach
+          requirement={{ id: coached.requirement_id, text: coached.text }}
+          jobId={jobId}
+          doc={doc}
+          onChangeDoc={onChangeDoc}
+          onRerun={() => {
+            void handleRunMatch();
+          }}
+          onClose={() => {
+            setCoached(null);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

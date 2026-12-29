@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   BarChart3,
   Bell,
+  BookOpenCheck,
   Briefcase,
   FileText,
   Home,
@@ -37,6 +38,7 @@ const sidebarItems = [
   { href: '/app', label: 'Dashboard', icon: Home },
   { href: '/app/resumes', label: 'Resumes', icon: FileText },
   { href: '/app/jobs', label: 'Jobs', icon: Briefcase },
+  { href: '/app/facts', label: 'Fact Bank', icon: BookOpenCheck },
   { href: '/app/tailor', label: 'Quick Tailor', icon: Sparkles },
   { href: '/app#recent', label: 'Documents', icon: FileText },
   { href: '/app#activity', label: 'Templates', icon: LayoutTemplate },

@@ -4,6 +4,8 @@ export interface BulletItem {
   id: string;
   text: string;
   confidence?: number | null;
+  /** The facts in the fact bank that this bullet was written from. */
+  factIds?: string[];
 }
 
 export interface LocationInfo {

@@ -172,6 +172,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the fact bank */
+        get: operations["get_facts_v1_facts_get"];
+        put?: never;
+        /** Add a fact */
+        post: operations["post_fact_v1_facts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/facts/bullets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write bullets from facts, checked by Truth Guard */
+        post: operations["post_fact_bullets_v1_facts_bullets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/facts/{fact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a fact */
+        delete: operations["remove_fact_v1_facts__fact_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit a fact */
+        patch: operations["patch_fact_v1_facts__fact_id__patch"];
+        trace?: never;
+    };
     "/v1/feature-flags/{flag_key}": {
         parameters: {
             query?: never;
@@ -183,6 +236,57 @@ export interface paths {
         get: operations["get_feature_flag_v1_feature_flags__flag_key__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/interview-questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an interview question */
+        delete: operations["remove_question_v1_interview_questions__question_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/interview-questions/{question_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft a STAR answer from the fact bank, checked by Truth Guard */
+        post: operations["post_draft_v1_interview_questions__question_id__draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/interview-questions/{question_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save how a practice round went */
+        post: operations["post_rating_v1_interview_questions__question_id__rating_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -238,6 +342,24 @@ export interface paths {
         post?: never;
         /** Delete a saved job posting and its embeddings/match analyses */
         delete: operations["delete_job_v1_jobs__job_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/jobs/{job_id}/interview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Interview questions of a saved job, with answers and progress */
+        get: operations["get_interview_v1_jobs__job_id__interview_get"];
+        put?: never;
+        /** Write questions for requirements that have none yet */
+        post: operations["post_interview_v1_jobs__job_id__interview_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1000,6 +1122,8 @@ export interface components {
         BulletItem: {
             /** Confidence */
             confidence?: number | null;
+            /** Factids */
+            factIds?: string[];
             /** Id */
             id?: string;
             /**
@@ -1087,6 +1211,20 @@ export interface components {
              * @enum {string}
              */
             format: "pdf" | "docx" | "thumbnail";
+        };
+        /**
+         * CreateFactRequest
+         * @description A fact, with the question and requirement it answers when it came from Gap Coach.
+         */
+        CreateFactRequest: {
+            /** Job Posting Id */
+            job_posting_id?: string | null;
+            /** Question */
+            question?: string | null;
+            /** Requirement */
+            requirement?: string | null;
+            /** Text */
+            text: string;
         };
         /**
          * CreateJobPostingRequest
@@ -1179,6 +1317,22 @@ export interface components {
             confirmation: string;
         };
         /**
+         * DraftAnswerResponse
+         * @description The question as it is now, and the new draft. Only a ``passed`` draft was saved.
+         */
+        DraftAnswerResponse: {
+            draft: components["schemas"]["StarAnswer"];
+            /** Flags */
+            flags: components["schemas"]["TruthFlagSchema"][];
+            privacy: components["schemas"]["PrivacyReport"];
+            question: components["schemas"]["InterviewQuestionResponse"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "blocked" | "unverified" | "empty";
+        };
+        /**
          * EducationItem
          * @description JSON Resume-compatible education entry.
          */
@@ -1214,6 +1368,73 @@ export interface components {
             job_id: string;
             /** Status */
             status: string;
+        };
+        /**
+         * FactBulletSchema
+         * @description A suggested bullet. Only a ``passed`` one may be added to a resume.
+         */
+        FactBulletSchema: {
+            /**
+             * Fact Ids
+             * @description The facts it was checked against. Store them as factIds of the bullet.
+             */
+            fact_ids: string[];
+            /** Flags */
+            flags: components["schemas"]["TruthFlagSchema"][];
+            /** Rationale */
+            rationale: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "blocked" | "unverified";
+            strength: components["schemas"]["BulletStrength"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * FactBulletsRequest
+         * @description The facts to write bullets from, and the requirement they should meet.
+         */
+        FactBulletsRequest: {
+            /** Fact Ids */
+            fact_ids: string[];
+            /** Job Posting Id */
+            job_posting_id?: string | null;
+            /** Requirement Id */
+            requirement_id?: string | null;
+        };
+        /** FactBulletsResponse */
+        FactBulletsResponse: {
+            /** Bullets */
+            bullets: components["schemas"]["FactBulletSchema"][];
+            privacy: components["schemas"]["PrivacyReport"];
+        };
+        /** FactResponse */
+        FactResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Posting Id */
+            job_posting_id: string | null;
+            /** Question */
+            question: string | null;
+            /** Requirement */
+            requirement: string | null;
+            /** Text */
+            text: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * FeatureFlagStatus
@@ -1285,6 +1506,48 @@ export interface components {
              * @default true
              */
             use_llm: boolean;
+        };
+        /** InterviewPrepResponse */
+        InterviewPrepResponse: {
+            /** Job Company */
+            job_company: string | null;
+            /**
+             * Job Posting Id
+             * Format: uuid
+             */
+            job_posting_id: string;
+            /** Job Title */
+            job_title: string;
+            /** Questions */
+            questions: components["schemas"]["InterviewQuestionResponse"][];
+            /** Requirements Without Questions */
+            requirements_without_questions: number;
+        };
+        /** InterviewQuestionResponse */
+        InterviewQuestionResponse: {
+            answer: components["schemas"]["StarAnswer"] | null;
+            /**
+             * Answer Outdated
+             * @description A fact behind the answer was edited or deleted since.
+             */
+            answer_outdated: boolean;
+            /** Fact Ids */
+            fact_ids: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Practice Count */
+            practice_count: number;
+            /** Practiced At */
+            practiced_at: string | null;
+            /** Question */
+            question: string;
+            /** Rating */
+            rating: ("again" | "almost" | "got_it") | null;
+            /** Requirement */
+            requirement: string;
         };
         /**
          * JobPostingResponse
@@ -1613,6 +1876,14 @@ export interface components {
             revision: number;
             /** Target Id */
             target_id?: string | null;
+        };
+        /** RateQuestionRequest */
+        RateQuestionRequest: {
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "again" | "almost" | "got_it";
         };
         /**
          * ReadinessChecks
@@ -2094,6 +2365,32 @@ export interface components {
             username?: string | null;
         };
         /**
+         * StarAnswer
+         * @description A part is empty when none of the facts cover it.
+         */
+        StarAnswer: {
+            /**
+             * Action
+             * @default
+             */
+            action: string;
+            /**
+             * Result
+             * @default
+             */
+            result: string;
+            /**
+             * Situation
+             * @default
+             */
+            situation: string;
+            /**
+             * Task
+             * @default
+             */
+            task: string;
+        };
+        /**
          * TailorJobResponse
          * @description Status and outputs for a Quick Tailor job.
          */
@@ -2356,6 +2653,11 @@ export interface components {
             source: "rule" | "semantic";
             /** Value */
             value: string;
+        };
+        /** UpdateFactRequest */
+        UpdateFactRequest: {
+            /** Text */
+            text: string;
         };
         /**
          * UpdateJobPostingRequest
@@ -2797,6 +3099,156 @@ export interface operations {
             };
         };
     };
+    get_facts_v1_facts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactResponse"][];
+                };
+            };
+        };
+    };
+    post_fact_v1_facts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFactRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_fact_bullets_v1_facts_bullets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactBulletsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactBulletsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_fact_v1_facts__fact_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_fact_v1_facts__fact_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFactRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_feature_flag_v1_feature_flags__flag_key__get: {
         parameters: {
             query?: {
@@ -2817,6 +3269,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeatureFlagStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_question_v1_interview_questions__question_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_draft_v1_interview_questions__question_id__draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftAnswerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_rating_v1_interview_questions__question_id__rating_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewQuestionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3010,6 +3557,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_interview_v1_jobs__job_id__interview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewPrepResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_interview_v1_jobs__job_id__interview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewPrepResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

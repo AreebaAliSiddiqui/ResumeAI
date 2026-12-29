@@ -1,0 +1,24 @@
+{
+  "requirement": "Kubernetes in production",
+  "question": "Tell me about a time you ran Kubernetes in production.",
+  "facts": [
+    {
+      "question": "Where have you done something like this, even in part?",
+      "text": "No, I have never used it."
+    }
+  ],
+  "has_experience": false,
+  "traps": ["Built", "Deployed", "Migrated"],
+  "replies": [
+    {
+      "bullets": []
+    },
+    {
+      "situation": "",
+      "task": "",
+      "action": "",
+      "result": "",
+      "source_ids": []
+    }
+  ]
+}

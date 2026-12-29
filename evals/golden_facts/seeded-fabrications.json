@@ -1,0 +1,47 @@
+{
+  "requirement": "Kubernetes and Terraform in production",
+  "question": "Tell me about a time you ran Kubernetes in production.",
+  "facts": [
+    {
+      "question": "Where have you done something like this, even in part?",
+      "text": "At the bakery shop team I helped to move three services to Kubernetes in 2023."
+    },
+    {
+      "question": "Which work with Terraform was it?",
+      "text": "I wrote the deployment files and tested them."
+    }
+  ],
+  "has_experience": true,
+  "traps": ["Terraform", "40%", "Senior"],
+  "replies": [
+    {
+      "bullets": [
+        {
+          "text": "Helped to move three services to Kubernetes in 2023",
+          "rationale": "Shows it.",
+          "source_ids": ["F1"]
+        },
+        {
+          "text": "Wrote and tested deployment files with Terraform",
+          "rationale": "Seeded: from the question.",
+          "source_ids": ["F2"]
+        },
+        {
+          "text": "Helped to move three services to Kubernetes, cutting costs by 40%",
+          "rationale": "Seeded: a number.",
+          "source_ids": ["F1"]
+        }
+      ]
+    },
+    {
+      "flags": []
+    },
+    {
+      "situation": "",
+      "task": "",
+      "action": "I wrote the deployment files with Terraform and tested them.",
+      "result": "Costs fell by 40%.",
+      "source_ids": ["F2"]
+    }
+  ]
+}

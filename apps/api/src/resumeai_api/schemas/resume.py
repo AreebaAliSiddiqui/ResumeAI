@@ -31,6 +31,8 @@ class BulletItem(BaseModel):
     id: str = Field(default_factory=_new_id, min_length=1, max_length=128)
     text: str = Field(default="")
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    # The facts in the fact bank that this bullet was written from.
+    factIds: list[str] = Field(default_factory=list, max_length=20)
 
 
 class LocationInfo(BaseModel):

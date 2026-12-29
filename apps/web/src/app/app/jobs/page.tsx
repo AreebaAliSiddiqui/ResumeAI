@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { Briefcase, Building2, ExternalLink, Globe, MapPin, Search, Trash2 } from 'lucide-react';
 import {
   Badge,
@@ -567,6 +568,13 @@ export default function JobsPage(): React.ReactElement {
                 <div className="flex items-center justify-between border-t border-[var(--color-border)] pt-2.5 text-xs text-[var(--color-text-secondary)]">
                   <span>Saved {formatUpdatedAt(job.updated_at)}</span>
                   <div className="flex items-center gap-1">
+                    <Link
+                      href={`/app/jobs/${job.id}/interview`}
+                      aria-label={`Interview prep for ${job.title}`}
+                      className="rounded p-1.5 font-medium text-[var(--color-primary)] hover:underline"
+                    >
+                      Interview prep
+                    </Link>
                     {job.source_url ? (
                       <a
                         href={job.source_url}
@@ -694,8 +702,8 @@ export default function JobsPage(): React.ReactElement {
           <DialogHeader className="pr-8 [overflow-wrap:anywhere]">
             <DialogTitle>Delete this job?</DialogTitle>
             <DialogDescription>
-              &ldquo;{jobToDelete?.title}&rdquo; and its Match Radar results will be deleted. This
-              cannot be undone.
+              &ldquo;{jobToDelete?.title}&rdquo;, its Match Radar results and its interview
+              questions will be deleted. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           {deleteError ? (

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import {
   DndContext,
   KeyboardSensor,
@@ -136,7 +137,20 @@ function SortableBullet({
           placeholder="Describe measurable impact…"
           value={bullet.text}
           onChange={onChange}
-          toolbarEnd={<BulletStrengthPill bulletId={bullet.id} label={label} />}
+          toolbarEnd={
+            <span className="inline-flex items-center gap-2">
+              {bullet.factIds?.[0] ? (
+                <Link
+                  href={`/app/facts#fact-${bullet.factIds[0]}`}
+                  aria-label={`${label}: open source fact`}
+                  className="text-xs font-medium text-[var(--color-primary)] underline"
+                >
+                  From your facts
+                </Link>
+              ) : null}
+              <BulletStrengthPill bulletId={bullet.id} label={label} />
+            </span>
+          }
         />
       </div>
       <button

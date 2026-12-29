@@ -21,11 +21,11 @@ from resumeai_api.schemas.bullet import (
 from resumeai_api.schemas.job_posting import JobRequirementItem
 from resumeai_api.schemas.resume import ResumeDocument
 from resumeai_api.schemas.tailor_run import TruthFlagSchema
-from resumeai_api.services.ai_usage import add_llm_calls, refund_ai_run, require_ai_run
+from resumeai_api.services.ai_usage import charged_ai_run
 from resumeai_api.services.bullet_strength import score_bullet
 
 if TYPE_CHECKING:
-    from resumeai_llm.gateway import CallRecord, LlmGateway
+    from resumeai_llm.gateway import LlmGateway
     from resumeai_llm.truth_guard import SourceEvidence
 
 MAX_BULLET_CHARS = 2000
@@ -94,7 +94,6 @@ def rewrite_resume_bullet(
 ) -> RewriteBulletResponse:
     """Suggest rewrites for one bullet. Costs one AI run, unless nothing useful came back."""
     from resumeai_llm.bullet_rewrite import rewrite_bullet
-    from resumeai_llm.errors import LlmError
 
     user_id, user_name = user.id, user.name
     requirements = _load_requirements(session, user_id, payload.job_posting_id)
@@ -119,18 +118,9 @@ def rewrite_resume_bullet(
             status.HTTP_503_SERVICE_UNAVAILABLE, detail="AI rewrites are not available right now."
         )
 
-    day = require_ai_run(session, user_id, ai_daily_limit)
-    # Commits the run, and frees the connection during the slow calls.
-    session.commit()
-    calls: list[CallRecord] = []
-
-    def settle(*, refund: bool) -> None:
-        add_llm_calls(session, user_id, calls)
-        if refund:
-            refund_ai_run(session, user_id, day)
-        session.commit()
-
-    try:
+    with charged_ai_run(
+        session, user_id, ai_daily_limit, "The AI service could not rewrite this bullet."
+    ) as run:
         result = rewrite_bullet(
             gateway,
             evidence,
@@ -142,19 +132,10 @@ def rewrite_resume_bullet(
             ],
             job_requirements=[item.text for item in requirements[:MAX_REQUIREMENTS_SENT]],
             known_names=[name for name in (payload.content.basics.name, user_name) if name],
-            on_call=calls.append,
+            on_call=run.calls.append,
         )
-    except LlmError as exc:
-        settle(refund=True)
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="The AI service could not rewrite this bullet. Please try again in a minute.",
-        ) from exc
-    except Exception:
-        settle(refund=True)
-        raise
-    # A rewrite that could not be checked cannot be used, so it is not charged for.
-    settle(refund=all(item.status == "unverified" for item in result.rewrites))
+        # A rewrite that could not be checked cannot be used, so it is not charged for.
+        run.refund = all(item.status == "unverified" for item in result.rewrites)
 
     rewrites = [
         BulletRewriteSchema(
