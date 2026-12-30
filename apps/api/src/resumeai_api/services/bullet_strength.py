@@ -82,10 +82,17 @@ WEAK_PHRASE_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Units that are often written without a space, such as "900ms" or "5TB". A listed unit is needed,
+# because "2FA" and "3D" are names. The escapes are the two characters used for "micro".
+_JOINED_UNITS = (
+    r"(?i:[kmgtp]i?b)(?:ps|/s)?|[KMGT]bps|[kMG]?Hz|[kMG]Wh?|[n\u00b5\u03bc]s|(?i:ms)|s|secs?|mins?|"
+    r"h|hrs?|kg|km|lbs?|rps|qps|tps|rpm|fps|B"
+)
 _NUMBER_RE = re.compile(
     r"(?<![\w./,-])(?P<currency>[$€£¥₹]\s?|(?:USD|EUR|GBP|PKR|INR|CAD|AUD)\s?)?"
     r"(?P<number>\d+(?:,\d{3})*(?:\.\d+)?)"
-    r"(?P<unit>\s?(?:%|percent\b|[x×](?!\w)|\+|(?:[kKmM]|bn|million|billion|thousand)\b))?"  # noqa: RUF001
+    r"(?P<unit>\s?(?:%|percent\b|[x×](?!\w)|\+|(?:[kKmM]|bn|million|billion|thousand)\b"  # noqa: RUF001
+    rf"|(?:{_JOINED_UNITS})\b))?"
     r"(?![\w/]|\.\d)"
 )
 _YEAR_RE = re.compile(r"(?:19|20)\d{2}")
@@ -155,9 +162,11 @@ def _score_action_verb(text: str) -> BulletCriterionScore:
 def _has_quantity(text: str) -> bool:
     """Whether the text has an amount, rather than a year or the version of a product."""
     for match in _NUMBER_RE.finditer(text):
-        if match["currency"] or match["unit"]:
+        is_year = _YEAR_RE.fullmatch(match["number"]) is not None
+        # "1990s" is a decade, not a number of seconds.
+        if match["currency"] or (match["unit"] and not (is_year and match["unit"] == "s")):
             return True
-        if _YEAR_RE.fullmatch(match["number"]):
+        if is_year:
             continue
         before = text[: match.start()].split()
         # "PostgreSQL 15" is a version, but "Trained 15 nurses" is an amount.

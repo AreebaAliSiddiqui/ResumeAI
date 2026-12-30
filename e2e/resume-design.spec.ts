@@ -134,8 +134,10 @@ test('ATS Lens shows what a parser reads beside the design', async ({ page }) =>
       json: { ...job, id: 'job-3', status: 'done', page_count: 1, download_url: '/mock-download' },
     }),
   );
-  await page.route(`**/v1/resumes/${ID}/exports/job-3/ats`, (route) =>
-    route.fulfill({
+  let reading = Promise.resolve();
+  await page.route(`**/v1/resumes/${ID}/exports/job-3/ats`, async (route) => {
+    await reading;
+    await route.fulfill({
       json: {
         score: 65,
         page_count: 1,
@@ -164,8 +166,8 @@ test('ATS Lens shows what a parser reads beside the design', async ({ page }) =>
           { key: 'email', label: 'Email', status: 'missing', expected: 'a@b.co', extracted: null },
         ],
       },
-    }),
-  );
+    });
+  });
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/app/resumes/${ID}/design`);
@@ -188,4 +190,19 @@ test('ATS Lens shows what a parser reads beside the design', async ({ page }) =>
   // The report no longer describes the page once the design changes.
   await page.getByRole('button', { name: 'Blue' }).click();
   await expect(lens).toBeHidden();
+
+  // The same goes for a change that is made while the PDF is being read.
+  let finish = (): void => undefined;
+  reading = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const requested = page.waitForRequest('**/exports/job-3/ats');
+  await page.getByRole('button', { name: 'Check with ATS Lens' }).click();
+  await requested;
+  await page.getByRole('button', { name: 'Purple' }).click();
+  finish();
+  await expect(page.getByText('The design changed during the check.')).toBeVisible();
+  await expect(lens).toBeHidden();
+  await page.getByRole('button', { name: 'Check with ATS Lens' }).click();
+  await expect(lens.getByTestId('ats-score')).toHaveText('65');
 });

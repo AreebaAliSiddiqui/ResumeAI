@@ -88,11 +88,17 @@ def test_action_verb(text: str, expected: int) -> None:
         ("Trained 15 nurses", 22),
         ("Led three teams", 22),
         ("Served 1,200 clients in 2023", 22),
+        ("Cut p95 latency from 900ms to 200ms", 30),
+        ("Migrated 5TB of data", 22),
+        ("Streamed 500MB/s to clients", 22),
+        ("Reduced recovery time to 24h", 30),
+        ("Reduced recovery time to 24 h", 30),
         ("Improved reliability", 12),
         # Years, versions and names are not results.
         ("In 2023, joined the team", 0),
         ("Built APIs with Python 3 and PostgreSQL 15.2", 0),
         ("Gave 24/7 support with 2FA in Q3", 0),
+        ("Restored 3D models from the 1990s for 5G and 802.11b", 0),
     ],
 )
 def test_measurable_result(text: str, expected: int) -> None:

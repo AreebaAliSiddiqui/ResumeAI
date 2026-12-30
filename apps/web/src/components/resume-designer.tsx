@@ -120,6 +120,8 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
   const [lastAction, setLastAction] = React.useState<Action>('save');
   const [atsReport, setAtsReport] = React.useState<AtsReport | null>(null);
   const exportAbort = React.useRef<AbortController | null>(null);
+  // Counts changes, to notice one that was made while the PDF was being read.
+  const designChanges = React.useRef(0);
 
   React.useEffect(() => {
     let active = true;
@@ -209,11 +211,16 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
     <FormMessage tone="success">{notice}</FormMessage>
   ) : null;
 
-  function change(patch: Partial<ResumeStyle>): void {
-    setStyle((prev) => ({ ...prev, ...patch }));
+  function designChanged(): void {
+    designChanges.current += 1;
     setNotice(null);
     // The report is about the design that was exported.
     setAtsReport(null);
+  }
+
+  function change(patch: Partial<ResumeStyle>): void {
+    setStyle((prev) => ({ ...prev, ...patch }));
+    designChanged();
   }
 
   async function save(current: ResumeRecord): Promise<void> {
@@ -235,6 +242,7 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
     const controller = new AbortController();
     exportAbort.current = controller;
     const { signal } = controller;
+    const changesAtStart = designChanges.current;
     setBusy(action);
     setLastAction(action);
     setError(null);
@@ -247,7 +255,9 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
       } else if (action === 'ats') {
         setAtsReport(null);
         const file = await exportResume(resumeId, 'pdf', signal);
-        setAtsReport(await getAtsReport(resumeId, file.id, signal));
+        const report = await getAtsReport(resumeId, file.id, signal);
+        if (designChanges.current === changesAtStart) setAtsReport(report);
+        else setError('The design changed during the check. Check it again to see its report.');
       } else if (action === 'pdf' || action === 'docx') {
         const file = await exportResume(resumeId, action, signal);
         if (!file.download_url) throw new ResumeApiError('The file is unavailable.', 503);
@@ -326,8 +336,7 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
                 checked={item.id === templateId}
                 onChange={() => {
                   setTemplateId(item.id);
-                  setNotice(null);
-                  setAtsReport(null);
+                  designChanged();
                 }}
               />
               <div className="border-b border-[var(--color-border)] bg-white">
