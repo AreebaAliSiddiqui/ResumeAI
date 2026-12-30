@@ -29,6 +29,7 @@ from resumeai_api.schemas.job_posting import (
     UpdateJobPostingRequest,
 )
 from resumeai_api.services.ai_usage import add_llm_calls, refund_ai_run, reserve_ai_run
+from resumeai_api.services.applications import keep_job_details
 from resumeai_api.services.job_import import (
     JobImportError,
     extract_job_data,
@@ -346,6 +347,7 @@ def delete_job(
     with request.app.state.session_factory() as session:
         job = _get_user_job(session, user.id, job_id)
         discard_letter_files(session, user.id, job.id)
+        keep_job_details(session, job)
         session.delete(job)
         session.commit()
 

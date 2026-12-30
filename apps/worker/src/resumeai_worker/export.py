@@ -88,6 +88,20 @@ EXPORT_QUERIES = {
         "SELECT id, job_posting_id, resume_id, kind, tone, length, subject, body, check_status, "
         "check_flags, created_at, updated_at FROM letters WHERE user_id = %s ORDER BY created_at"
     ),
+    "applications": (
+        "SELECT id, job_posting_id, job_title, job_company, resume_version_id, resume_title, "
+        "resume_version, status, applied_at, responded_at, follow_up_on, letter_snapshot, "
+        "salary_min, salary_max, salary_currency, salary_period, created_at, updated_at "
+        "FROM applications WHERE user_id = %s ORDER BY created_at"
+    ),
+    "contacts": (
+        "SELECT id, application_id, name, role, email, phone, url, created_at, updated_at "
+        "FROM contacts WHERE user_id = %s ORDER BY created_at"
+    ),
+    "notes": (
+        "SELECT id, application_id, body, created_at, updated_at "
+        "FROM notes WHERE user_id = %s ORDER BY created_at"
+    ),
     "ai_usage": "SELECT day, runs FROM ai_usage_days WHERE user_id = %s ORDER BY day",
     "ai_calls": (
         "SELECT job_id, task, provider, model, status, latency_ms, input_tokens, output_tokens, "

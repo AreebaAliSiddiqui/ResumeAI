@@ -3,6 +3,7 @@
 from sqlalchemy.orm import Session
 
 from resumeai_api.models.account import Account
+from resumeai_api.models.application import Application, Contact, Note
 from resumeai_api.models.audit_event import AuditEvent
 from resumeai_api.models.file import FileRecord
 from resumeai_api.models.job import JobRecord
@@ -39,3 +40,18 @@ class AccountRepository(UserScopedRepository[Account]):
 class JobPostingRepository(UserScopedRepository[JobPosting]):
     def __init__(self, session: Session) -> None:
         super().__init__(session, JobPosting)
+
+
+class ApplicationRepository(UserScopedRepository[Application]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, Application)
+
+
+class ContactRepository(UserScopedRepository[Contact]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, Contact)
+
+
+class NoteRepository(UserScopedRepository[Note]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, Note)
