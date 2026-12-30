@@ -1,4 +1,4 @@
-"""Migration tests for 0012_applications, including Postgres with rows."""
+"""Migration tests for 0012_applications and 0013_notifications, including Postgres with rows."""
 
 import os
 import uuid
@@ -14,7 +14,14 @@ from resumeai_api.db.session import create_db_engine, create_session_factory
 from resumeai_api.models import Application, Contact, JobPosting, Note, User
 from test_tailor_run_migrations import _alembic_config
 
-TABLES = {"applications", "contacts", "notes"}
+TABLES = {
+    "applications",
+    "contacts",
+    "notes",
+    "notifications",
+    "notification_preferences",
+    "reminder_deliveries",
+}
 
 
 @pytest.mark.skipif(not os.environ.get("TEST_DATABASE_URL"), reason="TEST_DATABASE_URL is not set")

@@ -2748,6 +2748,19 @@
         "title": "LocationInfo",
         "type": "object"
       },
+      "MarkNotificationRequest": {
+        "properties": {
+          "read": {
+            "title": "Read",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "read"
+        ],
+        "title": "MarkNotificationRequest",
+        "type": "object"
+      },
       "MatchAnalysisResponse": {
         "description": "Full Match Radar score card, explanation, and grouped requirement evaluations.",
         "properties": {
@@ -2963,6 +2976,113 @@
           "updated_at"
         ],
         "title": "NoteResponse",
+        "type": "object"
+      },
+      "NotificationList": {
+        "properties": {
+          "items": {
+            "description": "The newest, up to 50.",
+            "items": {
+              "$ref": "#/components/schemas/NotificationResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "unread_count": {
+            "title": "Unread Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread_count",
+          "items"
+        ],
+        "title": "NotificationList",
+        "type": "object"
+      },
+      "NotificationResponse": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "read": {
+            "title": "Read",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "follow_up_reminder",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "application_id",
+          "title",
+          "body",
+          "read",
+          "created_at"
+        ],
+        "title": "NotificationResponse",
+        "type": "object"
+      },
+      "PreferencesResponse": {
+        "properties": {
+          "follow_up_email": {
+            "title": "Follow Up Email",
+            "type": "boolean"
+          },
+          "follow_up_in_app": {
+            "title": "Follow Up In App",
+            "type": "boolean"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "IANA name. UTC is used while it is empty.",
+            "title": "Time Zone"
+          }
+        },
+        "required": [
+          "time_zone",
+          "follow_up_email",
+          "follow_up_in_app"
+        ],
+        "title": "PreferencesResponse",
         "type": "object"
       },
       "PresignUploadRequest": {
@@ -5021,6 +5141,20 @@
         "title": "TruthFlagSchema",
         "type": "object"
       },
+      "UnsubscribeResponse": {
+        "properties": {
+          "email_type": {
+            "const": "follow_up_reminder",
+            "title": "Email Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email_type"
+        ],
+        "title": "UnsubscribeResponse",
+        "type": "object"
+      },
       "UpdateApplicationRequest": {
         "description": "Only the fields that are sent change. Null clears a field.",
         "properties": {
@@ -5253,6 +5387,47 @@
           "body"
         ],
         "title": "UpdateLetterRequest",
+        "type": "object"
+      },
+      "UpdatePreferencesRequest": {
+        "description": "Only the fields that are sent change.",
+        "properties": {
+          "follow_up_email": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up Email"
+          },
+          "follow_up_in_app": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up In App"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
+          }
+        },
+        "title": "UpdatePreferencesRequest",
         "type": "object"
       },
       "UpdateProfileRequest": {
@@ -7742,6 +7917,238 @@
         "summary": "Render a cover letter in the design of its resume",
         "tags": [
           "letters"
+        ]
+      }
+    },
+    "/v1/notifications": {
+      "get": {
+        "operationId": "get_notifications_v1_notifications_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Newest notifications and unread count",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/notifications/preferences": {
+      "get": {
+        "operationId": "get_preferences_v1_notifications_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Notification preferences",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_preferences_v1_notifications_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change notification preferences",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/notifications/read-all": {
+      "post": {
+        "operationId": "post_read_all_v1_notifications_read_all_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mark everything as read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/notifications/unsubscribe": {
+      "get": {
+        "operationId": "open_unsubscribe_page_v1_notifications_unsubscribe_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open the unsubscribe page, without changing anything",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "post": {
+        "operationId": "post_unsubscribe_v1_notifications_unsubscribe_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop one type of email, with the signed token from that email (RFC 8058)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/notifications/{notification_id}": {
+      "patch": {
+        "operationId": "patch_notification_v1_notifications__notification_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notification Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkNotificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark a notification as read or unread",
+        "tags": [
+          "notifications"
         ]
       }
     },

@@ -71,6 +71,8 @@ def _run(
     settings = WorkerSettings(
         environment=environment,
         redis_url="redis://queue.example.com",
+        auth_secret="x" * 32,
+        app_url="https://app.example.com",
     )
     assert process_next_tailor_job(settings, gateway, conn=conn, storage=storage)
     return [call.args for call in conn.execute.call_args_list[1:]], storage

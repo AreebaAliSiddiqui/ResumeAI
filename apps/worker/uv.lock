@@ -2239,6 +2239,7 @@ dependencies = [
     { name = "reportlab" },
     { name = "resumeai-llm" },
     { name = "sentry-sdk" },
+    { name = "tzdata" },
 ]
 
 [package.dev-dependencies]
@@ -2264,6 +2265,7 @@ requires-dist = [
     { name = "reportlab", specifier = ">=5.2.0" },
     { name = "resumeai-llm", editable = "../../packages/llm" },
     { name = "sentry-sdk", specifier = ">=2.22.0" },
+    { name = "tzdata", specifier = ">=2026.6" },
 ]
 
 [package.metadata.requires-dev]
