@@ -191,7 +191,23 @@ runs and imports use the built-in parser.
   `AUTH_SECRET` must be the same as in `apps/api/.env`, because it signs the unsubscribe links.
 - Worker tests that need a database only run when `TEST_DATABASE_URL` points to a migrated one.
 
-### 13. Pre-commit hooks
+### 13. Version tree and share links
+
+- **Version tree** (from the Resumes page) shows each master resume with the resumes tailored from it.
+  A resume that is duplicated or imported is a master of its own.
+- **Compare** shows the differences between any two saved versions. A bullet of a tailored resume can be
+  promoted to its master, which saves a new version of the master and changes nothing else.
+- **Share** creates a public page at `/r/<slug>` that always shows the latest saved version. A link can
+  expire, need a password, or allow search engines, which is off by default. Revoking deletes it.
+- The page is rendered on the server and works without JavaScript. The web app reads it from
+  `API_INTERNAL_URL`, or from `NEXT_PUBLIC_API_URL` when that is empty.
+- The PDF needs the same setup as in step 7. It is sent through the API, so it stops with the link.
+- Passwords allow 5 attempts per visitor and 100 per link in 15 minutes. Reloading within 30 minutes
+  does not add a view, and neither do known bots and link previews.
+- `e2e/fixtures/shared-resume.json` is the real page for the browser tests. A test in
+  `apps/api/tests/test_share_links.py` fails when it no longer matches the templates.
+
+### 14. Pre-commit hooks
 
 ```bash
 pre-commit install
