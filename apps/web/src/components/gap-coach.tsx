@@ -24,6 +24,7 @@ import { PrivacyShield } from '@/components/privacy-shield';
 import { TruthBadge, TruthReasons } from '@/components/truth-verdict';
 import {
   createFact,
+  deleteFact,
   FACT_MAX_LENGTH,
   listFacts,
   updateFact,
@@ -91,6 +92,8 @@ export function GapCoach({
     list?.find((fact) => fact.question === COACH_QUESTIONS[index]?.question);
   const saved = savedFor(step);
   const dirty = Boolean(text.trim()) && text.trim() !== (saved?.text ?? '');
+  // An empty card with a saved answer. Only the button that says so deletes it.
+  const cleared = saved !== undefined && !text.trim();
   const targets = listBulletTargets(doc);
   const target = targets.some((item) => item.value === chosenTarget)
     ? chosenTarget
@@ -169,8 +172,30 @@ export function GapCoach({
     }
   }
 
-  async function goTo(next: number): Promise<void> {
-    const current = await saveAnswer();
+  /** Deletes the answer of a cleared card, so that no bullet uses it. Null on failure. */
+  async function deleteAnswer(fact: Fact): Promise<Fact[] | null> {
+    setBusy('save');
+    setError(null);
+    try {
+      await deleteFact(fact.id);
+    } catch (err: unknown) {
+      // Already deleted in the fact bank.
+      if (!(err instanceof ResumeApiError && err.status === 404)) {
+        setError(messageOf(err, 'Could not delete this answer. Please try again.'));
+        return null;
+      }
+    } finally {
+      setBusy(null);
+    }
+    const next = (facts ?? []).filter((item) => item.id !== fact.id);
+    setFacts(next);
+    // The bullets may have been written from this answer.
+    setResult(null);
+    return next;
+  }
+
+  async function goTo(next: number, deleteCleared = false): Promise<void> {
+    const current = deleteCleared && cleared ? await deleteAnswer(saved) : await saveAnswer();
     if (!current) return;
     setStep(next);
     setText(savedFor(next, current)?.text ?? '');
@@ -247,7 +272,7 @@ export function GapCoach({
               className="space-y-4"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!busy) void goTo(step + 1);
+                if (!busy) void goTo(step + 1, true);
               }}
             >
               <div className="space-y-1.5">
@@ -280,8 +305,10 @@ export function GapCoach({
                     setCloseFailed(false);
                   }}
                 />
-                <p className="text-xs text-[var(--color-text-secondary)]">
-                  Answers are saved to your fact bank as you go. Skip what does not apply.
+                <p role="status" className="text-xs text-[var(--color-text-secondary)]">
+                  {cleared
+                    ? 'Your saved answer is still in your fact bank. Continue to delete it, or go back or close to keep it.'
+                    : 'Answers are saved to your fact bank as you go. Skip what does not apply.'}
                 </p>
               </div>
               <div className="flex flex-wrap justify-between gap-2">
@@ -306,7 +333,15 @@ export function GapCoach({
                   variant={text.trim() ? 'primary' : 'outline'}
                   aria-disabled={busy !== null}
                 >
-                  {busy === 'save' ? 'Saving…' : text.trim() ? 'Save and continue' : 'Skip'}
+                  {busy === 'save'
+                    ? cleared
+                      ? 'Deleting…'
+                      : 'Saving…'
+                    : text.trim()
+                      ? 'Save and continue'
+                      : cleared
+                        ? 'Delete answer and continue'
+                        : 'Skip'}
                 </Button>
               </div>
             </form>

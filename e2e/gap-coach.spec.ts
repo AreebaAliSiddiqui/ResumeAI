@@ -283,6 +283,21 @@ test('leaving halfway keeps the answers, and a failed save is not lost', async (
   await coach.getByRole('button', { name: 'Save and continue' }).click();
   await expect(answer).toHaveValue('Second answer');
   expect(state.facts).toHaveLength(2);
+
+  // A cleared answer is kept when going back, and deleted only by the button that says so.
+  await answer.fill('');
+  await coach.getByRole('button', { name: 'Back' }).click();
+  await expect(answer).toHaveValue('First answer');
+  await coach.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(answer).toHaveValue('Second answer');
+  await answer.fill('');
+  await expect(coach.getByText('Your saved answer is still in your fact bank.')).toBeVisible();
+  await coach.getByRole('button', { name: 'Delete answer and continue' }).click();
+  await expect(coach.getByText('Question 3 of 3')).toBeVisible();
+  expect(state.facts.map((fact) => fact.text)).toEqual(['First answer']);
+  await coach.getByRole('button', { name: 'Back' }).click();
+  await expect(answer).toHaveValue('');
+  await expect(coach.getByRole('button', { name: 'Skip' })).toBeVisible();
 });
 
 test('facts can be added, edited and deleted', async ({ page, context }) => {
