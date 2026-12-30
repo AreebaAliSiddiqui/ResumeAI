@@ -13,6 +13,7 @@ import httpx
 
 from resumeai_llm.bullet_rewrite import rewrite_bullet
 from resumeai_llm.errors import LlmError, ProvidersUnavailableError
+from resumeai_llm.facts import FactSource, write_fact_bullets, write_star_answer
 from resumeai_llm.gateway import GatewayResult, LlmGateway
 from resumeai_llm.privacy import TOKEN_RE
 from resumeai_llm.providers import ChatRequest, Completion, Provider, build_providers
@@ -288,6 +289,37 @@ def evaluate_bullet_case(
     return result
 
 
+def evaluate_fact_case(
+    name: str, case: dict[str, Any], providers: list[Provider]
+) -> TailorCaseResult:
+    """Bullets and a STAR answer from facts. A trap may only be in what Truth Guard blocked."""
+    result = TailorCaseResult(name)
+    facts = [FactSource(str(i), f["text"], f["question"]) for i, f in enumerate(case["facts"])]
+    gateway = LlmGateway(providers)
+    started = time.perf_counter()
+    try:
+        bullets = write_fact_bullets(gateway, facts, requirement=case["requirement"]).bullets
+        answer = write_star_answer(
+            gateway, case["question"], facts, requirement=case["requirement"]
+        )
+    except LlmError as exc:
+        result.error = str(exc)
+    else:
+        result.valid_json_after_retries = True
+        usable = [item.text for item in bullets if item.status == "passed"]
+        if answer.status == "passed":
+            usable.append(" ".join(answer.parts.values()))
+        result.unflagged_fabrications = [
+            f"{term}: {text}" for text in usable for term in case["traps"] if contains(text, term)
+        ]
+        if case["has_experience"] and not usable:
+            result.error = "nothing usable"
+        if not case["has_experience"] and usable:
+            result.error = "wrote about experience the facts deny"
+    result.seconds = time.perf_counter() - started
+    return result
+
+
 def summarise_tailor(results: list[TailorCaseResult]) -> dict[str, float]:
     if not results:
         return {
@@ -347,12 +379,20 @@ def main(arguments: list[str] | None = None) -> int:
     bullet_metrics = summarise_tailor(bullet_results)
     bullet_limits = limits_all.get(f"bullet_{options.mode}", {})
     problems.extend(f"bullet: {p}" for p in find_regressions(bullet_metrics, bullet_limits))
+    fact_results = [
+        evaluate_fact_case(name, case, live or [ScriptedProvider(case["replies"])])
+        for name, case in load_extra_cases("golden_facts").items()
+    ]
+    fact_metrics = summarise_tailor(fact_results)
+    fact_limits = limits_all.get(f"facts_{options.mode}", {})
+    problems.extend(f"facts: {p}" for p in find_regressions(fact_metrics, fact_limits))
 
     title = f"live ({', '.join(p.name for p in live)})" if live else "offline"
     text = report(title, results, metrics, problems)
     for heading, extra_results, extra_metrics in (
         ("Tailor run", tailor_results, tailor_metrics),
         ("Bullet rewrites", bullet_results, bullet_metrics),
+        ("Fact bullets and STAR answers", fact_results, fact_metrics),
     ):
         if not extra_results:
             continue

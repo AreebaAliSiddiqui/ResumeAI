@@ -154,7 +154,18 @@ runs and imports use the built-in parser.
 - **ATS Lens** on the Design & Export page reads the exported PDF back and shows its text order,
   fields and formatting problems. It needs the PDF export set up as in step 7.
 
-### 10. Pre-commit hooks
+### 10. Gap Coach, fact bank and interview prep
+
+- **Gap Coach** starts from a missing requirement in Match Radar. It asks three fixed questions and
+  saves every answer to the **fact bank** at once, so nothing is lost by stopping halfway.
+- **Bullets from facts** keep the IDs of their facts in `factIds`. Truth Guard checks each bullet
+  against the facts it cites, never against the question that was asked.
+- **Interview prep** is linked from every saved job. It writes likely questions per requirement and
+  drafts STAR answers from the fact bank. Parts that no fact covers stay empty. Flashcards start with
+  the questions that went worst.
+- Writing bullets, writing questions and drafting one answer each count as one AI run.
+
+### 11. Pre-commit hooks
 
 ```bash
 pre-commit install

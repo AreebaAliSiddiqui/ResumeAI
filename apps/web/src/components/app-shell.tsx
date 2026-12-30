@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   BarChart3,
   Bell,
+  BookOpenCheck,
   Briefcase,
   FileText,
   Home,
@@ -37,6 +38,7 @@ const sidebarItems = [
   { href: '/app', label: 'Dashboard', icon: Home },
   { href: '/app/resumes', label: 'Resumes', icon: FileText },
   { href: '/app/jobs', label: 'Jobs', icon: Briefcase },
+  { href: '/app/facts', label: 'Fact Bank', icon: BookOpenCheck },
   { href: '/app/tailor', label: 'Quick Tailor', icon: Sparkles },
   { href: '/app#recent', label: 'Documents', icon: FileText },
   { href: '/app#activity', label: 'Templates', icon: LayoutTemplate },
@@ -96,7 +98,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
         {sidebarItems.map((item) => {
           const Icon = item.icon;
           const [path, section = ''] = item.href.split('#');
-          const isActive = pathname === path && hash === section;
+          // Only the dashboard has sections. Elsewhere the hash points to something on the page.
+          const isPage =
+            path === '/app' ? pathname === path && hash === section : pathname === path;
+          const isActive = isPage || (path !== '/app' && pathname.startsWith(`${path ?? ''}/`));
           return (
             <Link
               key={item.label}
@@ -105,7 +110,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
                 handleNavigate();
                 visitSection(section);
               }}
-              aria-current={isActive ? 'page' : undefined}
+              aria-current={isPage ? 'page' : isActive ? 'true' : undefined}
               className={cn(
                 'flex items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-sm font-medium transition-colors',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-gold)]',

@@ -3,6 +3,7 @@
 from resumeai_api.models.account import Account
 from resumeai_api.models.ai_usage import AiUsageDay, LlmCall
 from resumeai_api.models.audit_event import AuditEvent
+from resumeai_api.models.fact import Fact, InterviewQuestion
 from resumeai_api.models.feature_flag import FeatureFlag
 from resumeai_api.models.file import FileRecord
 from resumeai_api.models.job import JobRecord
@@ -26,8 +27,10 @@ __all__ = [
     "AiUsageDay",
     "AuditEvent",
     "AuthSession",
+    "Fact",
     "FeatureFlag",
     "FileRecord",
+    "InterviewQuestion",
     "JobPosting",
     "JobRecord",
     "JobRequirementEmbedding",

@@ -75,6 +75,15 @@ EXPORT_QUERIES = {
         "privacy_report, provider, model, created_at, updated_at "
         "FROM tailor_runs WHERE user_id = %s ORDER BY created_at"
     ),
+    "facts": (
+        "SELECT id, job_posting_id, requirement, question, text, created_at, updated_at "
+        "FROM facts WHERE user_id = %s ORDER BY created_at"
+    ),
+    "interview_questions": (
+        "SELECT id, job_posting_id, requirement, question, answer, answer_sources, rating, "
+        "practice_count, practiced_at, created_at, updated_at "
+        "FROM interview_questions WHERE user_id = %s ORDER BY created_at"
+    ),
     "ai_usage": "SELECT day, runs FROM ai_usage_days WHERE user_id = %s ORDER BY day",
     "ai_calls": (
         "SELECT job_id, task, provider, model, status, latency_ms, input_tokens, output_tokens, "

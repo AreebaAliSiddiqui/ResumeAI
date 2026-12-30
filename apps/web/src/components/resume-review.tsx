@@ -938,6 +938,8 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
                 onSelectJob={setJobId}
                 onBeforeRun={saveBeforeMatch}
                 onJumpToEvidence={jumpToEvidence}
+                doc={doc}
+                onChangeDoc={updateDoc}
               />
             ) : rightPane === 'strength' ? (
               <BulletStrengthPanel

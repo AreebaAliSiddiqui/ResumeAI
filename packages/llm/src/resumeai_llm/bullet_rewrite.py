@@ -62,6 +62,34 @@ def _check(output: BulletRewritesOutput, _inputs: Mapping[str, str]) -> None:
         raise ValueError("rewrites needs at least one item with text")
 
 
+def check_against_source(
+    gateway: LlmGateway,
+    text: str,
+    evidence: SourceEvidence,
+    *,
+    seconds_left: float,
+    known_names: Iterable[str] = (),
+    on_call: Callable[[CallRecord], None] | None = None,
+) -> tuple[RewriteStatus, list[TruthFlag]]:
+    """Run the Truth Guard rules, and the semantic check when they find nothing."""
+    flags = validate_proposal(text, evidence)
+    if flags:
+        return "blocked", flags
+    if seconds_left <= 0:
+        return "unverified", []
+    semantic = run_semantic_check(
+        gateway,
+        text,
+        evidence,
+        known_names=known_names,
+        deadline_seconds=min(seconds_left, SEMANTIC_DEADLINE_SECONDS),
+        on_call=on_call,
+    )
+    if semantic.flags:
+        return "blocked", semantic.flags
+    return ("passed" if semantic.status == "passed" else "unverified"), []
+
+
 def rewrite_bullet(
     gateway: LlmGateway,
     evidence: SourceEvidence,
@@ -104,25 +132,13 @@ def rewrite_bullet(
         if text.casefold() in seen or len(rewrites) == MAX_REWRITES:
             continue
         seen.add(text.casefold())
-        flags = validate_proposal(text, evidence)
-        status: RewriteStatus = "blocked"
-        if not flags:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                status = "unverified"
-            else:
-                semantic = run_semantic_check(
-                    gateway,
-                    text,
-                    evidence,
-                    known_names=names,
-                    deadline_seconds=min(remaining, SEMANTIC_DEADLINE_SECONDS),
-                    on_call=on_call,
-                )
-                flags = semantic.flags
-                if flags:
-                    status = "blocked"
-                else:
-                    status = "passed" if semantic.status == "passed" else "unverified"
+        status, flags = check_against_source(
+            gateway,
+            text,
+            evidence,
+            seconds_left=deadline - time.monotonic(),
+            known_names=names,
+            on_call=on_call,
+        )
         rewrites.append(CheckedRewrite(text, item.rationale.strip(), status, flags))
     return RewriteResult(rewrites, generation)

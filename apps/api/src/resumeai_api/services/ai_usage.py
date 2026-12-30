@@ -1,11 +1,14 @@
 """Per-user daily AI limit. Days start at midnight UTC."""
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, status
+from resumeai_llm.errors import LlmError
 from sqlalchemy import CursorResult, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -82,6 +85,46 @@ def require_ai_run(session: Session, user_id: uuid.UUID, limit: int) -> date:
             headers={"Retry-After": str(int(wait.total_seconds()) + 1)},
         )
     return day
+
+
+@dataclass
+class ChargedRun:
+    """Set ``refund`` when the result turned out to be of no use."""
+
+    calls: "list[CallRecord]" = field(default_factory=list)
+    refund: bool = False
+
+
+@contextmanager
+def charged_ai_run(
+    session: Session, user_id: uuid.UUID, limit: int, failure: str
+) -> Iterator[ChargedRun]:
+    """Count one AI run around slow LLM calls, and give it back when they fail.
+
+    Commits first, which frees the database connection. An LLM error becomes a 503 with
+    ``failure`` as the message.
+    """
+    day = require_ai_run(session, user_id, limit)
+    session.commit()
+    run = ChargedRun()
+
+    def settle(*, refund: bool) -> None:
+        add_llm_calls(session, user_id, run.calls)
+        if refund:
+            refund_ai_run(session, user_id, day)
+        session.commit()
+
+    try:
+        yield run
+    except LlmError as exc:
+        settle(refund=True)
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, detail=f"{failure} Please try again in a minute."
+        ) from exc
+    except Exception:
+        settle(refund=True)
+        raise
+    settle(refund=run.refund)
 
 
 def add_llm_calls(session: Session, user_id: uuid.UUID, calls: Iterable["CallRecord"]) -> None:

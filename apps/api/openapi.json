@@ -452,6 +452,14 @@
             ],
             "title": "Confidence"
           },
+          "factIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Factids",
+            "type": "array"
+          },
           "id": {
             "maxLength": 128,
             "minLength": 1,
@@ -648,6 +656,58 @@
           "format"
         ],
         "title": "CreateExportRequest",
+        "type": "object"
+      },
+      "CreateFactRequest": {
+        "description": "A fact, with the question and requirement it answers when it came from Gap Coach.",
+        "properties": {
+          "job_posting_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Posting Id"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "requirement": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "CreateFactRequest",
         "type": "object"
       },
       "CreateJobPostingRequest": {
@@ -896,6 +956,46 @@
         "title": "DeleteAccountRequest",
         "type": "object"
       },
+      "DraftAnswerResponse": {
+        "description": "The question as it is now, and the new draft. Only a ``passed`` draft was saved.",
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/StarAnswer"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/TruthFlagSchema"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/PrivacyReport"
+          },
+          "question": {
+            "$ref": "#/components/schemas/InterviewQuestionResponse"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "blocked",
+              "unverified",
+              "empty"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "status",
+          "draft",
+          "flags",
+          "privacy"
+        ],
+        "title": "DraftAnswerResponse",
+        "type": "object"
+      },
       "EducationItem": {
         "description": "JSON Resume-compatible education entry.",
         "properties": {
@@ -1004,6 +1104,189 @@
           "status"
         ],
         "title": "ExportJobResponse",
+        "type": "object"
+      },
+      "FactBulletSchema": {
+        "description": "A suggested bullet. Only a ``passed`` one may be added to a resume.",
+        "properties": {
+          "fact_ids": {
+            "description": "The facts it was checked against. Store them as factIds of the bullet.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/TruthFlagSchema"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "blocked",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/BulletStrength"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "rationale",
+          "fact_ids",
+          "status",
+          "flags",
+          "strength"
+        ],
+        "title": "FactBulletSchema",
+        "type": "object"
+      },
+      "FactBulletsRequest": {
+        "description": "The facts to write bullets from, and the requirement they should meet.",
+        "properties": {
+          "fact_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "job_posting_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Posting Id"
+          },
+          "requirement_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement Id"
+          }
+        },
+        "required": [
+          "fact_ids"
+        ],
+        "title": "FactBulletsRequest",
+        "type": "object"
+      },
+      "FactBulletsResponse": {
+        "properties": {
+          "bullets": {
+            "items": {
+              "$ref": "#/components/schemas/FactBulletSchema"
+            },
+            "title": "Bullets",
+            "type": "array"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/PrivacyReport"
+          }
+        },
+        "required": [
+          "bullets",
+          "privacy"
+        ],
+        "title": "FactBulletsResponse",
+        "type": "object"
+      },
+      "FactResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_posting_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Posting Id"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "requirement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "question",
+          "requirement",
+          "job_posting_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "FactResponse",
         "type": "object"
       },
       "FeatureFlagStatus": {
@@ -1166,6 +1449,135 @@
           "text"
         ],
         "title": "ImportTextRequest",
+        "type": "object"
+      },
+      "InterviewPrepResponse": {
+        "properties": {
+          "job_company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Company"
+          },
+          "job_posting_id": {
+            "format": "uuid",
+            "title": "Job Posting Id",
+            "type": "string"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewQuestionResponse"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "requirements_without_questions": {
+            "title": "Requirements Without Questions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_posting_id",
+          "job_title",
+          "job_company",
+          "questions",
+          "requirements_without_questions"
+        ],
+        "title": "InterviewPrepResponse",
+        "type": "object"
+      },
+      "InterviewQuestionResponse": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StarAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "answer_outdated": {
+            "description": "A fact behind the answer was edited or deleted since.",
+            "title": "Answer Outdated",
+            "type": "boolean"
+          },
+          "fact_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "practice_count": {
+            "title": "Practice Count",
+            "type": "integer"
+          },
+          "practiced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practiced At"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "enum": [
+                  "again",
+                  "almost",
+                  "got_it"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "requirement": {
+            "title": "Requirement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "requirement",
+          "question",
+          "answer",
+          "fact_ids",
+          "answer_outdated",
+          "rating",
+          "practice_count",
+          "practiced_at"
+        ],
+        "title": "InterviewQuestionResponse",
         "type": "object"
       },
       "JobPostingResponse": {
@@ -1913,6 +2325,24 @@
           "action"
         ],
         "title": "ProposalDecisionRequest",
+        "type": "object"
+      },
+      "RateQuestionRequest": {
+        "properties": {
+          "rating": {
+            "enum": [
+              "again",
+              "almost",
+              "got_it"
+            ],
+            "title": "Rating",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "RateQuestionRequest",
         "type": "object"
       },
       "ReadinessChecks": {
@@ -2988,6 +3418,33 @@
         "title": "SocialProfile",
         "type": "object"
       },
+      "StarAnswer": {
+        "description": "A part is empty when none of the facts cover it.",
+        "properties": {
+          "action": {
+            "default": "",
+            "title": "Action",
+            "type": "string"
+          },
+          "result": {
+            "default": "",
+            "title": "Result",
+            "type": "string"
+          },
+          "situation": {
+            "default": "",
+            "title": "Situation",
+            "type": "string"
+          },
+          "task": {
+            "default": "",
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "title": "StarAnswer",
+        "type": "object"
+      },
       "TailorJobResponse": {
         "description": "Status and outputs for a Quick Tailor job.",
         "properties": {
@@ -3651,6 +4108,21 @@
           "reason"
         ],
         "title": "TruthFlagSchema",
+        "type": "object"
+      },
+      "UpdateFactRequest": {
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "UpdateFactRequest",
         "type": "object"
       },
       "UpdateJobPostingRequest": {
@@ -4392,6 +4864,198 @@
         ]
       }
     },
+    "/v1/facts": {
+      "get": {
+        "operationId": "get_facts_v1_facts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FactResponse"
+                  },
+                  "title": "Response Get Facts V1 Facts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List the fact bank",
+        "tags": [
+          "facts"
+        ]
+      },
+      "post": {
+        "operationId": "post_fact_v1_facts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add a fact",
+        "tags": [
+          "facts"
+        ]
+      }
+    },
+    "/v1/facts/bullets": {
+      "post": {
+        "operationId": "post_fact_bullets_v1_facts_bullets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactBulletsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactBulletsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write bullets from facts, checked by Truth Guard",
+        "tags": [
+          "facts"
+        ]
+      }
+    },
+    "/v1/facts/{fact_id}": {
+      "delete": {
+        "operationId": "remove_fact_v1_facts__fact_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fact_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fact Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a fact",
+        "tags": [
+          "facts"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_fact_v1_facts__fact_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fact_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fact Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit a fact",
+        "tags": [
+          "facts"
+        ]
+      }
+    },
     "/v1/feature-flags/{flag_key}": {
       "get": {
         "operationId": "get_feature_flag_v1_feature_flags__flag_key__get",
@@ -4448,6 +5112,138 @@
         "summary": "Evaluate feature flag",
         "tags": [
           "feature-flags"
+        ]
+      }
+    },
+    "/v1/interview-questions/{question_id}": {
+      "delete": {
+        "operationId": "remove_question_v1_interview_questions__question_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete an interview question",
+        "tags": [
+          "facts"
+        ]
+      }
+    },
+    "/v1/interview-questions/{question_id}/draft": {
+      "post": {
+        "operationId": "post_draft_v1_interview_questions__question_id__draft_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftAnswerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft a STAR answer from the fact bank, checked by Truth Guard",
+        "tags": [
+          "facts"
+        ]
+      }
+    },
+    "/v1/interview-questions/{question_id}/rating": {
+      "post": {
+        "operationId": "post_rating_v1_interview_questions__question_id__rating_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewQuestionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save how a practice round went",
+        "tags": [
+          "facts"
         ]
       }
     },
@@ -4710,6 +5506,90 @@
         "summary": "Update a saved job posting and refresh requirements/embeddings if description changed",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/v1/jobs/{job_id}/interview": {
+      "get": {
+        "operationId": "get_interview_v1_jobs__job_id__interview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewPrepResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Interview questions of a saved job, with answers and progress",
+        "tags": [
+          "facts"
+        ]
+      },
+      "post": {
+        "operationId": "post_interview_v1_jobs__job_id__interview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewPrepResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write questions for requirements that have none yet",
+        "tags": [
+          "facts"
         ]
       }
     },

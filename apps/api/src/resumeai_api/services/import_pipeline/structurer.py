@@ -774,7 +774,7 @@ def structure_with_llm(
             ImportedResume,
             resume_input="resume",
             known_names=[*known_names, fallback.document.basics.name],
-            omit_fields={"id"},
+            omit_fields={"id", "factIds"},
             temperature=0.1,
             deadline_seconds=LLM_DEADLINE_SECONDS,
             on_call=on_call,

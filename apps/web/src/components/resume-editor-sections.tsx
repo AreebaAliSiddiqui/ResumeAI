@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import {
   DndContext,
   KeyboardSensor,
@@ -18,7 +19,15 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, Eye, EyeOff, GripVertical, Plus, Trash2 } from 'lucide-react';
+import {
+  BookOpenCheck,
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 
 import { Button, Input } from '@resumeai/ui';
 
@@ -136,7 +145,22 @@ function SortableBullet({
           placeholder="Describe measurable impact…"
           value={bullet.text}
           onChange={onChange}
-          toolbarEnd={<BulletStrengthPill bulletId={bullet.id} label={label} />}
+          toolbarEnd={
+            <span className="inline-flex items-center gap-2">
+              {bullet.factIds?.[0] ? (
+                <Link
+                  href={`/app/facts#fact-${bullet.factIds[0]}`}
+                  aria-label={`${label}: open source fact`}
+                  title="From your facts"
+                  className="inline-flex h-6 items-center gap-1 text-xs font-medium text-[var(--color-primary)] hover:underline"
+                >
+                  <BookOpenCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">From your facts</span>
+                </Link>
+              ) : null}
+              <BulletStrengthPill bulletId={bullet.id} label={label} />
+            </span>
+          }
         />
       </div>
       <button
