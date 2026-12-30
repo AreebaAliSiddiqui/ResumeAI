@@ -45,6 +45,15 @@ class Resume(UUIDTimestampMixin, UserOwnedMixin, Base):
     deleted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
+    # Set on a tailored resume: the resume and version it branched from, and the job title.
+    parent_resume_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("resumes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    parent_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tailored_for: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
 
 class ResumeVersion(UUIDTimestampMixin, UserOwnedMixin, Base):

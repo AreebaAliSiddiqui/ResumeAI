@@ -812,6 +812,9 @@ def save_tailor_run(
             version=1,
             content=content,
             source_type=source_resume.source_type if source_resume else None,
+            parent_resume_id=run.resume_id,
+            parent_version=run.source_resume_version,
+            tailored_for=job.title[:255] if job and job.title else None,
         )
         session.add(new_resume)
         session.flush()

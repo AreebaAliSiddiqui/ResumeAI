@@ -33,9 +33,11 @@ from resumeai_api.routers.notifications import router as notifications_router
 from resumeai_api.routers.resume_exports import router as resume_exports_router
 from resumeai_api.routers.resumes import router as resumes_router
 from resumeai_api.routers.resumes import templates_router
+from resumeai_api.routers.share_links import router as share_links_router
 from resumeai_api.routers.tailor import router as tailor_router
 from resumeai_api.routers.tailor_runs import router as tailor_runs_router
 from resumeai_api.routers.uploads import router as uploads_router
+from resumeai_api.routers.version_tree import router as version_tree_router
 from resumeai_api.services.health import check_database_engine, check_r2_endpoint, check_valkey
 from resumeai_api.services.storage import create_storage_prefix_deleter
 
@@ -83,6 +85,8 @@ def create_app(
     else:
         store = InMemoryRateLimitStore()
 
+    app.state.rate_limit_store = store
+
     origins = resolved.cors_origin_list
     # Starlette executes add_middleware in LIFO order (last added runs outermost).
     # Order from outer -> inner:
@@ -112,6 +116,8 @@ def create_app(
     app.include_router(tailor_router)
     app.include_router(tailor_runs_router)
     app.include_router(resumes_router)
+    app.include_router(version_tree_router)
+    app.include_router(share_links_router)
     app.include_router(bullets_router)
     app.include_router(facts_router)
     app.include_router(letters_router)

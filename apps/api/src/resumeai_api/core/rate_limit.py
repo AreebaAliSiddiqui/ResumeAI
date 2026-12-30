@@ -122,6 +122,16 @@ def _extract_client_ip(
     return peer_ip
 
 
+_DEFAULT_TRUSTED_NETWORKS = tuple(
+    ipaddress.ip_network(cidr) for cidr in DEFAULT_TRUSTED_PROXY_CIDRS
+)
+
+
+def get_client_ip(request: Request) -> str:
+    """The address of the visitor, also behind our own proxies."""
+    return _extract_client_ip(request, _DEFAULT_TRUSTED_NETWORKS)
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Enforces per-user and per-IP rate limits, returning 429 with Retry-After."""
 
