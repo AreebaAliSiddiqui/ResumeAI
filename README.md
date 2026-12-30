@@ -176,7 +176,22 @@ runs and imports use the built-in parser.
   same setup as in step 7.
 - Writing counts as one AI run. So does a check after an edit, unless the rules find a problem first.
 
-### 12. Pre-commit hooks
+### 12. Applications, reminders and notifications
+
+- **Applications** tracks saved jobs on a board (saved, applied, interview, offer, rejected) and in a
+  sortable list. Cards move by drag and drop, with the keyboard (space, arrows, space) or from a menu.
+- The first move past Saved stores the date and a copy of the cover letter, which later moves keep.
+  Clearing the date you applied removes the response date and that copy as well.
+- **Response rate** is the share of all applications ever sent that reached an interview, an offer or a
+  rejection.
+- **Follow-up reminders** are sent by the worker at 09:00 in the user's time zone, as an email and under
+  the bell. A reminder is never emailed twice for the same date. If it is unclear whether an email went
+  out, it is not tried again.
+- To send them locally, set the SMTP settings, `APP_URL` and `AUTH_SECRET` in `apps/worker/.env`.
+  `AUTH_SECRET` must be the same as in `apps/api/.env`, because it signs the unsubscribe links.
+- Worker tests that need a database only run when `TEST_DATABASE_URL` points to a migrated one.
+
+### 13. Pre-commit hooks
 
 ```bash
 pre-commit install

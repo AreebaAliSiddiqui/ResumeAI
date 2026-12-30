@@ -106,3 +106,42 @@ Google may use content sent with a **free** Gemini key to improve its products. 
 - **Failures:** `SELECT provider, status, count(*) FROM llm_calls WHERE created_at > now() - interval '1 hour' GROUP BY 1, 2;` The status `auth` means a wrong or missing key. Prompts and replies are never stored in this table or in the logs.
 - **All providers busy:** Quick Tailor jobs stay `queued` with a `run_after` time and fail after 6 hours. Failed runs are given back to the user.
 - **Memory:** The API and the worker each load a language model on first use, for the Privacy Shield.
+
+## 7. Email: Reminders and Unsubscribe
+
+The worker sends follow-up reminders through Brevo.
+
+### Settings
+
+- `AUTH_SECRET` signs the unsubscribe links. The worker and the API must have the same value, and both compose files pass it to both. Changing it breaks the unsubscribe links in emails that were already sent.
+- `APP_URL` is the public address and comes from the domain in the compose files. The links in emails use `https://<APP_DOMAIN>/v1/notifications/unsubscribe`, which Caddy sends to the API.
+- In staging and production the worker **refuses to start** when `AUTH_SECRET` is missing or shorter than 32 characters, or when `APP_URL` is not a public `https://` address.
+
+### DNS
+
+Mail providers only trust the emails, and only show their own unsubscribe button, when SPF, DKIM and DMARC pass. For the domain of `EMAIL_FROM`:
+
+1. In Brevo, open **Senders, Domains & Dedicated IPs > Domains**, add the domain, and create the DNS records it shows, including those for DKIM.
+2. Add a DMARC record, such as a TXT record for `_dmarc.<domain>` with `v=DMARC1; p=none; rua=mailto:<your address>`. Move to `p=quarantine` once the reports are clean.
+3. Set `EMAIL_FROM` to an address at that domain. A free mailbox such as Gmail cannot pass DMARC this way.
+
+After each change, send a reminder to a Gmail address and open **Show original**:
+
+- SPF, DKIM and DMARC all say `PASS`.
+- The `h=` list of a passing `DKIM-Signature` contains `list-unsubscribe` and `list-unsubscribe-post`.
+- There is one `List-Unsubscribe` header, and it starts with `https://<APP_DOMAIN>/`.
+
+### Reminders that were not sent
+
+Each reminder has one row in `reminder_deliveries`:
+
+| Status    | Meaning                                                                     |
+| --------- | --------------------------------------------------------------------------- |
+| `pending` | Waiting for its first or next attempt                                       |
+| `sending` | Claimed by a worker. After 15 minutes it becomes `unknown`                  |
+| `sent`    | Accepted by the mail server                                                 |
+| `skipped` | Not wanted any more, address not verified, or over 24 hours late            |
+| `failed`  | Refused, or five attempts failed, also when SMTP is not configured          |
+| `unknown` | The worker or the connection stopped while sending, so it may have gone out |
+
+Do not set `unknown` rows back to `pending`: that can send an email twice. The reminder is still shown in the app.
