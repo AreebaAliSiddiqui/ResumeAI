@@ -710,7 +710,8 @@ export default function JobsPage(): React.ReactElement {
             <DialogTitle>Delete this job?</DialogTitle>
             <DialogDescription>
               &ldquo;{jobToDelete?.title}&rdquo;, its Match Radar results, its letters and its
-              interview questions will be deleted. This cannot be undone.
+              interview questions will be deleted. This cannot be undone. An application for it
+              stays in your tracker.
             </DialogDescription>
           </DialogHeader>
           {deleteError ? (

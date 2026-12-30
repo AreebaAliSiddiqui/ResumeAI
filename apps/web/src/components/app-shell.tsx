@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BarChart3,
-  Bell,
   BookOpenCheck,
   Briefcase,
+  ClipboardList,
   FileText,
   Home,
   LayoutTemplate,
@@ -29,6 +29,7 @@ import {
   TooltipProvider,
   cn,
 } from '@resumeai/ui';
+import { NotificationCentre } from './notification-centre';
 import { useTheme } from './providers';
 import { ThemeToggle } from './theme-toggle';
 import { getInitial, UserMenu } from './user-menu';
@@ -38,6 +39,7 @@ const sidebarItems = [
   { href: '/app', label: 'Dashboard', icon: Home },
   { href: '/app/resumes', label: 'Resumes', icon: FileText },
   { href: '/app/jobs', label: 'Jobs', icon: Briefcase },
+  { href: '/app/applications', label: 'Applications', icon: ClipboardList },
   { href: '/app/facts', label: 'Fact Bank', icon: BookOpenCheck },
   { href: '/app/tailor', label: 'Quick Tailor', icon: Sparkles },
   { href: '/app#recent', label: 'Documents', icon: FileText },
@@ -264,13 +266,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
 
             <div className="flex shrink-0 items-center gap-2">
               <ThemeToggle />
-              <button
-                type="button"
-                aria-label="Notifications"
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-2)]"
-              >
-                <Bell className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <NotificationCentre />
 
               <UserMenu />
             </div>

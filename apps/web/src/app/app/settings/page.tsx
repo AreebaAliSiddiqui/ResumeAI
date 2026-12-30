@@ -18,13 +18,22 @@ import { Suspense, useCallback, useEffect, useState, type FormEvent } from 'reac
 import { DeleteAccountModal } from '@/components/delete-account-modal';
 import { FormMessage } from '@/components/form-message';
 import { LinkedSignIns, type LinkedAccount } from '@/components/linked-sign-ins';
+import { NotificationSettings } from '@/components/notification-settings';
 import { TwoFactorManageModal } from '@/components/two-factor-manage-modal';
 import { TwoFactorSetupModal } from '@/components/two-factor-setup-modal';
 import { getInitial } from '@/components/user-menu';
 import { authClient } from '@/lib/auth-client';
 import { describeDevice, describeIpAddress } from '@/lib/device';
 
-const SETTINGS_TABS = ['profile', 'linked', 'password', '2fa', 'sessions', 'export'];
+const SETTINGS_TABS = [
+  'profile',
+  'linked',
+  'password',
+  '2fa',
+  'sessions',
+  'notifications',
+  'export',
+];
 
 interface SessionRow {
   id: string;
@@ -240,6 +249,7 @@ function AccountSettingsContent() {
             <TabsTrigger value="password">Change Password</TabsTrigger>
             <TabsTrigger value="2fa">2FA</TabsTrigger>
             <TabsTrigger value="sessions">Active Sessions</TabsTrigger>
+            <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="export">Export My Data</TabsTrigger>
           </TabsList>
 
@@ -515,6 +525,10 @@ function AccountSettingsContent() {
                 </table>
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="notifications" className="mt-6">
+            <NotificationSettings />
           </TabsContent>
 
           <TabsContent value="export" className="mt-6">
