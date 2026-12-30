@@ -327,7 +327,8 @@ def update_letter(
 
 def _load_evidence(
     session: Session, letter: Letter, job: JobPosting
-) -> tuple[Resume, LetterEvidence]:
+) -> tuple[Resume, str, LetterEvidence]:
+    """The resume, the name on it, which Privacy Shield has to hide, and the evidence."""
     resume = _find_resume(session, letter)
     if resume is None:
         raise HTTPException(
@@ -335,7 +336,7 @@ def _load_evidence(
             detail="The resume behind this was deleted. Choose another one and write it again.",
         )
     _, view, _ = load_design(session, resume)
-    return resume, build_evidence(view, job)
+    return resume, view["name"], build_evidence(view, job)
 
 
 def check_saved_letter(
@@ -351,7 +352,7 @@ def check_saved_letter(
     response = _to_response(session, letter, job)
     if response.status != "unverified":
         return response
-    _, evidence = _load_evidence(session, letter, job)
+    _, resume_name, evidence = _load_evidence(session, letter, job)
     subject, body = letter.subject, _plain_body(letter.kind, letter.body)
     checked_hash = _hash(letter, evidence)
     verdict: str = "blocked"
@@ -366,7 +367,7 @@ def check_saved_letter(
                 body,
                 evidence,
                 subject=subject,
-                known_names=[user_name] if user_name else [],
+                known_names=[name for name in (resume_name, user_name) if name],
                 on_call=run.calls.append,
             )
             run.refund = verdict == "unverified"
@@ -400,7 +401,7 @@ def _get_cover_letter(
 def preview_letter(session: Session, user_id: uuid.UUID, letter_id: uuid.UUID) -> PreviewResponse:
     """The saved letter in the design of its resume."""
     letter, job = _get_cover_letter(session, user_id, letter_id)
-    resume, _ = _load_evidence(session, letter, job)
+    resume, _, _ = _load_evidence(session, letter, job)
     _, view, style = load_design(session, resume)
     html = render_html(build_letter_view(view, letter.body), style, embed_fonts=False)
     return PreviewResponse(
@@ -423,7 +424,7 @@ def export_letter(
     storage: StorageService,
 ) -> ResumeExportResponse:
     letter, job = _get_cover_letter(session, user_id, letter_id)
-    resume, _ = _load_evidence(session, letter, job)
+    resume, _, _ = _load_evidence(session, letter, job)
     if _to_response(session, letter, job).status != "passed":
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,

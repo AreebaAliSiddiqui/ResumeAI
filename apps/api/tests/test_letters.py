@@ -51,9 +51,11 @@ class _Provider:
             "truth_guard_letter": {"flags": []},
         }
         self.tasks: list[str] = []
+        self.sent: list[str] = []
 
     def complete(self, request: ChatRequest, timeout: float) -> Completion:
         self.tasks.append(request.schema_name)
+        self.sent.append("\n".join(message.content for message in request.messages))
         reply = self.replies[request.schema_name]
         return Completion(reply if isinstance(reply, str) else json.dumps(reply))
 
@@ -215,6 +217,20 @@ def test_limits_of_messages(app: _App) -> None:
     app.save(email, " ", 422)
     assert app.save(email, "a\n\nb", subject="New\nsubject")["subject"] == "New subject"
     assert app.export(email).status_code == 422
+
+
+@pytest.mark.parametrize("name", ["Zorblat", "zorblat quimby"])
+def test_the_name_on_the_resume_is_hidden_from_the_provider(app: _App, name: str) -> None:
+    """Also when it is not the account name, and does not look like a name."""
+    content = {**CONTENT, "basics": {**CONTENT["basics"], "name": name}}
+    url = f"/v1/resumes/{app.resume_id}"
+    app.client.put(url, json={"version": 1, "title": "CV", "content": content})
+    letter = app.write()
+    app.save(letter, f"{GOOD}\nThank you.\n{name}")
+    app.provider.sent.clear()
+    assert app.check(letter)["status"] == "passed"
+    assert len(app.provider.sent) == 1
+    assert "zorblat" not in app.provider.sent[0].lower()
 
 
 def test_failures_are_not_charged(app: _App) -> None:
