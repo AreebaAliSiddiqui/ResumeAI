@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from resumeai_api.core.auth import get_jwks_verifier
 from resumeai_api.core.csrf import CSRF_COOKIE_NAME, CSRF_HEADER_NAME, SESSION_COOKIE_NAMES
 from resumeai_api.models import Notification, NotificationPreferences
 from resumeai_api.services.account import delete_user_account
@@ -75,6 +76,8 @@ def test_other_users_cannot_reach_notifications_or_preferences(app: _App) -> Non
 
 def test_signed_out_requests_are_refused(app: _App) -> None:
     app.client.app.dependency_overrides.clear()  # type: ignore[attr-defined]
+    # No token is sent, so the verifier is never used, but it has to be configured.
+    app.client.app.dependency_overrides[get_jwks_verifier] = lambda: None  # type: ignore[attr-defined]
     for path in (URL, f"{URL}/preferences"):
         assert app.client.get(path).status_code == 401
 

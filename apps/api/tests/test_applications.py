@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from sqlalchemy.orm.exc import StaleDataError
 
+from resumeai_api.core.auth import get_jwks_verifier
 from resumeai_api.models import Application, Contact, JobPosting, Letter, Note, TailorRun, User
 from resumeai_api.services import applications
 from resumeai_api.services.account import delete_user_account
@@ -340,6 +341,8 @@ def test_other_users_cannot_reach_anything(app: _App) -> None:
 
 def test_signed_out_requests_are_refused(app: _App) -> None:
     app.client.app.dependency_overrides.clear()  # type: ignore[attr-defined]
+    # No token is sent, so the verifier is never used, but it has to be configured.
+    app.client.app.dependency_overrides[get_jwks_verifier] = lambda: None  # type: ignore[attr-defined]
     assert app.client.get(URL).status_code == 401
     assert app.client.get(f"{URL}/stats").status_code == 401
 
