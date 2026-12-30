@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowLeft, Download, Save } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Download, Save, ScanText } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -13,8 +13,10 @@ import {
   SelectValue,
 } from '@resumeai/ui';
 
+import { AtsLensPanel } from '@/components/ats-lens';
 import { FormMessage } from '@/components/form-message';
 import { ResumePageFrame } from '@/components/resume-page-frame';
+import { getAtsReport, type AtsReport } from '@/lib/ats-api';
 import {
   DEFAULT_STYLE,
   downloadResumeText,
@@ -55,6 +57,7 @@ const EXPORTS = [
   { format: 'json', label: 'JSON' },
 ] as const;
 type ExportFormat = (typeof EXPORTS)[number]['format'];
+type Action = 'save' | 'ats' | ExportFormat;
 
 function messageOf(err: unknown, fallback: string): string {
   return err instanceof ResumeApiError ? err.message : fallback;
@@ -113,9 +116,12 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
   const [previewError, setPreviewError] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
-  const [busy, setBusy] = React.useState<'save' | ExportFormat | null>(null);
-  const [lastAction, setLastAction] = React.useState<'save' | ExportFormat>('save');
+  const [busy, setBusy] = React.useState<Action | null>(null);
+  const [lastAction, setLastAction] = React.useState<Action>('save');
+  const [atsReport, setAtsReport] = React.useState<AtsReport | null>(null);
   const exportAbort = React.useRef<AbortController | null>(null);
+  // Counts changes, to notice one that was made while the PDF was being read.
+  const designChanges = React.useRef(0);
 
   React.useEffect(() => {
     let active = true;
@@ -205,9 +211,16 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
     <FormMessage tone="success">{notice}</FormMessage>
   ) : null;
 
+  function designChanged(): void {
+    designChanges.current += 1;
+    setNotice(null);
+    // The report is about the design that was exported.
+    setAtsReport(null);
+  }
+
   function change(patch: Partial<ResumeStyle>): void {
     setStyle((prev) => ({ ...prev, ...patch }));
-    setNotice(null);
+    designChanged();
   }
 
   async function save(current: ResumeRecord): Promise<void> {
@@ -224,11 +237,12 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
     );
   }
 
-  async function run(action: 'save' | ExportFormat): Promise<void> {
+  async function run(action: Action): Promise<void> {
     if (!record) return;
     const controller = new AbortController();
     exportAbort.current = controller;
     const { signal } = controller;
+    const changesAtStart = designChanges.current;
     setBusy(action);
     setLastAction(action);
     setError(null);
@@ -238,6 +252,12 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
       if (dirty) await save(record);
       if (action === 'save') {
         setNotice('Design saved.');
+      } else if (action === 'ats') {
+        setAtsReport(null);
+        const file = await exportResume(resumeId, 'pdf', signal);
+        const report = await getAtsReport(resumeId, file.id, signal);
+        if (designChanges.current === changesAtStart) setAtsReport(report);
+        else setError('The design changed during the check. Check it again to see its report.');
       } else if (action === 'pdf' || action === 'docx') {
         const file = await exportResume(resumeId, action, signal);
         if (!file.download_url) throw new ResumeApiError('The file is unavailable.', 503);
@@ -316,7 +336,7 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
                 checked={item.id === templateId}
                 onChange={() => {
                   setTemplateId(item.id);
-                  setNotice(null);
+                  designChanged();
                 }}
               />
               <div className="border-b border-[var(--color-border)] bg-white">
@@ -448,9 +468,22 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
                 </Button>
               ))}
             </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="w-full"
+              disabled={busy !== null}
+              onClick={() => {
+                void run('ats');
+              }}
+            >
+              <ScanText className="h-4 w-4" aria-hidden="true" />
+              {busy === 'ats' ? 'Reading the PDF…' : 'Check with ATS Lens'}
+            </Button>
             {dirty ? (
               <p className="text-xs text-[var(--color-text-secondary)]">
-                Exporting also saves this design.
+                Exporting or checking also saves this design.
               </p>
             ) : null}
           </section>
@@ -467,19 +500,22 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
               </Badge>
             ) : null}
           </div>
-          <div className="mx-auto max-w-[816px] overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] shadow-[var(--shadow-md)]">
-            {page ? (
-              <ResumePageFrame
-                title="Resume preview"
-                html={page}
-                geometry={preview}
-                onPageCount={setPageCount}
-              />
-            ) : (
-              <p className="py-24 text-center text-sm text-[var(--color-text-secondary)]">
-                Loading preview…
-              </p>
-            )}
+          <div className={atsReport ? 'grid items-start gap-6 xl:grid-cols-2' : undefined}>
+            <div className="mx-auto w-full max-w-[816px] overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] shadow-[var(--shadow-md)]">
+              {page ? (
+                <ResumePageFrame
+                  title="Resume preview"
+                  html={page}
+                  geometry={preview}
+                  onPageCount={setPageCount}
+                />
+              ) : (
+                <p className="py-24 text-center text-sm text-[var(--color-text-secondary)]">
+                  Loading preview…
+                </p>
+              )}
+            </div>
+            {atsReport ? <AtsLensPanel report={atsReport} /> : null}
           </div>
         </section>
       </div>

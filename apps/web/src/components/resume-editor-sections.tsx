@@ -22,6 +22,7 @@ import { AlertTriangle, Eye, EyeOff, GripVertical, Plus, Trash2 } from 'lucide-r
 
 import { Button, Input } from '@resumeai/ui';
 
+import { BulletStrengthPill } from '@/components/bullet-strength';
 import { RichTextInline } from '@/components/rich-text-inline';
 import { SECTION_LABELS, type SectionKey } from '@/lib/editor-history';
 import {
@@ -135,6 +136,7 @@ function SortableBullet({
           placeholder="Describe measurable impact…"
           value={bullet.text}
           onChange={onChange}
+          toolbarEnd={<BulletStrengthPill bulletId={bullet.id} label={label} />}
         />
       </div>
       <button

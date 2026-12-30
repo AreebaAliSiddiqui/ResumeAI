@@ -18,6 +18,8 @@ interface RichTextInlineProps {
   className?: string;
   /** Allows more than one paragraph. Without it, Enter does nothing. */
   multiline?: boolean;
+  /** Shown at the end of the toolbar. */
+  toolbarEnd?: React.ReactNode;
 }
 
 /**
@@ -30,6 +32,7 @@ export function RichTextInline({
   placeholder = 'Write here…',
   className = '',
   multiline = false,
+  toolbarEnd,
 }: RichTextInlineProps): React.ReactElement {
   const [linkOpen, setLinkOpen] = React.useState(false);
   const [linkUrl, setLinkUrl] = React.useState('');
@@ -147,6 +150,7 @@ export function RichTextInline({
             <Unlink className="h-3 w-3" aria-hidden="true" />
           </button>
         ) : null}
+        {toolbarEnd ? <div className="ml-auto">{toolbarEnd}</div> : null}
       </div>
 
       {linkOpen ? (

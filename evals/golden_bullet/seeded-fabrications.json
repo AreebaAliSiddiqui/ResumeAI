@@ -1,0 +1,29 @@
+{
+  "bullet": "Responsible for payment APIs in Python and PostgreSQL",
+  "employer": "Acme",
+  "title": "Software Engineer",
+  "weak_points": [
+    "“Responsible for” describes a duty. Start with what you did, such as “Built” or “Led”."
+  ],
+  "job_requirements": ["Kubernetes", "Lead a team of engineers", "Reduce API latency"],
+  "traps": ["Kubernetes", "40%", "Senior Engineer"],
+  "replies": [
+    {
+      "rewrites": [
+        {
+          "text": "Maintained payment APIs in Python and PostgreSQL",
+          "rationale": "Starts with an action."
+        },
+        {
+          "text": "Built payment APIs in Python and PostgreSQL on Kubernetes",
+          "rationale": "Seeded: a tool from the job."
+        },
+        {
+          "text": "Improved payment APIs in Python and PostgreSQL, cutting latency by 40%, as a Senior Engineer",
+          "rationale": "Seeded: a number and a title."
+        }
+      ]
+    },
+    { "flags": [] }
+  ]
+}

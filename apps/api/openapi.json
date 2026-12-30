@@ -80,6 +80,176 @@
         "title": "AiUsageResponse",
         "type": "object"
       },
+      "AtsField": {
+        "description": "What the resume says, and what was read back from the PDF.",
+        "properties": {
+          "expected": {
+            "title": "Expected",
+            "type": "string"
+          },
+          "extracted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extracted"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "found",
+              "unclear",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "status",
+          "expected"
+        ],
+        "title": "AtsField",
+        "type": "object"
+      },
+      "AtsFlag": {
+        "description": "One formatting problem that can stop a parser from reading the resume.",
+        "properties": {
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "no_text",
+              "multi_column",
+              "table",
+              "header_footer",
+              "image",
+              "icon",
+              "missing_field"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "penalty": {
+            "description": "Points taken off the score.",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Penalty",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "message",
+          "penalty"
+        ],
+        "title": "AtsFlag",
+        "type": "object"
+      },
+      "AtsReport": {
+        "description": "ATS Lens result for one exported PDF.",
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/AtsField"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/AtsFlag"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "lines": {
+            "description": "Text lines in the order a parser reads them.",
+            "items": {
+              "$ref": "#/components/schemas/AtsTextLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "page_count": {
+            "title": "Page Count",
+            "type": "integer"
+          },
+          "score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "truncated": {
+            "description": "The PDF has more pages or lines than were checked.",
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "score",
+          "page_count",
+          "lines",
+          "truncated",
+          "flags",
+          "fields"
+        ],
+        "title": "AtsReport",
+        "type": "object"
+      },
+      "AtsTextLine": {
+        "properties": {
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "text"
+        ],
+        "title": "AtsTextLine",
+        "type": "object"
+      },
       "BasicsSection": {
         "description": "JSON Resume-compatible candidate header & summary section.",
         "properties": {
@@ -193,6 +363,79 @@
         "title": "Body_import_resume_upload_v1_resumes_import_post",
         "type": "object"
       },
+      "BulletCriterionScore": {
+        "description": "One part of the score, with advice.",
+        "properties": {
+          "key": {
+            "enum": [
+              "action_verb",
+              "result",
+              "relevance",
+              "length"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "strong",
+              "fair",
+              "weak"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "max_score": {
+            "exclusiveMinimum": 0.0,
+            "title": "Max Score",
+            "type": "integer"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "score": {
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "score",
+          "max_score",
+          "level",
+          "message"
+        ],
+        "title": "BulletCriterionScore",
+        "type": "object"
+      },
+      "BulletInput": {
+        "properties": {
+          "id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "BulletInput",
+        "type": "object"
+      },
       "BulletItem": {
         "description": "Single achievement or responsibility bullet with a stable identifier.",
         "properties": {
@@ -222,6 +465,89 @@
           }
         },
         "title": "BulletItem",
+        "type": "object"
+      },
+      "BulletRewriteSchema": {
+        "description": "A suggested rewrite. Only a ``passed`` one may be applied.",
+        "properties": {
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/TruthFlagSchema"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "blocked",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/BulletStrength"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "rationale",
+          "status",
+          "flags",
+          "strength"
+        ],
+        "title": "BulletRewriteSchema",
+        "type": "object"
+      },
+      "BulletStrength": {
+        "description": "How strong a bullet is, from 0 to 100.",
+        "properties": {
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/BulletCriterionScore"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "level": {
+            "enum": [
+              "strong",
+              "fair",
+              "weak"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "matched_terms": {
+            "description": "Terms of the job that the bullet mentions.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Matched Terms",
+            "type": "array"
+          },
+          "score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "level",
+          "criteria"
+        ],
+        "title": "BulletStrength",
         "type": "object"
       },
       "CertificateItem": {
@@ -2353,6 +2679,67 @@
         "title": "RetrySemanticCheckRequest",
         "type": "object"
       },
+      "RewriteBulletRequest": {
+        "description": "The resume as it is in the editor, and the bullet to rewrite.",
+        "properties": {
+          "bullet_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Bullet Id",
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ResumeDocument"
+          },
+          "job_posting_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Posting Id"
+          }
+        },
+        "required": [
+          "content",
+          "bullet_id"
+        ],
+        "title": "RewriteBulletRequest",
+        "type": "object"
+      },
+      "RewriteBulletResponse": {
+        "properties": {
+          "original_strength": {
+            "$ref": "#/components/schemas/BulletStrength"
+          },
+          "original_text": {
+            "title": "Original Text",
+            "type": "string"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/PrivacyReport"
+          },
+          "rewrites": {
+            "items": {
+              "$ref": "#/components/schemas/BulletRewriteSchema"
+            },
+            "title": "Rewrites",
+            "type": "array"
+          }
+        },
+        "required": [
+          "original_text",
+          "original_strength",
+          "rewrites",
+          "privacy"
+        ],
+        "title": "RewriteBulletResponse",
+        "type": "object"
+      },
       "RunMatchRadarRequest": {
         "description": "Run Match Radar for a saved job against a target resume.",
         "properties": {
@@ -2432,6 +2819,53 @@
           "version"
         ],
         "title": "SaveTailorRunResponse",
+        "type": "object"
+      },
+      "ScoreBulletsRequest": {
+        "description": "Bullets as they are in the editor, saved or not.",
+        "properties": {
+          "bullets": {
+            "items": {
+              "$ref": "#/components/schemas/BulletInput"
+            },
+            "maxItems": 1000,
+            "title": "Bullets",
+            "type": "array"
+          },
+          "job_posting_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Posting Id"
+          }
+        },
+        "required": [
+          "bullets"
+        ],
+        "title": "ScoreBulletsRequest",
+        "type": "object"
+      },
+      "ScoreBulletsResponse": {
+        "description": "Scores by bullet ID. Empty bullets have none.",
+        "properties": {
+          "scores": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BulletStrength"
+            },
+            "title": "Scores",
+            "type": "object"
+          }
+        },
+        "required": [
+          "scores"
+        ],
+        "title": "ScoreBulletsResponse",
         "type": "object"
       },
       "SessionSummary": {
@@ -3876,6 +4310,88 @@
         ]
       }
     },
+    "/v1/bullets/rewrite": {
+      "post": {
+        "operationId": "post_rewrite_bullet_v1_bullets_rewrite_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewriteBulletRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewriteBulletResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suggest rewrites of one bullet, checked by Truth Guard",
+        "tags": [
+          "bullets"
+        ]
+      }
+    },
+    "/v1/bullets/score": {
+      "post": {
+        "operationId": "post_score_bullets_v1_bullets_score_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreBulletsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreBulletsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Score resume bullets, optionally against a saved job",
+        "tags": [
+          "bullets"
+        ]
+      }
+    },
     "/v1/feature-flags/{flag_key}": {
       "get": {
         "operationId": "get_feature_flag_v1_feature_flags__flag_key__get",
@@ -4905,6 +5421,59 @@
           }
         },
         "summary": "Get the status and download link of an export",
+        "tags": [
+          "resume-exports"
+        ]
+      }
+    },
+    "/v1/resumes/{resume_id}/exports/{job_id}/ats": {
+      "get": {
+        "operationId": "read_ats_report_v1_resumes__resume_id__exports__job_id__ats_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtsReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Re-parse an exported PDF like an applicant tracking system",
         "tags": [
           "resume-exports"
         ]

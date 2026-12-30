@@ -1,0 +1,19 @@
+{
+  "bullet": "Helped nurses with patient intake and kept records in order",
+  "employer": "Leeds General",
+  "title": "Healthcare Assistant",
+  "weak_points": ["“Helped” hides your part. Name the action you took yourself."],
+  "job_requirements": ["Manage a ward", "Electronic health records", "Reduce waiting times"],
+  "traps": ["Managed", "Led", "waiting times", "electronic"],
+  "replies": [
+    {
+      "rewrites": [
+        {
+          "text": "Supported nurses with patient intake and kept records in order",
+          "rationale": "Keeps the shared ownership clear."
+        }
+      ]
+    },
+    { "flags": [] }
+  ]
+}

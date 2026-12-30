@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 import re
 import uuid
 from datetime import UTC, datetime
@@ -16,17 +17,23 @@ from resumeai_api.models.file import FileRecord
 from resumeai_api.models.job import JobRecord
 from resumeai_api.models.resume import Resume
 from resumeai_api.models.template import Template
-from resumeai_api.rendering.design import TEMPLATES, resolve_style
+from resumeai_api.rendering.design import TEMPLATES, ResolvedStyle, resolve_style
 from resumeai_api.rendering.render import RENDER_VERSION, render_html, render_json, render_text
-from resumeai_api.rendering.view import build_view
+from resumeai_api.rendering.view import ResumeView, build_view
+from resumeai_api.schemas.ats import AtsReport
 from resumeai_api.schemas.resume import ResumeDocument
+from resumeai_api.services.ats_lens import analyze_pdf
 from resumeai_api.services.storage import StorageService
+
+logger = logging.getLogger("resumeai_api.resume_exports")
 
 RESUME_EXPORT_JOB_TYPE = "resume_export"
 
 ExportFormat = Literal["pdf", "docx", "thumbnail"]
 TextFormat = Literal["text", "json"]
 EXTENSIONS: dict[ExportFormat, str] = {"pdf": "pdf", "docx": "docx", "thumbnail": "png"}
+# Exports embed only the fonts they use, so even a long resume is far smaller.
+MAX_ATS_PDF_BYTES = 20 * 1024 * 1024
 
 
 class PreviewRequest(BaseModel):
@@ -138,6 +145,22 @@ def _to_response(
     )
 
 
+def _prepare_export(
+    session: Session, resume: Resume, export_format: ExportFormat
+) -> tuple[ResumeDocument, ResumeView, ResolvedStyle, str]:
+    """The saved resume as it will be drawn, and a file key that changes when it does."""
+    slug = session.scalar(select(Template.slug).where(Template.id == resume.template_id))
+    doc = ResumeDocument.model_validate(resume.content or {})
+    view = build_view(doc)
+    style = resolve_style(slug, doc.meta.style)
+    fingerprint = json.dumps(
+        [RENDER_VERSION, export_format, view, style.to_dict()], sort_keys=True, ensure_ascii=False
+    )
+    cache_key = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
+    prefix = export_prefix(resume.user_id, resume.id)
+    return doc, view, style, f"{prefix}{cache_key}.{EXTENSIONS[export_format]}"
+
+
 def create_export(
     session: Session,
     user_id: uuid.UUID,
@@ -147,15 +170,7 @@ def create_export(
 ) -> ResumeExportResponse:
     """Queue an export, or reuse one with identical content and design."""
     resume = _get_resume(session, user_id, resume_id)
-    slug = session.scalar(select(Template.slug).where(Template.id == resume.template_id))
-    doc = ResumeDocument.model_validate(resume.content or {})
-    view = build_view(doc)
-    style = resolve_style(slug, doc.meta.style)
-    fingerprint = json.dumps(
-        [RENDER_VERSION, export_format, view, style.to_dict()], sort_keys=True, ensure_ascii=False
-    )
-    cache_key = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
-    object_key = f"{export_prefix(user_id, resume_id)}{cache_key}.{EXTENSIONS[export_format]}"
+    _, view, style, object_key = _prepare_export(session, resume, export_format)
 
     existing = session.scalar(
         select(JobRecord)
@@ -193,14 +208,9 @@ def create_export(
     return _to_response(job, resume, storage)
 
 
-def get_export(
-    session: Session,
-    user_id: uuid.UUID,
-    resume_id: uuid.UUID,
-    job_id: uuid.UUID,
-    storage: StorageService | None,
-) -> ResumeExportResponse:
-    resume = _get_resume(session, user_id, resume_id)
+def _get_export_job(
+    session: Session, user_id: uuid.UUID, resume_id: uuid.UUID, job_id: uuid.UUID
+) -> JobRecord:
     job = session.scalar(
         select(JobRecord).where(
             JobRecord.id == job_id,
@@ -210,7 +220,56 @@ def get_export(
     )
     if job is None or (job.payload or {}).get("resume_id") != str(resume_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Export not found.")
+    return job
+
+
+def get_export(
+    session: Session,
+    user_id: uuid.UUID,
+    resume_id: uuid.UUID,
+    job_id: uuid.UUID,
+    storage: StorageService | None,
+) -> ResumeExportResponse:
+    resume = _get_resume(session, user_id, resume_id)
+    job = _get_export_job(session, user_id, resume_id, job_id)
     return _to_response(job, resume, storage)
+
+
+def get_ats_report(
+    session: Session,
+    user_id: uuid.UUID,
+    resume_id: uuid.UUID,
+    job_id: uuid.UUID,
+    storage: StorageService,
+) -> AtsReport:
+    """Re-parse a finished PDF export and compare it with the saved resume."""
+    resume = _get_resume(session, user_id, resume_id)
+    job = _get_export_job(session, user_id, resume_id, job_id)
+    payload = job.payload or {}
+    if payload.get("format") != "pdf":
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail="ATS Lens can only read PDF exports."
+        )
+    if job.status != "done":
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="The PDF is not ready yet.")
+    doc, _, _, object_key = _prepare_export(session, resume, "pdf")
+    if payload.get("object_key") != object_key:
+        # Comparing an old file with the new content would report fields as lost.
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, detail="The resume has changed since this PDF was exported."
+        )
+    # The download and the parsing are slow, so do not hold a database connection meanwhile.
+    session.commit()
+    raw_bytes = storage.read_object(object_key, MAX_ATS_PDF_BYTES)
+    try:
+        return analyze_pdf(raw_bytes, doc)
+    except Exception as exc:
+        # Only the type, since other details could contain resume text.
+        logger.warning("ATS Lens could not read export %s: %s", job_id, type(exc).__name__)
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="This PDF could not be read. Export it again, then retry.",
+        ) from exc
 
 
 def render_text_export(

@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from resumeai_api.core.auth import get_current_user
 from resumeai_api.models.user import User
 from resumeai_api.rendering.render import FONT_FILES, FONTS_DIR
+from resumeai_api.schemas.ats import AtsReport
 from resumeai_api.services.resume_exports import (
     CreateExportRequest,
     PreviewRequest,
@@ -16,6 +17,7 @@ from resumeai_api.services.resume_exports import (
     ResumeExportResponse,
     TextFormat,
     create_export,
+    get_ats_report,
     get_export,
     render_preview,
     render_text_export,
@@ -87,6 +89,22 @@ def read_export(
 ) -> ResumeExportResponse:
     with request.app.state.session_factory() as session:
         return get_export(session, user.id, resume_id, job_id, storage)
+
+
+@router.get(
+    "/v1/resumes/{resume_id}/exports/{job_id}/ats",
+    response_model=AtsReport,
+    summary="Re-parse an exported PDF like an applicant tracking system",
+)
+def read_ats_report(
+    resume_id: uuid.UUID,
+    job_id: uuid.UUID,
+    request: Request,
+    user: CurrentUser,
+    storage: Annotated[StorageService, Depends(get_storage_service)],
+) -> AtsReport:
+    with request.app.state.session_factory() as session:
+        return get_ats_report(session, user.id, resume_id, job_id, storage)
 
 
 @router.get(
