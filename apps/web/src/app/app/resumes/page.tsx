@@ -7,9 +7,11 @@ import {
   Copy,
   FilePlus2,
   FileText,
+  GitBranch,
   Palette,
   Pencil,
   Search,
+  Share2,
   Trash2,
   Undo2,
   UploadCloud,
@@ -34,6 +36,7 @@ import {
 
 import { AiUsageNote, useAiUsage } from '@/components/ai-usage';
 import { ResumePageFrame } from '@/components/resume-page-frame';
+import { ShareDialog, type ShareTarget } from '@/components/versions/share-dialog';
 import {
   createBlankResume,
   deleteResume,
@@ -74,6 +77,7 @@ export default function ResumesPage(): React.ReactElement {
   const [renameTarget, setRenameTarget] = React.useState<ResumeSummary | null>(null);
   const [renameValue, setRenameValue] = React.useState('');
   const [deletedToast, setDeletedToast] = React.useState<ResumeSummary | null>(null);
+  const [shareTarget, setShareTarget] = React.useState<ShareTarget | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const { usage } = useAiUsage();
 
@@ -218,17 +222,25 @@ export default function ResumesPage(): React.ReactElement {
             </p>
             <AiUsageNote usage={usage} whenEmpty="Imports still work, but without AI." />
           </div>
-          <Button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              void handleStartBlank();
-            }}
-            className="gap-2"
-          >
-            <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-            Start Blank
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/app/resumes/tree">
+                <GitBranch className="h-4 w-4" aria-hidden="true" />
+                Version tree
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                void handleStartBlank();
+              }}
+              className="gap-2"
+            >
+              <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+              Start Blank
+            </Button>
+          </div>
         </div>
 
         {error ? (
@@ -435,6 +447,17 @@ export default function ResumesPage(): React.ReactElement {
                         >
                           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Share ${item.title}`}
+                          onClick={() => {
+                            setShareTarget(item);
+                          }}
+                        >
+                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Button>
                       </div>
                       <Button
                         type="button"
@@ -455,6 +478,13 @@ export default function ResumesPage(): React.ReactElement {
             </div>
           )}
         </section>
+
+        <ShareDialog
+          target={shareTarget}
+          onClose={() => {
+            setShareTarget(null);
+          }}
+        />
 
         {/* Rename Dialog */}
         <Dialog
