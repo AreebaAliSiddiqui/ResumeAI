@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { ArrowLeft, GraduationCap, Sparkles, Trash2 } from 'lucide-react';
 import {
@@ -503,10 +504,10 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
           questions={questions}
           onRated={change}
           onExit={() => {
-            setPractising(false);
-            requestAnimationFrame(() => {
-              headingRef.current?.focus();
+            flushSync(() => {
+              setPractising(false);
             });
+            headingRef.current?.focus();
           }}
         />
       ) : questions.length === 0 ? (
@@ -586,17 +587,17 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
                       onUsed={refreshUsage}
                       onDeleted={() => {
                         // The open dialog holds the focus until it is gone.
-                        requestAnimationFrame(() => {
-                          headingRef.current?.focus();
+                        flushSync(() => {
+                          setPrep(
+                            (prev) =>
+                              prev && {
+                                ...prev,
+                                questions: prev.questions.filter((item) => item.id !== q.id),
+                              },
+                          );
                         });
+                        headingRef.current?.focus();
                         // Also counts the requirements that have no question left.
-                        setPrep(
-                          (prev) =>
-                            prev && {
-                              ...prev,
-                              questions: prev.questions.filter((item) => item.id !== q.id),
-                            },
-                        );
                         void load();
                       }}
                     />

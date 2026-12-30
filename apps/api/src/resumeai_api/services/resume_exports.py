@@ -88,7 +88,7 @@ def render_preview(payload: PreviewRequest) -> PreviewResponse:
     )
 
 
-def _get_resume(session: Session, user_id: uuid.UUID, resume_id: uuid.UUID) -> Resume:
+def get_owned_resume(session: Session, user_id: uuid.UUID, resume_id: uuid.UUID) -> Resume:
     resume = session.scalar(
         select(Resume).where(
             Resume.id == resume_id, Resume.user_id == user_id, Resume.deleted_at.is_(None)
@@ -122,13 +122,13 @@ def _file_is_available(session: Session, user_id: uuid.UUID, object_key: str) ->
     return expires_at > datetime.now(UTC)
 
 
-def _to_response(
-    job: JobRecord, resume: Resume, storage: StorageService | None
+def to_export_response(
+    job: JobRecord, title: str, storage: StorageService | None
 ) -> ResumeExportResponse:
     payload = job.payload or {}
     result = job.result or {}
     export_format = str(payload.get("format", ""))
-    filename = _filename(resume.title, str(payload.get("object_key", "")).rsplit(".", 1)[-1])
+    filename = _filename(title, str(payload.get("object_key", "")).rsplit(".", 1)[-1])
     page_count = result.get("page_count")
     url = None
     if job.status == "done" and storage is not None:
@@ -145,20 +145,24 @@ def _to_response(
     )
 
 
-def _prepare_export(
-    session: Session, resume: Resume, export_format: ExportFormat
-) -> tuple[ResumeDocument, ResumeView, ResolvedStyle, str]:
-    """The saved resume as it will be drawn, and a file key that changes when it does."""
+def load_design(
+    session: Session, resume: Resume
+) -> tuple[ResumeDocument, ResumeView, ResolvedStyle]:
+    """The saved resume as it will be drawn."""
     slug = session.scalar(select(Template.slug).where(Template.id == resume.template_id))
     doc = ResumeDocument.model_validate(resume.content or {})
-    view = build_view(doc)
-    style = resolve_style(slug, doc.meta.style)
+    return doc, build_view(doc), resolve_style(slug, doc.meta.style)
+
+
+def export_key(
+    prefix: str, export_format: ExportFormat, view: ResumeView, style: ResolvedStyle
+) -> str:
+    """A file key that changes when the content or the design does."""
     fingerprint = json.dumps(
         [RENDER_VERSION, export_format, view, style.to_dict()], sort_keys=True, ensure_ascii=False
     )
     cache_key = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
-    prefix = export_prefix(resume.user_id, resume.id)
-    return doc, view, style, f"{prefix}{cache_key}.{EXTENSIONS[export_format]}"
+    return f"{prefix}{cache_key}.{EXTENSIONS[export_format]}"
 
 
 def create_export(
@@ -169,9 +173,35 @@ def create_export(
     storage: StorageService,
 ) -> ResumeExportResponse:
     """Queue an export, or reuse one with identical content and design."""
-    resume = _get_resume(session, user_id, resume_id)
-    _, view, style, object_key = _prepare_export(session, resume, export_format)
+    resume = get_owned_resume(session, user_id, resume_id)
+    _, view, style = load_design(session, resume)
+    return queue_export(
+        session,
+        user_id,
+        {"resume_id": str(resume_id)},
+        view,
+        style,
+        export_format,
+        prefix=export_prefix(user_id, resume_id),
+        title=resume.title,
+        storage=storage,
+    )
 
+
+def queue_export(
+    session: Session,
+    user_id: uuid.UUID,
+    owner: dict[str, object],
+    view: ResumeView,
+    style: ResolvedStyle,
+    export_format: ExportFormat,
+    *,
+    prefix: str,
+    title: str,
+    storage: StorageService,
+) -> ResumeExportResponse:
+    """Queue a file for the worker. ``owner`` is stored to find the job of an export again."""
+    object_key = export_key(prefix, export_format, view, style)
     existing = session.scalar(
         select(JobRecord)
         .where(
@@ -186,13 +216,13 @@ def create_export(
     if existing is not None and (
         existing.status != "done" or _file_is_available(session, user_id, object_key)
     ):
-        return _to_response(existing, resume, storage)
+        return to_export_response(existing, title, storage)
 
     payload: dict[str, object] = {
-        "resume_id": str(resume_id),
+        **owner,
         "format": export_format,
         "object_key": object_key,
-        "filename": _filename(resume.title, EXTENSIONS[export_format]),
+        "filename": _filename(title, EXTENSIONS[export_format]),
         "style": style.to_dict(),
     }
     if export_format == "docx":
@@ -205,11 +235,11 @@ def create_export(
     session.add(job)
     session.commit()
     session.refresh(job)
-    return _to_response(job, resume, storage)
+    return to_export_response(job, title, storage)
 
 
-def _get_export_job(
-    session: Session, user_id: uuid.UUID, resume_id: uuid.UUID, job_id: uuid.UUID
+def get_export_job(
+    session: Session, user_id: uuid.UUID, owner: dict[str, object], job_id: uuid.UUID
 ) -> JobRecord:
     job = session.scalar(
         select(JobRecord).where(
@@ -218,7 +248,7 @@ def _get_export_job(
             JobRecord.job_type == RESUME_EXPORT_JOB_TYPE,
         )
     )
-    if job is None or (job.payload or {}).get("resume_id") != str(resume_id):
+    if job is None or not owner.items() <= (job.payload or {}).items():
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Export not found.")
     return job
 
@@ -230,9 +260,9 @@ def get_export(
     job_id: uuid.UUID,
     storage: StorageService | None,
 ) -> ResumeExportResponse:
-    resume = _get_resume(session, user_id, resume_id)
-    job = _get_export_job(session, user_id, resume_id, job_id)
-    return _to_response(job, resume, storage)
+    resume = get_owned_resume(session, user_id, resume_id)
+    job = get_export_job(session, user_id, {"resume_id": str(resume_id)}, job_id)
+    return to_export_response(job, resume.title, storage)
 
 
 def get_ats_report(
@@ -243,8 +273,8 @@ def get_ats_report(
     storage: StorageService,
 ) -> AtsReport:
     """Re-parse a finished PDF export and compare it with the saved resume."""
-    resume = _get_resume(session, user_id, resume_id)
-    job = _get_export_job(session, user_id, resume_id, job_id)
+    resume = get_owned_resume(session, user_id, resume_id)
+    job = get_export_job(session, user_id, {"resume_id": str(resume_id)}, job_id)
     payload = job.payload or {}
     if payload.get("format") != "pdf":
         raise HTTPException(
@@ -252,7 +282,8 @@ def get_ats_report(
         )
     if job.status != "done":
         raise HTTPException(status.HTTP_409_CONFLICT, detail="The PDF is not ready yet.")
-    doc, _, _, object_key = _prepare_export(session, resume, "pdf")
+    doc, view, style = load_design(session, resume)
+    object_key = export_key(export_prefix(user_id, resume_id), "pdf", view, style)
     if payload.get("object_key") != object_key:
         # Comparing an old file with the new content would report fields as lost.
         raise HTTPException(
@@ -276,20 +307,20 @@ def render_text_export(
     session: Session, user_id: uuid.UUID, resume_id: uuid.UUID, text_format: TextFormat
 ) -> tuple[str, str]:
     """Return the filename and body of a plain text or JSON Resume export."""
-    resume = _get_resume(session, user_id, resume_id)
+    resume = get_owned_resume(session, user_id, resume_id)
     doc = ResumeDocument.model_validate(resume.content or {})
     if text_format == "json":
         return _filename(resume.title, "json"), render_json(doc)
     return _filename(resume.title, "txt"), render_text(build_view(doc))
 
 
-def discard_exports(session: Session, user_id: uuid.UUID, resume_id: uuid.UUID) -> None:
-    """Drop a deleted resume's export jobs and let the cleanup worker delete its files."""
+def discard_exports(session: Session, user_id: uuid.UUID, prefix: str) -> None:
+    """Drop the export jobs under a prefix and let the cleanup worker delete their files."""
     session.execute(
         update(FileRecord)
         .where(
             FileRecord.user_id == user_id,
-            FileRecord.object_key.startswith(export_prefix(user_id, resume_id), autoescape=True),
+            FileRecord.object_key.startswith(prefix, autoescape=True),
         )
         .values(expires_at=datetime.now(UTC))
     )
@@ -297,6 +328,6 @@ def discard_exports(session: Session, user_id: uuid.UUID, resume_id: uuid.UUID) 
         delete(JobRecord).where(
             JobRecord.user_id == user_id,
             JobRecord.job_type == RESUME_EXPORT_JOB_TYPE,
-            JobRecord.payload["resume_id"].as_string() == str(resume_id),
+            JobRecord.payload["object_key"].as_string().startswith(prefix, autoescape=True),
         )
     )

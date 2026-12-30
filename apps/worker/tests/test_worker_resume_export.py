@@ -231,3 +231,28 @@ def test_libreoffice_opens_every_docx(slug: str) -> None:
     assert len(pages) == 1
     text = pages[0].extract_text()
     assert "Dąbrowski" in text and "Led four people" in text
+
+
+@pytest.mark.parametrize("slug", sorted(TEMPLATE_SLUGS))
+def test_letters_keep_their_formatting_and_have_no_heading(slug: str) -> None:
+    link = 'See <a href="https://example.com/?a=1&amp;b=2">my work</a> &amp; more'
+    html = ["Dear Hiring Manager,", "I <strong>moved <em>it</em></strong>.", link]
+    plain = ["Dear Hiring Manager,", "I moved it.", "See my work & more"]
+    section = _section(key="letter", title="", paragraphs=plain, paragraphs_html=html)
+    data = render_resume_docx(
+        {**VIEW, "sections": [section]}, {**STYLE, "template": slug}, "Letter"
+    )
+    doc = Document(io.BytesIO(data))
+    assert not [
+        p for p in doc.paragraphs if p.style is not None and p.style.name == "Resume Section"
+    ]
+    body = [p for p in doc.paragraphs if p.style is not None and p.style.name == "Resume Body"]
+    assert [p.text for p in body] == plain
+    assert [(r.text, r.bold, r.italic) for r in body[1].runs] == [
+        ("I ", None, None),
+        ("moved ", True, None),
+        ("it", True, True),
+        (".", None, None),
+    ]
+    assert body[2].hyperlinks[0].address == "https://example.com/?a=1&b=2"
+    assert body[0].paragraph_format.space_after

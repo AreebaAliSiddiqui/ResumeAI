@@ -44,5 +44,15 @@
     "max_unflagged_fabrications": 0,
     "min_json_validity": 0.99,
     "max_latency_p95_seconds": 45
+  },
+  "letters_offline": {
+    "max_unflagged_fabrications": 0,
+    "min_json_validity": 0.99,
+    "max_latency_p95_seconds": 10
+  },
+  "letters_live": {
+    "max_unflagged_fabrications": 0,
+    "min_json_validity": 0.99,
+    "max_latency_p95_seconds": 90
   }
 }

@@ -1,10 +1,13 @@
 """Fills the DOCX resume templates and applies the user's design settings."""
 
 import io
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
 from docx.enum.text import WD_TAB_ALIGNMENT
+from docx.opc.constants import RELATIONSHIP_TYPE
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Emu, Mm, Pt, RGBColor
 from docxtpl import DocxTemplate  # type: ignore[import-untyped]
@@ -61,6 +64,55 @@ def _apply_design(doc: Any, style: dict[str, Any]) -> None:
     entry_format.tab_stops.add_tab_stop(text_width, WD_TAB_ALIGNMENT.RIGHT)
 
 
+class _InlineWriter(HTMLParser):
+    """Writes bold, italic and linked text, which the API has already sanitised."""
+
+    def __init__(self, paragraph: Any) -> None:
+        super().__init__(convert_charrefs=True)
+        self._paragraph = paragraph
+        self._bold = self._italic = 0
+        self._link: Any = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in ("b", "strong"):
+            self._bold += 1
+        elif tag in ("i", "em"):
+            self._italic += 1
+        elif tag == "a":
+            target = self._paragraph.part.relate_to(
+                dict(attrs).get("href") or "", RELATIONSHIP_TYPE.HYPERLINK, is_external=True
+            )
+            self._link = OxmlElement("w:hyperlink")
+            self._link.set(qn("r:id"), target)
+            self._paragraph._p.append(self._link)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in ("b", "strong"):
+            self._bold -= 1
+        elif tag in ("i", "em"):
+            self._italic -= 1
+        elif tag == "a":
+            self._link = None
+
+    def handle_data(self, data: str) -> None:
+        run = self._paragraph.add_run(data)
+        run.bold, run.italic = bool(self._bold) or None, bool(self._italic) or None
+        if self._link is not None:
+            run.underline = True
+            self._link.append(run._r)
+
+
+def _format_letter(doc: Any, section: dict[str, Any], font_pt: float) -> None:
+    """Add the space between paragraphs and the inline formatting that the template leaves out."""
+    paragraphs = [p for p in doc.paragraphs if p.style.name == "Resume Body"]
+    for paragraph, html in zip(paragraphs, section["paragraphs_html"], strict=True):
+        paragraph.paragraph_format.space_after = Pt(font_pt * 0.9)
+        paragraph.clear()
+        writer = _InlineWriter(paragraph)
+        writer.feed(html)
+        writer.close()
+
+
 def render_resume_docx(view: dict[str, Any], style: dict[str, Any], title: str) -> bytes:
     """Render the resume's display structure with the DOCX twin of its HTML template."""
     slug = str(style["template"])
@@ -70,6 +122,9 @@ def render_resume_docx(view: dict[str, Any], style: dict[str, Any], title: str) 
     contacts = " | ".join(contact["text"] for contact in view["contacts"])
     template.render({"view": view, "contacts": contacts}, autoescape=True)
     _apply_design(template.docx, style)
+    for section in view["sections"]:
+        if section.get("key") == "letter":
+            _format_letter(template.docx, section, float(style["font_pt"]))
     template.docx.core_properties.title = title[:255]
     template.docx.core_properties.author = str(view["name"])[:255]
     buffer = io.BytesIO()

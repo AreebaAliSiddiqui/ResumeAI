@@ -1580,6 +1580,59 @@
         "title": "InterviewQuestionResponse",
         "type": "object"
       },
+      "JobLettersResponse": {
+        "properties": {
+          "job_company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Company"
+          },
+          "job_posting_id": {
+            "format": "uuid",
+            "title": "Job Posting Id",
+            "type": "string"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "letters": {
+            "items": {
+              "$ref": "#/components/schemas/LetterResponse"
+            },
+            "title": "Letters",
+            "type": "array"
+          },
+          "resumes": {
+            "description": "Tailored for this job first.",
+            "items": {
+              "$ref": "#/components/schemas/LetterResume"
+            },
+            "title": "Resumes",
+            "type": "array"
+          },
+          "subject_limit": {
+            "title": "Subject Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_posting_id",
+          "job_title",
+          "job_company",
+          "letters",
+          "resumes",
+          "subject_limit"
+        ],
+        "title": "JobLettersResponse",
+        "type": "object"
+      },
       "JobPostingResponse": {
         "description": "Full saved job posting with extracted requirements.",
         "properties": {
@@ -1819,6 +1872,154 @@
           }
         },
         "title": "LanguageItem",
+        "type": "object"
+      },
+      "LetterExportRequest": {
+        "properties": {
+          "format": {
+            "enum": [
+              "pdf",
+              "docx"
+            ],
+            "title": "Format",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "title": "LetterExportRequest",
+        "type": "object"
+      },
+      "LetterResponse": {
+        "description": "A letter may only be exported or copied while its status is ``passed``.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "character_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Limit"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/TruthFlagSchema"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "cover_letter",
+              "linkedin",
+              "email"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "length": {
+            "enum": [
+              "short",
+              "medium",
+              "long"
+            ],
+            "title": "Length",
+            "type": "string"
+          },
+          "resume_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty once the resume is deleted.",
+            "title": "Resume Id"
+          },
+          "status": {
+            "description": "Unverified until checked, and again after a change of text or resume.",
+            "enum": [
+              "passed",
+              "blocked",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "professional",
+              "friendly",
+              "confident"
+            ],
+            "title": "Tone",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "resume_id",
+          "tone",
+          "length",
+          "subject",
+          "body",
+          "status",
+          "flags",
+          "character_limit",
+          "updated_at"
+        ],
+        "title": "LetterResponse",
+        "type": "object"
+      },
+      "LetterResume": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "tailored": {
+            "description": "Saved from a tailor run for this job.",
+            "title": "Tailored",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "tailored"
+        ],
+        "title": "LetterResume",
         "type": "object"
       },
       "LocationInfo": {
@@ -4185,6 +4386,27 @@
         "title": "UpdateJobPostingRequest",
         "type": "object"
       },
+      "UpdateLetterRequest": {
+        "properties": {
+          "body": {
+            "description": "One paragraph per line with inline HTML in a cover letter, else plain text.",
+            "maxLength": 20000,
+            "title": "Body",
+            "type": "string"
+          },
+          "subject": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "UpdateLetterRequest",
+        "type": "object"
+      },
       "UpdateProfileRequest": {
         "properties": {
           "name": {
@@ -4522,6 +4744,68 @@
           }
         },
         "title": "WorkItem",
+        "type": "object"
+      },
+      "WriteLetterRequest": {
+        "description": "Write a letter, replacing the saved one of the same kind.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "cover_letter",
+              "linkedin",
+              "email"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "length": {
+            "default": "medium",
+            "description": "Only used for cover letters.",
+            "enum": [
+              "short",
+              "medium",
+              "long"
+            ],
+            "title": "Length",
+            "type": "string"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "tone": {
+            "default": "professional",
+            "enum": [
+              "professional",
+              "friendly",
+              "confident"
+            ],
+            "title": "Tone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "resume_id"
+        ],
+        "title": "WriteLetterRequest",
+        "type": "object"
+      },
+      "WriteLetterResponse": {
+        "properties": {
+          "letter": {
+            "$ref": "#/components/schemas/LetterResponse"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/PrivacyReport"
+          }
+        },
+        "required": [
+          "letter",
+          "privacy"
+        ],
+        "title": "WriteLetterResponse",
         "type": "object"
       }
     }
@@ -5593,6 +5877,100 @@
         ]
       }
     },
+    "/v1/jobs/{job_id}/letters": {
+      "get": {
+        "operationId": "get_letters_v1_jobs__job_id__letters_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobLettersResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Letters of a saved job, and the resumes they can be based on",
+        "tags": [
+          "letters"
+        ]
+      },
+      "post": {
+        "operationId": "post_letter_v1_jobs__job_id__letters_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteLetterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteLetterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write a cover letter or recruiter message, checked by Truth Guard",
+        "tags": [
+          "letters"
+        ]
+      }
+    },
     "/v1/jobs/{job_id}/match": {
       "get": {
         "operationId": "read_job_match_v1_jobs__job_id__match_get",
@@ -5694,6 +6072,285 @@
         "summary": "Run Match Radar comparing a saved job against a resume",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/v1/letters/{letter_id}": {
+      "delete": {
+        "operationId": "remove_letter_v1_letters__letter_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a letter",
+        "tags": [
+          "letters"
+        ]
+      },
+      "put": {
+        "operationId": "put_letter_v1_letters__letter_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLetterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save an edited letter",
+        "tags": [
+          "letters"
+        ]
+      }
+    },
+    "/v1/letters/{letter_id}/check": {
+      "post": {
+        "operationId": "post_check_v1_letters__letter_id__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check a letter with Truth Guard after an edit",
+        "tags": [
+          "letters"
+        ]
+      }
+    },
+    "/v1/letters/{letter_id}/exports": {
+      "post": {
+        "operationId": "post_export_v1_letters__letter_id__exports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LetterExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeExportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export a cover letter that passed Truth Guard as PDF or DOCX",
+        "tags": [
+          "letters"
+        ]
+      }
+    },
+    "/v1/letters/{letter_id}/exports/{export_id}": {
+      "get": {
+        "operationId": "get_export_v1_letters__letter_id__exports__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeExportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get the status and download link of a cover letter export",
+        "tags": [
+          "letters"
+        ]
+      }
+    },
+    "/v1/letters/{letter_id}/preview": {
+      "get": {
+        "operationId": "get_preview_v1_letters__letter_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "letter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Letter Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Render a cover letter in the design of its resume",
+        "tags": [
+          "letters"
         ]
       }
     },

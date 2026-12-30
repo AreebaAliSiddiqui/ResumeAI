@@ -84,6 +84,10 @@ EXPORT_QUERIES = {
         "practice_count, practiced_at, created_at, updated_at "
         "FROM interview_questions WHERE user_id = %s ORDER BY created_at"
     ),
+    "letters": (
+        "SELECT id, job_posting_id, resume_id, kind, tone, length, subject, body, check_status, "
+        "check_flags, created_at, updated_at FROM letters WHERE user_id = %s ORDER BY created_at"
+    ),
     "ai_usage": "SELECT day, runs FROM ai_usage_days WHERE user_id = %s ORDER BY day",
     "ai_calls": (
         "SELECT job_id, task, provider, model, status, latency_ms, input_tokens, output_tokens, "

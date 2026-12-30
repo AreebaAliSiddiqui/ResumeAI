@@ -36,8 +36,10 @@
 </header>
 {% endif %}
 {% for section in view.sections %}
-<section>
+<section{% if section.key == 'letter' %} class="letter"{% endif %}>
+{% if section.title %}
 <h2>{{ section.title }}</h2>
+{% endif %}
 {% for text in section.paragraphs_html %}<p dir="auto">{{ text | safe }}</p>{% endfor %}
 
 {% for line in section.lines %}<p dir="auto">{% if line.label %}<strong>{{ line.label }}:</strong> {% endif %}{{ line.text }}</p>{% endfor %}

@@ -35,6 +35,7 @@ from resumeai_api.services.job_import import (
     fetch_job_url,
     parse_job_url,
 )
+from resumeai_api.services.letters import discard_letter_files
 from resumeai_api.services.match_radar import (
     EmbeddingError,
     TextEmbedder,
@@ -344,6 +345,7 @@ def delete_job(
 ) -> None:
     with request.app.state.session_factory() as session:
         job = _get_user_job(session, user.id, job_id)
+        discard_letter_files(session, user.id, job.id)
         session.delete(job)
         session.commit()
 
