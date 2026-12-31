@@ -13,10 +13,12 @@ import { OAuthButtons } from '@/components/oauth-buttons';
 import { TurnstileWidget } from '@/components/turnstile-widget';
 import { authClient } from '@/lib/auth-client';
 import { describeAuthError } from '@/lib/auth-errors';
+import { safeReturnPath, withReturnPath } from '@/lib/return-path';
 
 function SignInContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const returnPath = safeReturnPath(searchParams.get('next'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -51,14 +53,18 @@ function SignInContent() {
         if (result.error.code === 'EMAIL_NOT_VERIFIED') {
           // The server has just emailed a fresh code.
           startNavigationProgress();
-          router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+          router.push(
+            withReturnPath(`/verify-email?email=${encodeURIComponent(email.trim())}`, returnPath),
+          );
           return;
         }
         setError(result.error.message || 'Invalid email or password.');
         return;
       }
       startNavigationProgress();
-      router.push('twoFactorRedirect' in result.data ? '/two-factor' : '/app');
+      router.push(
+        'twoFactorRedirect' in result.data ? withReturnPath('/two-factor', returnPath) : returnPath,
+      );
     } catch {
       setError('Unable to sign in right now.');
     } finally {
@@ -75,8 +81,8 @@ function SignInContent() {
       const result = await authClient.signIn.magicLink(
         {
           email: email.trim(),
-          callbackURL: '/app',
-          errorCallbackURL: '/sign-in',
+          callbackURL: returnPath,
+          errorCallbackURL: withReturnPath('/sign-in', returnPath),
         },
         turnstileToken ? { headers: { 'x-turnstile-token': turnstileToken } } : undefined,
       );
@@ -222,11 +228,14 @@ function SignInContent() {
           </TabsContent>
         </Tabs>
 
-        <OAuthButtons callbackURL="/app" />
+        <OAuthButtons callbackURL={returnPath} />
 
         <p className="text-center text-xs text-[var(--color-text-secondary)]">
           Don&apos;t have an account?{' '}
-          <Link href="/sign-up" className="font-medium text-[var(--color-primary)] hover:underline">
+          <Link
+            href={withReturnPath('/sign-up', returnPath)}
+            className="font-medium text-[var(--color-primary)] hover:underline"
+          >
             Sign up
           </Link>
         </p>

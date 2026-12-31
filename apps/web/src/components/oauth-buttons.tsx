@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { FormMessage } from '@/components/form-message';
 import { authClient } from '@/lib/auth-client';
+import { withReturnPath } from '@/lib/return-path';
 
 interface OAuthButtonsProps {
   callbackURL?: string;
@@ -21,7 +22,7 @@ export function OAuthButtons({ callbackURL = '/app' }: OAuthButtonsProps) {
       const result = await authClient.signIn.social({
         provider,
         callbackURL,
-        errorCallbackURL: '/sign-in',
+        errorCallbackURL: withReturnPath('/sign-in', callbackURL),
       });
       if (result.error) {
         setError(result.error.message || 'This sign-in option is unavailable right now.');

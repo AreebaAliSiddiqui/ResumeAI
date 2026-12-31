@@ -109,6 +109,9 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
+    async onPasswordReset({ user }) {
+      await pool?.query('DELETE FROM extension_tokens WHERE user_id = $1', [user.id]);
+    },
     async sendResetPassword({ user, url }) {
       await sendPasswordResetEmail(user.email, url);
     },

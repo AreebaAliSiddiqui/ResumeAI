@@ -17,6 +17,7 @@ import { Suspense, useCallback, useEffect, useState, type FormEvent } from 'reac
 
 import { DeleteAccountModal } from '@/components/delete-account-modal';
 import { FormMessage } from '@/components/form-message';
+import { ExtensionConnections } from '@/components/extension-connections';
 import { LinkedSignIns, type LinkedAccount } from '@/components/linked-sign-ins';
 import { NotificationSettings } from '@/components/notification-settings';
 import { TwoFactorManageModal } from '@/components/two-factor-manage-modal';
@@ -525,6 +526,7 @@ function AccountSettingsContent() {
                 </table>
               </div>
             </div>
+            <ExtensionConnections />
           </TabsContent>
 
           <TabsContent value="notifications" className="mt-6">

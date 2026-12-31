@@ -487,3 +487,18 @@ test('evidence that was deleted is explained, also on a small screen', async ({
   await radar.getByRole('button', { name: /Role #1 · Bullet 1/ }).click();
   await expect(page.getByText('This line has changed since the analysis.')).toBeInViewport();
 });
+
+test('a link with a job opens the resume in Match Radar with that job', async ({
+  page,
+  context,
+}) => {
+  const { jobs } = await installMocks(context);
+  const saved = { ...jobs[0], id: '00000000-0000-0000-0000-0000000000f2', title: 'Data Analyst' };
+  jobs.push(saved as MockJob);
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/app/resumes/${RESUME_ID}?job=${saved.id}`);
+    await expect(page.getByRole('heading', { name: 'Match Radar' })).toBeVisible();
+    await expect(page.getByRole('combobox').filter({ hasText: 'Data Analyst' })).toBeVisible();
+  }
+});

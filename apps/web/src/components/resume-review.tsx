@@ -94,12 +94,17 @@ export { KeywordsInput };
 
 interface ResumeReviewProps {
   resumeId: string;
+  /** Opens Match Radar with this job. */
+  initialJobId?: string;
 }
 
 const PREVIEW_MS = 250;
 type RightPane = 'preview' | 'radar' | 'strength';
 
-export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElement {
+export function ResumeReview({
+  resumeId,
+  initialJobId = '',
+}: ResumeReviewProps): React.ReactElement {
   const router = useRouter();
   const [record, setRecord] = React.useState<ResumeRecord | null>(null);
   const [templates, setTemplates] = React.useState<ResumeTemplate[]>([]);
@@ -113,11 +118,13 @@ export function ResumeReview({ resumeId }: ResumeReviewProps): React.ReactElemen
   const [privacy, setPrivacy] = React.useState<PrivacyReport | null>(null);
   const [preview, setPreview] = React.useState<ResumePreview | null>(null);
   const [splitPct, setSplitPct] = React.useState(54);
-  const [mobilePane, setMobilePane] = React.useState<'edit' | RightPane>('edit');
-  const [rightPane, setRightPane] = React.useState<RightPane>('preview');
+  const [mobilePane, setMobilePane] = React.useState<'edit' | RightPane>(
+    initialJobId ? 'radar' : 'edit',
+  );
+  const [rightPane, setRightPane] = React.useState<RightPane>(initialJobId ? 'radar' : 'preview');
   const [evidenceNotice, setEvidenceNotice] = React.useState<string | null>(null);
   // Shared by Match Radar and Bullet Strength. Empty until a job is chosen.
-  const [jobId, setJobId] = React.useState('');
+  const [jobId, setJobId] = React.useState(initialJobId);
   const [selectedBulletId, setSelectedBulletId] = React.useState<string | null>(null);
   const [highlightedPath, setHighlightedPath] = React.useState<string | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
