@@ -201,7 +201,7 @@ def test_applied_date_can_be_added_after_a_rejection(app: _App) -> None:
     item = app.patch(app.create(), status="rejected")
     assert (item["applied_at"], item["responded_at"]) == (None, None)
     applied = datetime.now(UTC) - timedelta(days=9)
-    both = {"applied_at": applied.isoformat()}
+    both: dict[str, Any] = {"applied_at": applied.isoformat()}
     app.patch(item, code=422, **both, responded_at=None)
     item = app.patch(item, **both)
     assert datetime.fromisoformat(item["applied_at"]) == applied
