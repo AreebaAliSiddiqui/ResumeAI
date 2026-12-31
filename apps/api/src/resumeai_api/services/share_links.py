@@ -1,6 +1,7 @@
 """Creates and revokes share links, and serves the shared resume to visitors."""
 
 import hashlib
+import logging
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -40,9 +41,12 @@ from resumeai_api.services.share_access import (
 )
 from resumeai_api.services.storage import StorageService
 
+logger = logging.getLogger("resumeai_api.share_links")
+
 MAX_LINKS_PER_RESUME = 20
 
-# Every attempt counts before the password is checked, so parallel guesses gain nothing.
+# Every attempt counts before the password is checked, so parallel guesses gain nothing. A correct
+# one is given back, as several people can open the link from the same address.
 ATTEMPTS_PER_VISITOR = 5
 ATTEMPTS_PER_LINK = 100
 ATTEMPT_WINDOW_SECONDS = 15 * 60
@@ -110,10 +114,16 @@ def create_share_link(
         ),
     )
     session.commit()
+    response = _to_response(link)
     if storage is not None:
         # The first visitor who downloads the PDF then does not have to wait for it.
-        create_export(session, user_id, resume_id, "pdf", storage)
-    return _to_response(link)
+        try:
+            create_export(session, user_id, resume_id, "pdf", storage)
+        except Exception:
+            # The link is public by now, so its owner has to see it. A download retries the PDF.
+            logger.exception("Could not prepare the PDF of share link %s", response.id)
+            session.rollback()
+    return response
 
 
 def revoke_share_link(session: Session, user_id: uuid.UUID, link_id: uuid.UUID) -> None:
@@ -176,10 +186,11 @@ def unlock_shared_resume(
     link, _ = _find_public(session, slug)
     if link.password_hash is None:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="This link has no password.")
-    for key, limit in (
-        (_visitor_key("unlock", link, client_ip), ATTEMPTS_PER_VISITOR),
-        (f"share:unlock:{link.id}", ATTEMPTS_PER_LINK),
-    ):
+    limits = {
+        _visitor_key("unlock", link, client_ip): ATTEMPTS_PER_VISITOR,
+        f"share:unlock:{link.id}": ATTEMPTS_PER_LINK,
+    }
+    for key, limit in limits.items():
         attempts, retry_after = store.increment(key, ATTEMPT_WINDOW_SECONDS)
         if attempts > limit:
             raise HTTPException(
@@ -189,6 +200,8 @@ def unlock_shared_resume(
             )
     if not verify_password(password, link.password_hash):
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="That password is not correct.")
+    for key in limits:
+        store.give_back(key)
     return UnlockShareResponse(
         token=create_access_token(link.id, link.password_hash), expires_in=ACCESS_SECONDS
     )

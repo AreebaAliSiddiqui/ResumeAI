@@ -51,6 +51,7 @@ import {
   storeImportWarnings,
   type ResumeSummary,
 } from '@/lib/resumes-api';
+import { listShareLinks } from '@/lib/share-links-api';
 
 const THUMBNAIL_GEOMETRY = { page_width_mm: 210, page_height_mm: 297, margin_mm: 16 };
 
@@ -77,6 +78,9 @@ export default function ResumesPage(): React.ReactElement {
   const [renameTarget, setRenameTarget] = React.useState<ResumeSummary | null>(null);
   const [renameValue, setRenameValue] = React.useState('');
   const [deletedToast, setDeletedToast] = React.useState<ResumeSummary | null>(null);
+  const [relinked, setRelinked] = React.useState<{ item: ResumeSummary; count: number } | null>(
+    null,
+  );
   const [shareTarget, setShareTarget] = React.useState<ShareTarget | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const { usage } = useAiUsage();
@@ -168,7 +172,12 @@ export default function ResumesPage(): React.ReactElement {
       await refresh();
     } catch (err: unknown) {
       setError(err instanceof ResumeApiError ? err.message : 'Could not restore resume.');
+      return;
     }
+    // Restoring also makes the public links of the resume work again, which its owner must know.
+    const links = await listShareLinks(target.id).catch(() => []);
+    const count = links.filter((link) => !link.is_expired).length;
+    if (count > 0) setRelinked({ item: target, count });
   }
 
   async function handleDuplicate(id: string): Promise<void> {
@@ -555,6 +564,35 @@ export default function ResumesPage(): React.ReactElement {
             >
               <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
               Undo
+            </Button>
+          </div>
+        </Toast>
+        <Toast
+          open={relinked !== null}
+          onOpenChange={(open) => {
+            if (!open) setRelinked(null);
+          }}
+          duration={15000}
+        >
+          <div className="flex flex-1 items-center justify-between gap-3">
+            <div>
+              <ToastTitle>Resume restored</ToastTitle>
+              <ToastDescription>
+                {relinked?.count === 1
+                  ? 'Its public link works again.'
+                  : `Its ${String(relinked?.count ?? 0)} public links work again.`}
+              </ToastDescription>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                if (relinked) setShareTarget({ id: relinked.item.id, title: relinked.item.title });
+                setRelinked(null);
+              }}
+            >
+              Manage links
             </Button>
           </div>
         </Toast>

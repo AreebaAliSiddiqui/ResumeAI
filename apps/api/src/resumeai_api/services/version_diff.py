@@ -1,10 +1,11 @@
 """Compares two resume documents field by field and bullet by bullet."""
 
 import re
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from resumeai_api.rendering.view import plain_inline
 from resumeai_api.schemas.resume import BulletItem, ResumeDocument
@@ -16,9 +17,12 @@ from resumeai_api.schemas.version_tree import (
     LineStatus,
 )
 
-_TOKENS = re.compile(r"\s+|\S+")
-# Matching words takes time in proportion to the product of both lengths.
-MAX_WORD_MATCHES = 4_000_000
+# A word and the space after it. Spaces are not words of their own, or texts without a common word
+# would still match at every space, which is very slow.
+_TOKENS = re.compile(r"(\S*)(\s*)")
+# An upper limit for the comparisons that matching the words of one text can take, about half a
+# second. Longer rewrites are shown as one change.
+MAX_WORD_COMPARISONS = 20_000_000
 
 
 class Identified(Protocol):
@@ -127,23 +131,57 @@ def is_reordered[T: Identified](
     return places != sorted(places)
 
 
+def _split_words(text: str) -> list[tuple[str, str]]:
+    return [(word, space) for word, space in _TOKENS.findall(text) if word or space]
+
+
+def _match_words(old: Sequence[str], new: Sequence[str]) -> list[tuple[int, int, int]]:
+    """Runs of equal words as (start in old, start in new, length), in order."""
+    # Most edits change a small part, and then only that part has to be matched.
+    shortest = min(len(old), len(new))
+    start = next((i for i in range(shortest) if old[i] != new[i]), shortest)
+    rest = shortest - start
+    end = next((i for i in range(rest) if old[-1 - i] != new[-1 - i]), rest)
+    middle_old, middle_new = old[start : len(old) - end], new[start : len(new) - end]
+    counts = Counter(middle_new)
+    equal_pairs = sum(times * counts[word] for word, times in Counter(middle_old).items())
+    runs = [(0, 0, start)]
+    if equal_pairs * min(len(middle_old), len(middle_new)) <= MAX_WORD_COMPARISONS:
+        matcher = SequenceMatcher(None, middle_old, middle_new, autojunk=False)
+        runs += [(start + a, start + b, size) for a, b, size in matcher.get_matching_blocks()]
+    runs.append((len(old) - end, len(new) - end, end))
+    return [run for run in runs if run[2]]
+
+
 def diff_words(before: str, after: str) -> list[DiffSegment]:
     if before == after:
         return [DiffSegment(op="equal", text=after)] if after else []
-    old, new = _TOKENS.findall(before), _TOKENS.findall(after)
+    old, new = _split_words(before), _split_words(after)
     segments: list[DiffSegment] = []
-    if len(old) * len(new) > MAX_WORD_MATCHES:
-        opcodes = [("replace", 0, len(old), 0, len(new))]
-    else:
-        opcodes = list(SequenceMatcher(None, old, new, autojunk=False).get_opcodes())
-    for op, old_from, old_to, new_from, new_to in opcodes:
-        if op == "equal":
-            segments.append(DiffSegment(op="equal", text="".join(old[old_from:old_to])))
-            continue
-        if old_to > old_from:
-            segments.append(DiffSegment(op="delete", text="".join(old[old_from:old_to])))
-        if new_to > new_from:
-            segments.append(DiffSegment(op="insert", text="".join(new[new_from:new_to])))
+
+    def add(op: Literal["equal", "insert", "delete"], text: str) -> None:
+        if not text:
+            return
+        if segments and segments[-1].op == op:
+            segments[-1].text += text
+        else:
+            segments.append(DiffSegment(op=op, text=text))
+
+    old_at = new_at = 0
+    runs = _match_words([word for word, _ in old], [word for word, _ in new])
+    for old_from, new_from, size in [*runs, (len(old), len(new), 0)]:
+        add("delete", "".join(word + space for word, space in old[old_at:old_from]))
+        add("insert", "".join(word + space for word, space in new[new_at:new_from]))
+        old_at, new_at = old_from + size, new_from + size
+        for (word, old_space), (_, new_space) in zip(
+            old[old_from:old_at], new[new_from:new_at], strict=True
+        ):
+            add("equal", word)
+            if old_space == new_space:
+                add("equal", old_space)
+            else:
+                add("delete", old_space)
+                add("insert", new_space)
     return segments
 
 

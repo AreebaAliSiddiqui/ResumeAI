@@ -24,7 +24,10 @@ export async function GET(
     response = await callShareApi(slug, '/pdf', visitor).catch(() => null);
   }
   if (response?.status === 404) return notFound;
-  if (response?.status !== 200) {
+  // Read in full first. Passing on the stream would tie our request, and its time limit, to the
+  // connection of the visitor, and cut off slow downloads.
+  const pdf = response?.status === 200 ? await response.arrayBuffer().catch(() => null) : null;
+  if (!response || !pdf) {
     // The page asks for the password, or explains that the PDF is not ready.
     const query = response?.status === 403 ? '' : '?error=pdf';
     return new Response(null, {
@@ -32,7 +35,7 @@ export async function GET(
       headers: { Location: `/r/${slug}${query}`, 'Cache-Control': 'no-store' },
     });
   }
-  return new Response(response.body, {
+  return new Response(pdf, {
     headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition': response.headers.get('content-disposition') ?? 'attachment',

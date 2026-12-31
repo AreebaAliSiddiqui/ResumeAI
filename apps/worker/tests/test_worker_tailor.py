@@ -1,12 +1,15 @@
 """Tests for Quick Tailor extraction, LLM gateway, DOCX/PDF rendering, and cleanup."""
 
 import io
+import os
 import uuid
 from typing import Any
 from unittest.mock import MagicMock
 
+import psycopg
 import pytest
 from docx import Document
+from psycopg.rows import dict_row
 from pypdf import PdfReader, PdfWriter
 from resumeai_llm.gateway import LlmGateway
 
@@ -215,3 +218,52 @@ def test_purge_only_removes_resumes_deleted_before_the_retention_period() -> Non
     assert "deleted_at IS NOT NULL" in query
     assert params == (7,)
     conn.commit.assert_called_once()
+
+
+@pytest.mark.skipif(
+    "TEST_DATABASE_URL" not in os.environ, reason="needs a migrated Postgres database"
+)
+def test_purge_keeps_tailored_resumes_under_their_master() -> None:
+    dsn = os.environ["TEST_DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://", 1)
+    # Master > B > C > D and, after a trashed master of its own, E.
+    ids = {name: uuid.uuid4() for name in ("master", "b", "c", "d", "old", "e")}
+    rows = [
+        ("master", None, None),
+        ("b", "master", 40),
+        ("c", "b", 40),
+        ("d", "c", None),
+        ("old", None, 40),
+        ("e", "old", None),
+    ]
+    user_id = uuid.uuid4()
+    settings = WorkerSettings(environment="local", deleted_resume_retention_days=30)
+    with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+        conn.execute(
+            "INSERT INTO users (id, name, email, email_verified) VALUES (%s, 'Jane', %s, true)",
+            (user_id, f"{user_id}@example.com"),
+        )
+        for name, parent, days in rows:
+            conn.execute(
+                "INSERT INTO resumes (id, user_id, title, version, content, parent_resume_id, "
+                "parent_version, deleted_at) VALUES (%s, %s, %s, 1, '{}', %s, 3, "
+                "now() - make_interval(days => %s::int))",
+                (ids[name], user_id, name, ids[parent] if parent else None, days),
+            )
+        conn.commit()
+        try:
+            purge_deleted_resumes(settings, conn=conn)
+            left = conn.execute(
+                "SELECT title, parent_resume_id, parent_version FROM resumes WHERE user_id = %s",
+                (user_id,),
+            ).fetchall()
+            assert {
+                row["title"]: (row["parent_resume_id"], row["parent_version"]) for row in left
+            } == {
+                "master": (None, 3),
+                "d": (ids["master"], None),
+                "e": (None, None),
+            }
+        finally:
+            conn.rollback()
+            conn.execute("DELETE FROM users WHERE id = %s", (user_id,))
+            conn.commit()

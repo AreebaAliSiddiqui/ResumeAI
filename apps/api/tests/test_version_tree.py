@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -265,10 +266,55 @@ def test_diff_matches_copies_by_content_and_reports_moves() -> None:
         ("", "new"),
         ("Led a team of 4", "Led a team of 12 people"),
         ("مرحبا بالعالم 🚀", "مرحبا بكم 🚀"),
+        ("Led a team", "Led a team of 12"),
+        ("  Led\n a team ", "Led a  team"),
         ("a " * 3000, "b " * 3000),
+        ("a b " * 1500, "b a " * 1500),
     ],
 )
 def test_word_diff_rebuilds_both_texts(before: str, after: str) -> None:
     segments = diff_words(before, after)
     assert "".join(s.text for s in segments if s.op != "insert") == before
     assert "".join(s.text for s in segments if s.op != "delete") == after
+
+
+def test_word_diff_marks_only_what_changed() -> None:
+    segments = diff_words("Led a team of 4 people", "Led a big team of 9 people daily")
+    assert [(s.op, s.text) for s in segments] == [
+        ("equal", "Led a "),
+        ("insert", "big "),
+        ("equal", "team of "),
+        ("delete", "4 "),
+        ("insert", "9 "),
+        ("equal", "people"),
+        ("insert", " daily"),
+    ]
+
+
+@pytest.mark.parametrize("shared", ["", "the "])
+def test_word_diff_of_unrelated_texts_is_fast(shared: str) -> None:
+    """Without a limit, this takes minutes."""
+    before = " ".join(f"{shared}old{i}" for i in range(990))
+    after = " ".join(f"{shared}new{i}" for i in range(990))
+    started = time.perf_counter()
+    segments = diff_words(before, after)
+    assert time.perf_counter() - started < 5
+    assert "".join(s.text for s in segments if s.op != "insert") == before
+
+
+def test_word_diff_of_a_long_text_shows_each_edit() -> None:
+    words = [("the", "and", "of")[i // 10 % 3] if i % 10 == 0 else f"w{i}" for i in range(1000)]
+    edited = [f"new{i}" if i % 100 == 55 else word for i, word in enumerate(words)]
+    segments = diff_words(" ".join(words), " ".join(edited))
+    assert [s.text for s in segments if s.op == "insert"] == [
+        f"new{i} " for i in range(55, 1000, 100)
+    ]
+
+
+def test_word_diff_of_a_long_text_still_finds_a_small_edit() -> None:
+    before = "the a of " * 2000 + "old" + " the a of" * 2000
+    segments = diff_words(before, before.replace("old", "new"))
+    assert [(s.op, s.text) for s in segments if s.op != "equal"] == [
+        ("delete", "old "),
+        ("insert", "new "),
+    ]

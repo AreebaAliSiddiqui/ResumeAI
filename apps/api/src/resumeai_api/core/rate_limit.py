@@ -34,12 +34,24 @@ end
 return {current, ttl}
 """
 
+# The key may have expired in the meantime. A plain DECR would then create one that never expires.
+_GIVE_BACK_LUA = """
+if tonumber(redis.call('GET', KEYS[1]) or '0') > 0 then
+  redis.call('DECR', KEYS[1])
+end
+return 0
+"""
+
 
 class RateLimitStore(Protocol):
     """Abstract sliding/fixed-window counter store."""
 
     def increment(self, key: str, window_seconds: int) -> tuple[int, int]:
         """Increment key count and return (current_count, ttl_seconds)."""
+        ...
+
+    def give_back(self, key: str) -> None:
+        """Undo one increment. The window still ends at the same time."""
         ...
 
 
@@ -61,6 +73,11 @@ class InMemoryRateLimitStore:
         ttl = max(1, int(expires_at - now) + 1)
         return count, ttl
 
+    def give_back(self, key: str) -> None:
+        count, expires_at = self._buckets.get(key, (0, 0.0))
+        if count > 0:
+            self._buckets[key] = (count - 1, expires_at)
+
 
 class RedisRateLimitStore:
     """Valkey / Redis fixed-window rate limiter using an atomic Lua script."""
@@ -70,12 +87,16 @@ class RedisRateLimitStore:
 
         self._client = redis.Redis.from_url(redis_url, decode_responses=True, socket_timeout=1.0)
         self._script = self._client.register_script(_ATOMIC_INCR_EXPIRE_LUA)
+        self._give_back = self._client.register_script(_GIVE_BACK_LUA)
 
     def increment(self, key: str, window_seconds: int) -> tuple[int, int]:
         result = self._script(keys=[key], args=[window_seconds])
         count = int(result[0])
         ttl = int(result[1])
         return count, max(1, ttl)
+
+    def give_back(self, key: str) -> None:
+        self._give_back(keys=[key])
 
 
 @dataclass(frozen=True)

@@ -13,7 +13,7 @@ import pytest
 
 from resumeai_api.models import FileRecord, JobRecord, Resume, ShareLink
 from resumeai_api.rendering.render import readable_accent
-from resumeai_api.services import share_access
+from resumeai_api.services import share_access, share_links
 from resumeai_api.services.share_links import ATTEMPTS_PER_VISITOR, MAX_LINKS_PER_RESUME
 from test_resumes_api import _build_app
 
@@ -177,6 +177,30 @@ def test_wrong_passwords_are_rate_limited(app: _App) -> None:
     assert int(resp.headers["retry-after"]) > 0
     # Other links are not affected.
     assert app.unlock(app.share(password=PASSWORD)["slug"], PASSWORD).status_code == 200
+
+
+def test_correct_passwords_do_not_use_up_attempts(app: _App) -> None:
+    """Several people can open the link from one office."""
+    slug = app.share(password=PASSWORD)["slug"]
+    for _ in range(ATTEMPTS_PER_VISITOR - 1):
+        assert app.unlock(slug, "wrong").status_code == 403
+    for _ in range(ATTEMPTS_PER_VISITOR + 1):
+        assert app.unlock(slug, PASSWORD).status_code == 200
+    # They do not give back the wrong ones.
+    assert app.unlock(slug, "wrong").status_code == 403
+    assert app.unlock(slug, PASSWORD).status_code == 429
+
+
+def test_link_is_returned_when_its_pdf_cannot_be_prepared(
+    app: _App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_args: object) -> None:
+        raise RuntimeError("queue down")
+
+    monkeypatch.setattr(share_links, "create_export", fail)
+    link = app.share()
+    assert [row["id"] for row in app.client.get(app.url).json()] == [link["id"]]
+    assert app.open(link["slug"]).status_code == 200
 
 
 def test_views_count_once_per_visit(app: _App) -> None:

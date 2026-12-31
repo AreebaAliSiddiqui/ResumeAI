@@ -202,8 +202,9 @@ runs and imports use the built-in parser.
 - The page is rendered on the server and works without JavaScript. The web app reads it from
   `API_INTERNAL_URL`, or from `NEXT_PUBLIC_API_URL` when that is empty.
 - The PDF needs the same setup as in step 7. It is sent through the API, so it stops with the link.
-- Passwords allow 5 attempts per visitor and 100 per link in 15 minutes. Reloading within 30 minutes
-  does not add a view, and neither do known bots and link previews.
+- Passwords allow 5 wrong attempts per visitor and 100 per link in 15 minutes. Reloading within 30
+  minutes does not add a view, and neither do known bots and link previews.
+- The links stop working while a resume is deleted. Undoing that makes them work again, and says so.
 - `e2e/fixtures/shared-resume.json` is the real page for the browser tests. A test in
   `apps/api/tests/test_share_links.py` fails when it no longer matches the templates.
 
