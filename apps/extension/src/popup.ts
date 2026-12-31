@@ -32,6 +32,7 @@ export function viewOf({ state, connected }: Update): View {
             title: 'Sign in again',
             text: 'Your connection to Tailor has ended. The job is saved as soon as you sign in.',
             action: ['Sign in', 'sign-in'],
+            secondary: SAVE_OTHER,
           }
         : {
             title: 'Finish signing in',

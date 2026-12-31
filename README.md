@@ -214,7 +214,7 @@ runs and imports use the built-in parser.
   import, AI use and daily limit as the Jobs page. See [its README](apps/extension/README.md).
 - It signs in through `/extension/connect`. The token lasts 7 days and can only save jobs. It ends
   early when the user disconnects it, in the extension or under **Settings > Active Sessions**, or
-  resets the password.
+  changes or resets the password.
 
 ### 15. Pre-commit hooks
 

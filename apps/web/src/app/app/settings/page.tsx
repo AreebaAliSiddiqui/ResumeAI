@@ -166,7 +166,7 @@ function AccountSettingsContent() {
     setNewPassword('');
     setPasswordMessage({
       tone: 'success',
-      text: 'Password updated. Your other devices were signed out.',
+      text: 'Password updated. Your other devices and the Firefox extension were signed out.',
     });
     void refetch();
   }

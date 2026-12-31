@@ -35,6 +35,7 @@ privacy policy of Tailor at `https://tailorcv.duckdns.org/privacy` covers this.
 ## Your control
 
 The connection ends after 7 days. You can end it sooner with **Disconnect this browser** in the
-extension, or in Tailor under **Settings > Active Sessions**. Resetting your password ends it too.
+extension, or in Tailor under **Settings > Active Sessions**. Changing or
+resetting your password ends it too.
 
 Questions: `[PLACEHOLDER: privacy contact address]`

@@ -78,5 +78,7 @@ describe('popup', () => {
     expect(text('title')).toBe('Sign in again');
     document.getElementById('action')?.click();
     expect(postMessage).toHaveBeenCalledWith({ name: 'sign-in' });
+    // The popup can be open on another posting by now.
+    expect(text('secondary')).toBe('Save the open page instead');
   });
 });

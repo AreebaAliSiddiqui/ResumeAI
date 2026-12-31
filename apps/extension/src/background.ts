@@ -22,11 +22,16 @@ function isWaiting(): boolean {
   return state.name === 'error' || (state.name === 'signed-out' && state.reason === 'expired');
 }
 
+/** With the popup closed, the badge says that there is something to read. */
+function updateBadge(): void {
+  const badge =
+    state.name === 'saved' ? '✓' : state.name === 'saving' ? '…' : isWaiting() ? '!' : '';
+  void browser.browserAction.setBadgeText({ text: popup ? '' : badge });
+}
+
 async function show(next: State): Promise<void> {
   state = next;
-  // With the popup closed, the badge says that there is something to read.
-  const badge = next.name === 'saved' ? '✓' : next.name === 'saving' ? '…' : isWaiting() ? '!' : '';
-  void browser.browserAction.setBadgeText({ text: popup ? '' : badge });
+  updateBadge();
   const update: Update = { state, connected: (await readToken()) !== null };
   popup?.postMessage(update);
 }
@@ -74,13 +79,13 @@ async function savePending(): Promise<void> {
     return;
   }
   const { request, shortened } = pending;
+  let usedAi: boolean;
   try {
-    const { id, title, usedAi } = await saveJob(request, token);
+    const { id, title, ...job } = await saveJob(request, token);
+    usedAi = job.usedAi;
     pending = null;
     savedJobId = id;
     await show({ name: 'saved', title, usedAi, shortened });
-    // The popup closes with the new tab, so notes about the save must be read first.
-    if (!popup || (usedAi && !shortened)) await openMatch();
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       await browser.storage.local.remove('token');
@@ -88,7 +93,10 @@ async function savePending(): Promise<void> {
       return;
     }
     await show({ name: 'error', message: describe(error), canRetry: true });
+    return;
   }
+  // The popup closes with the new tab, so notes about the save must be read first.
+  if (!popup || (usedAi && !shortened)) await openMatch();
 }
 
 /** Firefox does not always close the popup when a tab opens, and it would cover the new page. */
@@ -97,6 +105,16 @@ function closePopup(): void {
 }
 
 async function openMatch(): Promise<void> {
+  try {
+    await openMatchTab();
+    closePopup();
+  } catch {
+    // For example, no window is open. The job is saved, so offer to open it again.
+    await show(state);
+  }
+}
+
+async function openMatchTab(): Promise<void> {
   const url = `${APP_ORIGIN}/app/jobs/${savedJobId}/match`;
   const tabId = connectTabId;
   connectTabId = null;
@@ -105,12 +123,10 @@ async function openMatch(): Promise<void> {
     const tab = await browser.tabs.get(tabId).catch(() => null);
     if (tab?.url?.startsWith(`${APP_ORIGIN}/extension/connect`)) {
       await browser.tabs.update(tabId, { url });
-      closePopup();
       return;
     }
   }
   await browser.tabs.create({ url });
-  closePopup();
 }
 
 async function signIn(): Promise<void> {
@@ -161,9 +177,11 @@ browser.runtime.onConnect.addListener((port) => {
     void run(command as Command);
   });
   port.onDisconnect.addListener(() => {
-    if (popup === port) popup = null;
+    if (popup !== port) return;
+    popup = null;
     // The result was read, so the next click starts with the page that is open then.
     if (state.name === 'saved' || (state.name === 'error' && !pending)) state = { name: 'ready' };
+    updateBadge();
   });
   void show(state);
 });

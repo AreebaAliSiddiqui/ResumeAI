@@ -31,6 +31,7 @@ async function start({ token }: { token?: typeof VALID } = {}) {
   const executeScript = vi.fn(() => Promise.resolve([PAGE]));
   const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
   const setBadgeText = vi.fn();
+  const createTab = vi.fn(({ url }: { url: string }) => Promise.resolve(opened.push(url)));
   vi.stubGlobal('fetch', fetchMock);
   const closeView = vi.fn();
   vi.stubGlobal('browser', {
@@ -49,7 +50,7 @@ async function start({ token }: { token?: typeof VALID } = {}) {
       onUpdated: { addListener: (fn: Listener) => (onUpdated = fn) },
       get: (id: number) =>
         tabs.has(id) ? Promise.resolve({ url: tabs.get(id) }) : Promise.reject(new Error('gone')),
-      create: ({ url }: { url: string }) => Promise.resolve(opened.push(url)),
+      create: createTab,
       update: (id: number, { url }: { url: string }) => Promise.resolve(tabs.set(id, url)),
     },
   });
@@ -92,6 +93,7 @@ async function start({ token }: { token?: typeof VALID } = {}) {
   };
   return {
     closeView,
+    createTab,
     storage,
     opened,
     tabs,
@@ -181,6 +183,41 @@ describe('saving while connected', () => {
     again.close();
     await app.openPopup().shows({ name: 'ready' });
     expect(app.fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that the job is saved when its tab cannot be opened', async () => {
+    const app = await start({ token: VALID });
+    app.fetchMock.mockResolvedValue(saved());
+    app.createTab.mockRejectedValueOnce(new Error('no window'));
+    const popup = app.openPopup();
+    popup.send(SAVE);
+    await vi.waitFor(() => {
+      expect(app.createTab).toHaveBeenCalledTimes(1);
+    });
+    await popup.shows({ name: 'saved' });
+    popup.send({ name: 'open-match' });
+    await vi.waitFor(() => {
+      expect(app.opened).toHaveLength(1);
+    });
+    expect(popup.last()?.state.name).toBe('saved');
+    expect(app.fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows on the badge what goes on after the popup closed', async () => {
+    const app = await start({ token: VALID });
+    let answer: (response: Response) => void = () => undefined;
+    app.fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const popup = app.openPopup();
+    popup.send(SAVE);
+    await popup.shows({ name: 'saving' });
+    expect(app.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+    popup.close();
+    expect(app.setBadgeText).toHaveBeenLastCalledWith({ text: '…' });
+    const again = app.openPopup();
+    answer(Response.json({ detail: 'no' }, { status: 401 }));
+    await again.shows({ name: 'signed-out', reason: 'expired' });
+    again.close();
+    expect(app.setBadgeText).toHaveBeenLastCalledWith({ text: '!' });
   });
 
   it.each([

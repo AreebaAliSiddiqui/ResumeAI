@@ -17,6 +17,7 @@ async function expectNoSeriousIssues(page: Page): Promise<void> {
 async function mockResumes(page: Page, resumes: object[]): Promise<void> {
   await page.route('**/api/auth/token', (route) => route.fulfill({ json: { token: 'mock' } }));
   await page.route('**/v1/resumes', (route) => route.fulfill({ json: resumes }));
+  await page.route(`**/v1/jobs/${JOB_ID}`, (route) => route.fulfill({ json: { id: JOB_ID } }));
 }
 
 test('signing in for the extension keeps the way back on every page', async ({ page }) => {
@@ -93,6 +94,17 @@ test('a saved job opens Match Radar in the resume that was edited last', async (
   await expect(page).toHaveURL(`/app/resumes/${NEW_ID}?job=${JOB_ID}`);
 });
 
+test('a job of another account is explained, not replaced by another job', async ({ page }) => {
+  await mockResumes(page, [{ id: NEW_ID, is_archived: false, updated_at: '2026-12-20T00:00:00Z' }]);
+  await page.route(`**/v1/jobs/${JOB_ID}`, (route) =>
+    route.fulfill({ status: 404, json: { detail: 'Job posting not found.' } }),
+  );
+  await page.goto(`/app/jobs/${JOB_ID}/match`);
+  await expect(page.getByText('This job is not in your library')).toBeVisible();
+  await expect(page).toHaveURL(`/app/jobs/${JOB_ID}/match`);
+  await expectNoSeriousIssues(page);
+});
+
 test('opening Match Radar without a resume, signed out, or offline', async ({ page }) => {
   await mockResumes(page, []);
   await page.goto(`/app/jobs/${JOB_ID}/match`);
@@ -105,7 +117,7 @@ test('opening Match Radar without a resume, signed out, or offline', async ({ pa
 
   await page.route('**/v1/resumes', (route) => route.abort());
   await page.reload();
-  await expect(page.getByText('Could not load your resumes')).toBeVisible();
+  await expect(page.getByText('Could not open Match Radar')).toBeVisible();
   await page.route('**/v1/resumes', (route) => route.fulfill({ json: [] }));
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText('Your job is saved')).toBeVisible();
