@@ -47,6 +47,10 @@ interface CardProps {
   onMove: (status: ApplicationStatus) => void;
 }
 
+const stopPropagation = (event: React.SyntheticEvent): void => {
+  event.stopPropagation();
+};
+
 /** With a pointer, the column under it. With the keyboard there is none, so the closest. */
 const findColumn: CollisionDetection = (args) =>
   args.pointerCoordinates ? pointerWithin(args) : closestCenter(args);
@@ -127,6 +131,9 @@ function BoardCard({ item, today, busy, onOpen, onMove }: CardProps): React.Reac
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
+              // The menu is inside the card for React, so pressing it would drag the card.
+              onMouseDown={stopPropagation}
+              onTouchStart={stopPropagation}
               onCloseAutoFocus={(event) => {
                 // The card is in another column by then, and gets the focus there.
                 if (moved.current) event.preventDefault();

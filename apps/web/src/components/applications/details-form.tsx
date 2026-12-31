@@ -201,10 +201,14 @@ export function DetailsForm({
   );
   const id = React.useId();
 
-  // After a save or a reload, show what is stored now.
-  React.useEffect(() => {
+  // After a save or a reload, show what is stored now. A new note or contact also changes `item`,
+  // but must not clear what the user has not saved yet.
+  const stored = JSON.stringify(toValues(item));
+  const [shown, setShown] = React.useState(stored);
+  if (stored !== shown) {
+    setShown(stored);
     setValues(toValues(item));
-  }, [item]);
+  }
 
   const update = React.useCallback((change: Partial<Values>) => {
     setValues((current) => ({ ...current, ...change }));

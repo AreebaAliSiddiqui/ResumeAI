@@ -204,12 +204,10 @@ def _record_status(session: Session, application: Application) -> None:
     now = datetime.now(UTC)
     if application.status in SENT and application.applied_at is None:
         _set_applied(session, application, now)
-    if (
-        application.status in ANSWERED
-        and application.applied_at is not None
-        and application.responded_at is None
-    ):
-        application.responded_at = now
+    applied = _utc(application.applied_at)
+    if application.status in ANSWERED and applied is not None and application.responded_at is None:
+        # The date can be a little ahead: the clock of the user, or a day without a time.
+        application.responded_at = max(now, applied)
 
 
 def _link_resume(session: Session, application: Application, version_id: uuid.UUID | None) -> None:
@@ -350,9 +348,14 @@ def update_application(
         for field in SALARY_FIELDS:
             if field in sent:
                 setattr(application, field, getattr(payload, field))
+        had_applied = application.applied_at is not None
         _apply_dates(session, application, payload)
-        if payload.status is not None and payload.status != application.status:
+        moved = payload.status is not None and payload.status != application.status
+        if payload.status is not None:
             application.status = payload.status
+        # Rejected without ever being sent has no dates. Adding the first one implies the second.
+        added = not had_applied and application.applied_at is not None
+        if moved or (added and "responded_at" not in sent):
             _record_status(session, application)
         _require_consistent(application)
     try:

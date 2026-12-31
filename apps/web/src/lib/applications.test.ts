@@ -102,6 +102,16 @@ describe('dates and salary', () => {
     expect(dayToIso('2026-06-16', applied) > applied).toBe(true);
   });
 
+  it('does not store a moment of today that is still to come', () => {
+    const morning = new Date('2026-06-15T08:30:00');
+    const evening = new Date('2026-06-15T20:00:00');
+    const noon = new Date('2026-06-15T12:00:00').toISOString();
+    expect(dayToIso('2026-06-15', null, morning)).toBe(morning.toISOString());
+    expect(dayToIso('2026-06-15', null, evening)).toBe(noon);
+    // The API refuses a day in the future, so it must not become today.
+    expect(dayToIso('2026-06-15', null, new Date('2026-06-14T08:30:00'))).toBe(noon);
+  });
+
   it('describes a range, one end and nothing', () => {
     const base = { salary_currency: 'EUR', salary_period: 'year' as const };
     const show = (low: number | null, high: number | null) =>

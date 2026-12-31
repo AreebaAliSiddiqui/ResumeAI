@@ -295,6 +295,45 @@ test('cards move with the mouse and with the keyboard', async ({ page, context }
   expect(state.patches.map((patch) => patch.status)).toEqual(['interview', 'applied']);
 });
 
+test('moving the mouse in the move menu does not drag the card', async ({ page, context }) => {
+  const state = await installMocks(context, [application('a', 'SRE')]);
+  await page.goto('/app/applications');
+  await card(page, 'SRE').getByRole('button', { name: 'Move SRE to another column' }).click();
+  const box = await page.getByRole('menuitem', { name: 'Offer' }).boundingBox();
+  if (!box) throw new Error('The menu is not visible.');
+  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 30, box.y + box.height / 2, { steps: 4 });
+  await expect(page.getByText('Picked up SRE.')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(card(column(page, 'Offer'), 'SRE')).toBeVisible();
+  // The card moves before the request is sent.
+  await expect.poll(() => state.patches.map((patch) => patch.status)).toEqual(['offer']);
+});
+
+test('notes and contacts keep the changes that are not saved yet', async ({ page, context }) => {
+  const state = await installMocks(context, [application('a', 'SRE')]);
+  await page.goto('/app/applications?open=a');
+  const drawer = page.getByRole('dialog', { name: 'SRE' });
+  await drawer.getByLabel('Salary from').fill('60000');
+  await drawer.getByLabel('New note').fill('Call back');
+  await drawer.getByRole('button', { name: 'Add note' }).click();
+  await expect(drawer.getByText('Call back')).toBeVisible();
+  await drawer.getByRole('button', { name: 'Add contact' }).click();
+  await drawer.getByLabel('Name').fill('Jo Doe');
+  await drawer.getByRole('button', { name: 'Save contact' }).click();
+  await expect(drawer.getByText('Jo Doe')).toBeVisible();
+  await expect(drawer.getByLabel('Salary from')).toHaveValue('60000');
+
+  await page.keyboard.press('Escape');
+  const discard = page.getByRole('dialog', { name: 'Discard your changes?' });
+  await discard.getByRole('button', { name: 'Cancel' }).click();
+  await expect(discard).toBeHidden();
+  await drawer.getByRole('button', { name: 'Save changes' }).click();
+  await expect(drawer.getByText('Changes saved.')).toBeVisible();
+  expect(state.patches).toEqual([{ revision: 1, salary_min: 60000 }]);
+});
+
 test('the list sorts, filters, edits and deletes', async ({ page, context }) => {
   await installMocks(context, [
     application('a', 'SRE', { applied_at: '2026-06-02T10:00:00Z', status: 'applied' }),

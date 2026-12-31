@@ -358,6 +358,23 @@ def test_a_retry_that_works_ends_the_reminder(db: _Database) -> None:
 
 @needs_postgres
 @pytest.mark.parametrize(
+    ("delay", "sent", "status"),
+    [(timedelta(hours=24), 1, "sent"), (timedelta(hours=24, seconds=1), 0, "skipped")],
+)
+def test_a_retry_is_not_sent_days_late(
+    db: _Database, delay: timedelta, sent: int, status: str
+) -> None:
+    # 09:00 in New York is 13:00 in UTC.
+    db.prefer("time_zone", "America/New_York")
+    due = NINE + timedelta(hours=4)
+    assert db.tick(due, DeliveryOutcome.NOT_SENT) == 1
+    assert db.tick(due + delay) == sent
+    assert db.statuses() == [status]
+    assert len(db.notifications()) == 1
+
+
+@needs_postgres
+@pytest.mark.parametrize(
     ("outcome", "status"),
     [(DeliveryOutcome.UNCERTAIN, "unknown"), (DeliveryOutcome.REFUSED, "failed")],
 )

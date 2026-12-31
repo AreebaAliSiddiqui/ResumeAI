@@ -189,6 +189,31 @@ def test_dates_are_validated(app: _App) -> None:
     app.patch(saved, code=422, responded_at=now.isoformat())
 
 
+@pytest.mark.parametrize("status", ["interview", "offer", "rejected"])
+def test_applied_date_later_today_does_not_block_a_move(app: _App, status: str) -> None:
+    later = datetime.now(UTC) + timedelta(hours=3)
+    item = app.patch(app.create("applied"), applied_at=later.isoformat())
+    item = app.patch(item, status=status)
+    assert item["responded_at"] == item["applied_at"]
+
+
+def test_applied_date_can_be_added_after_a_rejection(app: _App) -> None:
+    item = app.patch(app.create(), status="rejected")
+    assert (item["applied_at"], item["responded_at"]) == (None, None)
+    applied = datetime.now(UTC) - timedelta(days=9)
+    both = {"applied_at": applied.isoformat()}
+    app.patch(item, code=422, **both, responded_at=None)
+    item = app.patch(item, **both)
+    assert datetime.fromisoformat(item["applied_at"]) == applied
+    assert datetime.now(UTC) - datetime.fromisoformat(item["responded_at"]) < timedelta(minutes=1)
+
+    # A date that the user chose is kept.
+    other = app.patch(app.create(job_id=app.add_job("Dev")), status="rejected")
+    answered = applied + timedelta(days=2)
+    other = app.patch(other, **both, responded_at=answered.isoformat())
+    assert datetime.fromisoformat(other["responded_at"]) == answered
+
+
 @pytest.mark.parametrize(
     "change",
     [

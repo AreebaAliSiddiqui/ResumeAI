@@ -99,7 +99,8 @@ RETURNING id, application_id, follow_up_on, type, attempts
 RECIPIENT_SQL = """
 SELECT u.id AS user_id, u.email, a.id AS application_id,
        COALESCE(j.title, a.job_title) AS job_title,
-       CASE WHEN j.id IS NULL THEN a.job_company ELSE j.company END AS job_company
+       CASE WHEN j.id IS NULL THEN a.job_company ELSE j.company END AS job_company,
+       p.time_zone
 FROM applications a
 JOIN users u ON u.id = a.user_id
 LEFT JOIN job_postings j ON j.id = a.job_posting_id
@@ -200,7 +201,11 @@ def _claim_next(
             if row is None:
                 return None
             recipient = conn.execute(RECIPIENT_SQL, row).fetchone()
-            if recipient is None:
+            # It may have waited for a retry while the worker was down.
+            if (
+                recipient is None
+                or now - due_at(row["follow_up_on"], recipient["time_zone"]) > MAX_DELAY
+            ):
                 _set_status(conn, row["id"], "skipped", now)
                 continue
             return _Claim(row["id"], row["attempts"], _build_email(settings, recipient))

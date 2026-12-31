@@ -46,9 +46,12 @@ export function isoToDay(iso: string | null): string {
 /**
  * Turns a chosen day into a moment: noon, so that it is the same day in nearby time zones.
  * `other` is the other of the two dates. On its day, noon could put the two in the wrong order.
+ * This morning, noon is still to come, and nothing that happens before it could follow this date.
  */
-export function dayToIso(day: string, other: string | null = null): string {
-  return other && isoToDay(other) === day ? other : new Date(`${day}T12:00:00`).toISOString();
+export function dayToIso(day: string, other: string | null = null, now = new Date()): string {
+  if (other && isoToDay(other) === day) return other;
+  const noon = new Date(`${day}T12:00:00`);
+  return (day === toDay(now) && now < noon ? now : noon).toISOString();
 }
 
 /** Shows a day without a time. `new Date('2026-06-15')` would be UTC, and so another day. */
