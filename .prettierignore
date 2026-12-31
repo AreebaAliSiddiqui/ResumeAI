@@ -14,3 +14,4 @@ uv.lock
 *.docx
 AGENTS.md
 IMPLEMENTATION_PLAN.md
+apps/extension/artifacts/
