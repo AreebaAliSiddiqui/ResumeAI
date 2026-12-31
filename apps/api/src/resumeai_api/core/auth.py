@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from resumeai_api.core.config import Settings
 from resumeai_api.models.user import User
+from resumeai_api.services.extension_tokens import find_token_user
 
 
 class JwksVerifier(Protocol):
@@ -36,7 +37,7 @@ class RemoteJwksVerifier:
         return dict(decoded)
 
 
-def _extract_bearer_token(request: Request) -> str:
+def extract_bearer_token(request: Request) -> str:
     auth_header = request.headers.get("Authorization", "")
     if not auth_header.lower().startswith("bearer "):
         raise HTTPException(
@@ -73,7 +74,7 @@ def get_current_user(
     verifier: Annotated[JwksVerifier, Depends(get_jwks_verifier)],
 ) -> User:
     """Verify Better Auth JWT via JWKS and load the authenticated User row."""
-    token = _extract_bearer_token(request)
+    token = extract_bearer_token(request)
     try:
         claims = verifier.decode_token(token)
     except jwt.PyJWKClientConnectionError as exc:
@@ -111,3 +112,16 @@ def get_current_user(
             )
         request.state.user_id = str(user.id)
         return user
+
+
+def get_extension_user(request: Request) -> User:
+    """Load the owner of an extension token. Only the endpoint that saves jobs accepts one."""
+    with request.app.state.session_factory() as session:
+        user = find_token_user(session, extract_bearer_token(request))
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="The extension is no longer connected. Please sign in again.",
+        )
+    request.state.user_id = str(user.id)
+    return user

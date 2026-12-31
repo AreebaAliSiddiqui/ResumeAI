@@ -120,6 +120,10 @@ EXPORT_QUERIES = {
         "allow_indexing, view_count, last_viewed_at, created_at "
         "FROM share_links WHERE user_id = %s ORDER BY created_at"
     ),
+    "extension_connections": (
+        "SELECT id, created_at, expires_at FROM extension_tokens "
+        "WHERE user_id = %s AND code_challenge IS NULL ORDER BY created_at"
+    ),
     "ai_usage": "SELECT day, runs FROM ai_usage_days WHERE user_id = %s ORDER BY day",
     "ai_calls": (
         "SELECT job_id, task, provider, model, status, latency_ms, input_tokens, output_tokens, "
