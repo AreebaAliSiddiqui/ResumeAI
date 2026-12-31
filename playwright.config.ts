@@ -2,6 +2,24 @@ import { defineConfig, devices } from '@playwright/test';
 
 const SHARE_API_PORT = '8099';
 
+// Only auth-flow.spec.ts runs against a complete stack that was started for it.
+const usesRunningStack = Boolean(process.env.E2E_MAILPIT_URL);
+
+/** Empty values win over apps/web/.env, which can point to real services. */
+const NO_REAL_SERVICES = Object.fromEntries(
+  [
+    'DATABASE_URL',
+    'SMTP_HOST',
+    'SMTP_USER',
+    'SMTP_PASSWORD',
+    'TURNSTILE_SECRET_KEY',
+    'GOOGLE_CLIENT_ID',
+    'GOOGLE_CLIENT_SECRET',
+    'GITHUB_CLIENT_ID',
+    'GITHUB_CLIENT_SECRET',
+  ].map((name) => [name, '']),
+);
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -11,6 +29,14 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:3000',
     trace: 'on-first-retry',
+    // The browser finds no address outside this computer.
+    ...(usesRunningStack
+      ? {}
+      : {
+          launchOptions: {
+            args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'],
+          },
+        }),
   },
   projects: [
     {
@@ -28,9 +54,10 @@ export default defineConfig({
     {
       command: 'pnpm --filter @resumeai/web start',
       url: 'http://127.0.0.1:3000/api/healthz',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: usesRunningStack,
       timeout: 120_000,
       env: {
+        ...NO_REAL_SERVICES,
         BETTER_AUTH_SECRET: 'e2e-only-secret-not-used-anywhere-else',
         API_INTERNAL_URL: `http://127.0.0.1:${SHARE_API_PORT}`,
       },
