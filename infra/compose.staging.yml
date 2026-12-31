@@ -109,6 +109,8 @@ services:
       LLM_API_KEY: ${STAGING_LLM_API_KEY:-}
       LLM_MODEL: ${STAGING_LLM_MODEL:-gpt-4o-mini}
       GOTENBERG_URL: http://gotenberg:3000
+      AUTH_SECRET: ${AUTH_SECRET}
+      APP_URL: https://${STAGING_DOMAIN}
       SMTP_HOST: ${SMTP_HOST:-smtp-relay.brevo.com}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}

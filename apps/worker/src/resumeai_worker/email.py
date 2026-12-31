@@ -1,14 +1,30 @@
 """Transactional email templates and Brevo SMTP delivery for ResumeAI Worker."""
 
+import contextlib
+import enum
 import html
+import logging
 import smtplib
 import ssl
+from dataclasses import dataclass, field
 from email.message import EmailMessage
+from email.policy import SMTP
 
 from resumeai_worker.settings import WorkerSettings
 
+logger = logging.getLogger("resumeai_worker.email")
 
-def _wrap_tailor_email(*, title: str, body_html: str, cta_label: str, cta_url: str) -> str:
+NOT_REQUESTED = "If you did not request this email, you can safely ignore it."
+
+
+def _wrap_tailor_email(
+    *,
+    title: str,
+    body_html: str,
+    cta_label: str,
+    cta_url: str,
+    footer_html: str = NOT_REQUESTED,
+) -> str:
     safe_title = html.escape(title)
     safe_label = html.escape(cta_label)
     safe_url = html.escape(cta_url, quote=True)
@@ -31,7 +47,7 @@ def _wrap_tailor_email(*, title: str, body_html: str, cta_label: str, cta_url: s
         f"<div style='font-size:14px;line-height:1.6;color:#5F685F;'>{body_html}</div>"
         f"{cta_block}"
         "<p style='margin-top:28px;font-size:12px;color:#5F685F;'>"
-        "If you did not request this email, you can safely ignore it.</p>"
+        f"{footer_html}</p>"
         "</div></body></html>"
     )
 
@@ -91,6 +107,124 @@ def render_account_deleted_email() -> tuple[str, str]:
         cta_url="",
     )
     return subject, body
+
+
+@dataclass(frozen=True)
+class OutgoingEmail:
+    """An email whose delivery is tracked, with the headers that mail clients act on."""
+
+    to_email: str
+    subject: str
+    html_body: str
+    text_body: str
+    headers: dict[str, str] = field(default_factory=dict)
+
+
+def render_follow_up_email(
+    *,
+    to_email: str,
+    job_title: str,
+    job_company: str | None,
+    application_url: str,
+    unsubscribe_page_url: str,
+    one_click_url: str,
+) -> OutgoingEmail:
+    """A follow-up reminder that can be unsubscribed from with one click (RFC 8058)."""
+    # A line break is not allowed in a subject.
+    job = " ".join(job_title.split())
+    target = f"{job} at {' '.join(job_company.split())}" if job_company else job
+    text = f"You planned to follow up on your application for {target} today."
+    unsubscribe_url = html.escape(unsubscribe_page_url, quote=True)
+    return OutgoingEmail(
+        to_email=to_email,
+        subject=f"Time to follow up: {target}",
+        html_body=_wrap_tailor_email(
+            title="Time to follow up",
+            body_html=f"<p>{html.escape(text)}</p>",
+            cta_label="Open application",
+            cta_url=application_url,
+            footer_html="You get this email because you set a follow-up date. "
+            f'<a href="{unsubscribe_url}" style="color:#164534;">'
+            "Unsubscribe from follow-up reminders</a>",
+        ),
+        text_body=f"{text}\n\nOpen application: {application_url}\n\n"
+        f"Unsubscribe from follow-up reminders: {unsubscribe_page_url}\n",
+        headers={
+            "List-Unsubscribe": f"<{one_click_url}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+    )
+
+
+class DeliveryOutcome(enum.Enum):
+    SENT = "sent"
+    NOT_SENT = "not_sent"
+    """Certainly not sent. Another attempt may work."""
+    REFUSED = "refused"
+    """Certainly not sent, and the server will not accept it later either."""
+    UNCERTAIN = "uncertain"
+    """The connection was lost before the server answered, so it may have been sent."""
+
+
+def _is_permanent(error: smtplib.SMTPException) -> bool:
+    if isinstance(error, smtplib.SMTPRecipientsRefused):
+        return all(500 <= code < 600 for code, _ in error.recipients.values())
+    return False
+
+
+def send_tracked_email(settings: WorkerSettings, email: OutgoingEmail) -> DeliveryOutcome:
+    """Send an email once, and tell whether it is safe to try again."""
+    if not (
+        settings.smtp_host
+        and settings.smtp_user
+        and settings.smtp_password
+        and settings.auth_secret
+    ):
+        logger.warning("Email was not sent: SMTP or AUTH_SECRET is not configured")
+        return DeliveryOutcome.NOT_SENT
+
+    # Without this limit, long links in headers are split and encoded, and no client reads them.
+    message = EmailMessage(policy=SMTP.clone(max_line_length=998))
+    message["Subject"] = email.subject
+    message["From"] = settings.email_from
+    message["To"] = email.to_email
+    for name, value in email.headers.items():
+        message[name] = value
+    message.set_content(email.text_body)
+    message.add_alternative(email.html_body, subtype="html")
+
+    try:
+        smtp = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10)
+    except (OSError, smtplib.SMTPException) as exc:
+        logger.warning("Could not reach the mail server: %s", type(exc).__name__)
+        return DeliveryOutcome.NOT_SENT
+    try:
+        try:
+            smtp.starttls(context=ssl.create_default_context())
+            smtp.login(settings.smtp_user, settings.smtp_password)
+        except (OSError, smtplib.SMTPException) as exc:
+            logger.warning("Could not sign in to the mail server: %s", type(exc).__name__)
+            return DeliveryOutcome.NOT_SENT
+        try:
+            smtp.send_message(message)
+        except (
+            smtplib.SMTPSenderRefused,
+            smtplib.SMTPRecipientsRefused,
+            smtplib.SMTPDataError,
+            smtplib.SMTPNotSupportedError,
+        ) as exc:
+            # The server answered, and the answer was no.
+            logger.warning("The mail server refused an email: %s", type(exc).__name__)
+            return DeliveryOutcome.REFUSED if _is_permanent(exc) else DeliveryOutcome.NOT_SENT
+        except (OSError, smtplib.SMTPException) as exc:
+            logger.warning("Lost the mail server while sending: %s", type(exc).__name__)
+            return DeliveryOutcome.UNCERTAIN
+        # The message is accepted by now, whatever happens to the goodbye.
+        with contextlib.suppress(OSError, smtplib.SMTPException):
+            smtp.quit()
+        return DeliveryOutcome.SENT
+    finally:
+        smtp.close()
 
 
 def send_email_smtp(

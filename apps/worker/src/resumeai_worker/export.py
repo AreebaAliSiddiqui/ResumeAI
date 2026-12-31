@@ -88,6 +88,32 @@ EXPORT_QUERIES = {
         "SELECT id, job_posting_id, resume_id, kind, tone, length, subject, body, check_status, "
         "check_flags, created_at, updated_at FROM letters WHERE user_id = %s ORDER BY created_at"
     ),
+    "applications": (
+        "SELECT id, job_posting_id, job_title, job_company, resume_version_id, resume_title, "
+        "resume_version, status, applied_at, responded_at, follow_up_on, letter_snapshot, "
+        "salary_min, salary_max, salary_currency, salary_period, created_at, updated_at "
+        "FROM applications WHERE user_id = %s ORDER BY created_at"
+    ),
+    "contacts": (
+        "SELECT id, application_id, name, role, email, phone, url, created_at, updated_at "
+        "FROM contacts WHERE user_id = %s ORDER BY created_at"
+    ),
+    "notes": (
+        "SELECT id, application_id, body, created_at, updated_at "
+        "FROM notes WHERE user_id = %s ORDER BY created_at"
+    ),
+    "notifications": (
+        "SELECT id, type, application_id, title, body, read_at, created_at "
+        "FROM notifications WHERE user_id = %s ORDER BY created_at"
+    ),
+    "notification_preferences": (
+        "SELECT time_zone, follow_up_email, follow_up_in_app, created_at, updated_at "
+        "FROM notification_preferences WHERE user_id = %s"
+    ),
+    "reminder_deliveries": (
+        "SELECT application_id, follow_up_on, type, status, attempts, created_at, updated_at "
+        "FROM reminder_deliveries WHERE user_id = %s ORDER BY created_at"
+    ),
     "ai_usage": "SELECT day, runs FROM ai_usage_days WHERE user_id = %s ORDER BY day",
     "ai_calls": (
         "SELECT job_id, task, provider, model, status, latency_ms, input_tokens, output_tokens, "

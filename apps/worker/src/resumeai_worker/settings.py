@@ -1,5 +1,6 @@
 """Environment configuration for the ResumeAI worker service."""
 
+import ipaddress
 from typing import Literal
 from urllib.parse import urlparse
 
@@ -8,6 +9,18 @@ from pydantic_settings import SettingsConfigDict
 from resumeai_llm.settings import LlmSettings
 
 LOCAL_REDIS_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+MIN_AUTH_SECRET_LENGTH = 32
+
+
+def _is_public_https(url: str) -> bool:
+    """Whether people can open the address. Service names such as ``api`` have no dot."""
+    parsed = urlparse(url.strip())
+    host = parsed.hostname or ""
+    try:
+        return parsed.scheme == "https" and ipaddress.ip_address(host).is_global
+    except ValueError:
+        internal = host.endswith((".localhost", ".local", ".internal"))
+        return parsed.scheme == "https" and "." in host and not internal
 
 
 class WorkerSettings(LlmSettings):
@@ -41,7 +54,12 @@ class WorkerSettings(LlmSettings):
     sentry_dsn: str | None = None
     release_version: str = "0.1.0"
     health_port: int = 8001
+    # Signs unsubscribe links, so it must be the same as the AUTH_SECRET of the API.
+    auth_secret: str | None = None
+    # The public address of the app. Emails link to it, also for one-click unsubscribe.
+    app_url: str = "http://localhost:3000"
     export_poll_seconds: float = 5.0
+    reminder_poll_seconds: float = Field(default=60.0, gt=0)
     tailor_poll_seconds: float = 2.0
     resume_export_poll_seconds: float = 1.0
     gotenberg_url: str = "http://localhost:3000"
@@ -69,5 +87,15 @@ class WorkerSettings(LlmSettings):
             raise ValueError(
                 f"Refusing to start worker in '{self.environment}' environment. "
                 "REDIS_URL must not point to localhost."
+            )
+        if len((self.auth_secret or "").strip()) < MIN_AUTH_SECRET_LENGTH:
+            raise ValueError(
+                f"Refusing to start worker in '{self.environment}' environment. AUTH_SECRET must "
+                f"be the one the API uses, with at least {MIN_AUTH_SECRET_LENGTH} characters."
+            )
+        if not _is_public_https(self.app_url):
+            raise ValueError(
+                f"Refusing to start worker in '{self.environment}' environment. "
+                "APP_URL must be the public https:// address of the app."
             )
         return self

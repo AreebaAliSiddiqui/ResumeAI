@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { NavigationProgress } from './navigation-progress';
 
@@ -71,6 +72,21 @@ export function useTheme(): ThemeContextValue {
     throw new Error('useTheme must be used inside ThemeProvider');
   }
   return ctx;
+}
+
+/** Holds data from the API while the workspace is open. */
+export function WorkspaceQueryProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.ReactElement {
+  const [client] = React.useState(
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { retry: 1, staleTime: 10_000, refetchOnWindowFocus: false } },
+      }),
+  );
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
 export function AppProviders({ children }: { children: React.ReactNode }): React.ReactElement {

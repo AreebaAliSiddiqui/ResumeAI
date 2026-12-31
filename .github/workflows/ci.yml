@@ -131,7 +131,21 @@ jobs:
         working-directory: apps/worker
     env:
       TEST_GOTENBERG_URL: http://localhost:3030
+      TEST_DATABASE_URL: postgresql+psycopg://resumeai:resumeai@localhost:5432/resumeai
     services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: resumeai
+          POSTGRES_PASSWORD: resumeai
+          POSTGRES_DB: resumeai
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
       gotenberg:
         image: gotenberg/gotenberg:8.17.1
         ports:
@@ -159,6 +173,12 @@ jobs:
 
       - name: Mypy strict
         run: uv run mypy .
+
+      - name: Create the database tables
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+        run: uv run --frozen --python 3.12 alembic upgrade head
 
       - name: Pytest with coverage
         run: uv run pytest

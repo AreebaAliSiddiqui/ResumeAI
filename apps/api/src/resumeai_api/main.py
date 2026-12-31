@@ -20,6 +20,7 @@ from resumeai_api.core.rate_limit import (
 from resumeai_api.db.session import create_db_engine, create_session_factory
 from resumeai_api.routers.account import router as account_router
 from resumeai_api.routers.ai import router as ai_router
+from resumeai_api.routers.applications import router as applications_router
 from resumeai_api.routers.bullets import router as bullets_router
 from resumeai_api.routers.facts import router as facts_router
 from resumeai_api.routers.feature_flags import router as feature_flags_router
@@ -28,6 +29,7 @@ from resumeai_api.routers.jobs import router as jobs_router
 from resumeai_api.routers.letters import router as letters_router
 from resumeai_api.routers.metrics import MetricsCollector, MetricsMiddleware
 from resumeai_api.routers.metrics import router as metrics_router
+from resumeai_api.routers.notifications import router as notifications_router
 from resumeai_api.routers.resume_exports import router as resume_exports_router
 from resumeai_api.routers.resumes import router as resumes_router
 from resumeai_api.routers.resumes import templates_router
@@ -114,6 +116,8 @@ def create_app(
     app.include_router(facts_router)
     app.include_router(letters_router)
     app.include_router(jobs_router)
+    app.include_router(applications_router)
+    app.include_router(notifications_router)
     app.include_router(templates_router)
     app.include_router(resume_exports_router)
     return app

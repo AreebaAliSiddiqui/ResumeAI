@@ -2,6 +2,7 @@
 
 from resumeai_api.models.account import Account
 from resumeai_api.models.ai_usage import AiUsageDay, LlmCall
+from resumeai_api.models.application import Application, Contact, Note
 from resumeai_api.models.audit_event import AuditEvent
 from resumeai_api.models.fact import Fact, InterviewQuestion
 from resumeai_api.models.feature_flag import FeatureFlag
@@ -15,6 +16,11 @@ from resumeai_api.models.job_posting import (
 )
 from resumeai_api.models.jwks import Jwks
 from resumeai_api.models.letter import Letter
+from resumeai_api.models.notification import (
+    Notification,
+    NotificationPreferences,
+    ReminderDelivery,
+)
 from resumeai_api.models.resume import Resume, ResumeVersion
 from resumeai_api.models.session import AuthSession
 from resumeai_api.models.tailor_run import TailorRun
@@ -26,8 +32,10 @@ from resumeai_api.models.verification import Verification
 __all__ = [
     "Account",
     "AiUsageDay",
+    "Application",
     "AuditEvent",
     "AuthSession",
+    "Contact",
     "Fact",
     "FeatureFlag",
     "FileRecord",
@@ -39,6 +47,10 @@ __all__ = [
     "Letter",
     "LlmCall",
     "MatchAnalysis",
+    "Note",
+    "Notification",
+    "NotificationPreferences",
+    "ReminderDelivery",
     "Resume",
     "ResumeChunkEmbedding",
     "ResumeVersion",
