@@ -23,6 +23,7 @@ from resumeai_api.core.auth import JwksVerifier, get_current_user, get_jwks_veri
 from resumeai_api.db.base import Base
 from resumeai_api.db.session import create_db_engine
 from resumeai_api.models import ExtensionToken, JobPosting
+from test_jobs_and_match_radar import HashEmbedder
 from test_resumes_api import _build_app
 from test_tailor_run_migrations import _alembic_config
 
@@ -44,6 +45,7 @@ class _App:
         self.client, self.alice, self.bob = _build_app(tmp_path)
         self.app = cast(Any, self.client.app)
         self.app.state.llm_gateway = None
+        self.app.state.embedder = HashEmbedder()
         self.session = self.app.state.session_factory
 
     def sign_in(self, user: Any) -> None:
