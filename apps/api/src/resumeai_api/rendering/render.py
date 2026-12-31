@@ -85,6 +85,37 @@ def render_html(view: ResumeView, style: ResolvedStyle, *, embed_fonts: bool) ->
     )
 
 
+_WHITE_LUMINANCE = 1.0
+_MIN_TEXT_CONTRAST = 4.5
+
+
+def _luminance(rgb: list[float]) -> float:
+    channels = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def readable_accent(color: str) -> str:
+    """Darken an accent colour until its text is readable on white (WCAG AA)."""
+    rgb = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    while (_WHITE_LUMINANCE + 0.05) / (_luminance(rgb) + 0.05) < _MIN_TEXT_CONTRAST:
+        rgb = [channel * 0.95 for channel in rgb]
+    return "#" + "".join(f"{int(channel * 255):02x}" for channel in rgb)
+
+
+def render_shared(view: ResumeView, style: ResolvedStyle) -> tuple[str, str]:
+    """Render the resume for a share page: an HTML fragment, and CSS that only applies to it."""
+    heading, body = FONT_PAIRS[style.font_pair]
+    fragment = _environment.get_template("_page.html.j2").render(view=view, style=style)
+    css = _environment.get_template("shared.css.j2").render(
+        style=style,
+        accent=readable_accent(style.accent),
+        faces=_font_faces(style, embed=False),
+        heading_font=heading,
+        body_font=body,
+    )
+    return fragment, css
+
+
 def render_text(view: ResumeView) -> str:
     """Render plain text for job forms that only accept pasted text."""
     blocks: list[str] = []

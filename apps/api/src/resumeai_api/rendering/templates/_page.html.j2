@@ -1,0 +1,42 @@
+<main class="page {{ style.template }}">
+{% if view.name or view.headline or view.contacts %}
+<header>
+{% if view.name %}<h1 dir="auto">{{ view.name }}</h1>{% endif %}
+
+{% if view.headline %}<p class="headline" dir="auto">{{ view.headline }}</p>{% endif %}
+
+{% if view.contacts %}
+<p class="contacts">
+{% for contact in view.contacts %}
+<span>{% if contact.url %}<a href="{{ contact.url }}">{{ contact.text }}</a>{% else %}{{ contact.text }}{% endif %}</span>{% if not loop.last %}<span class="dot"> | </span>{% endif %}
+
+{% endfor %}
+</p>
+{% endif %}
+</header>
+{% endif %}
+{% for section in view.sections %}
+<section{% if section.key == 'letter' %} class="letter"{% endif %}>
+{% if section.title %}
+<h2>{{ section.title }}</h2>
+{% endif %}
+{% for text in section.paragraphs_html %}<p dir="auto">{{ text | safe }}</p>{% endfor %}
+
+{% for line in section.lines %}<p dir="auto">{% if line.label %}<strong>{{ line.label }}:</strong> {% endif %}{{ line.text }}</p>{% endfor %}
+
+{% for entry in section.entries %}
+<article>
+<div class="entry-head">
+<h3 dir="auto">{{ entry.title }}{% if entry.subtitle %}<span class="subtitle">, {{ entry.subtitle }}</span>{% endif %}</h3>
+{% if entry.dates %}<span class="dates">{{ entry.dates }}</span>{% endif %}
+
+</div>
+{% for text in entry.paragraphs_html %}<p dir="auto">{{ text | safe }}</p>{% endfor %}
+
+{% if entry.bullets_html %}<ul>{% for bullet in entry.bullets_html %}<li dir="auto">{{ bullet | safe }}</li>{% endfor %}</ul>{% endif %}
+
+</article>
+{% endfor %}
+</section>
+{% endfor %}
+</main>

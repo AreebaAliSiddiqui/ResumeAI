@@ -52,7 +52,8 @@ EXPORT_QUERIES = {
     ),
     "resumes": (
         "SELECT id, title, version, content, source_text, source_type, is_archived, deleted_at, "
-        "created_at, updated_at FROM resumes WHERE user_id = %s ORDER BY created_at"
+        "parent_resume_id, parent_version, tailored_for, created_at, updated_at "
+        "FROM resumes WHERE user_id = %s ORDER BY created_at"
     ),
     "resume_versions": (
         "SELECT resume_id, version, title, content, change_summary, created_at "
@@ -113,6 +114,11 @@ EXPORT_QUERIES = {
     "reminder_deliveries": (
         "SELECT application_id, follow_up_on, type, status, attempts, created_at, updated_at "
         "FROM reminder_deliveries WHERE user_id = %s ORDER BY created_at"
+    ),
+    "share_links": (
+        "SELECT resume_id, slug, password_hash IS NOT NULL AS has_password, expires_at, "
+        "allow_indexing, view_count, last_viewed_at, created_at "
+        "FROM share_links WHERE user_id = %s ORDER BY created_at"
     ),
     "ai_usage": "SELECT day, runs FROM ai_usage_days WHERE user_id = %s ORDER BY day",
     "ai_calls": (

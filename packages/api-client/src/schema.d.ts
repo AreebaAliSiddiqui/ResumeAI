@@ -698,6 +698,57 @@ export interface paths {
         patch: operations["patch_notification_v1_notifications__notification_id__patch"];
         trace?: never;
     };
+    "/v1/public/shares/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a shared resume without signing in */
+        get: operations["get_shared_resume_v1_public_shares__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/shares/{slug}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a shared resume as PDF */
+        get: operations["get_shared_pdf_v1_public_shares__slug__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/shares/{slug}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange the password of a share link for a token */
+        post: operations["post_unlock_v1_public_shares__slug__unlock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/render/fonts/{filename}": {
         parameters: {
             query?: never;
@@ -906,6 +957,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/resumes/{resume_id}/share-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the share links of a resume */
+        get: operations["get_share_links_v1_resumes__resume_id__share_links_get"];
+        put?: never;
+        /** Create a public link to a resume */
+        post: operations["post_share_link_v1_resumes__resume_id__share_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/resumes/{resume_id}/versions": {
         parameters: {
             query?: never;
@@ -935,6 +1004,23 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/share-links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a share link immediately */
+        delete: operations["delete_share_link_v1_share_links__link_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1225,6 +1311,57 @@ export interface paths {
         put?: never;
         /** Issue a signed upload URL for a PDF or DOCX resume */
         post: operations["presign_upload_v1_uploads_presign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/version-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resumes with the resume they came from */
+        get: operations["get_version_tree_v1_version_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/version-tree/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare any two saved versions */
+        get: operations["compare_versions_v1_version_tree_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/version-tree/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy one bullet of a tailored resume to its master */
+        post: operations["post_promotion_v1_version_tree_promotions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1662,6 +1799,20 @@ export interface components {
             url?: string | null;
         };
         /**
+         * CompareResponse
+         * @description The differences between two saved versions, from base to target.
+         */
+        CompareResponse: {
+            base: components["schemas"]["VersionRef"];
+            /** Change Count */
+            change_count: number;
+            /** @description The master of the target, or null when the target is a master itself. */
+            master: components["schemas"]["VersionRef"] | null;
+            /** Sections */
+            sections: components["schemas"]["DiffSection"][];
+            target: components["schemas"]["VersionRef"];
+        };
+        /**
          * ConfirmUploadRequest
          * @description Request to verify and record an uploaded file.
          */
@@ -1791,6 +1942,21 @@ export interface components {
             title: string;
         };
         /**
+         * CreateShareLinkRequest
+         * @description Options for a new link. By default it never expires, is open, and is not indexed.
+         */
+        CreateShareLinkRequest: {
+            /**
+             * Allow Indexing
+             * @default false
+             */
+            allow_indexing: boolean;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Password */
+            password?: string | null;
+        };
+        /**
          * CreateTailorJobRequest
          * @description Request to queue a Quick Tailor job for an uploaded resume.
          */
@@ -1832,6 +1998,83 @@ export interface components {
         DeleteAccountRequest: {
             /** Confirmation */
             confirmation: string;
+        };
+        /**
+         * DiffEntry
+         * @description One entry of a section, such as a job.
+         */
+        DiffEntry: {
+            /** Lines */
+            lines: components["schemas"]["DiffLine"][];
+            /**
+             * Reordered
+             * @description Whether bullets that both sides have changed places.
+             */
+            reordered: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "added" | "removed" | "changed" | "unchanged";
+            /** Title */
+            title: string;
+        };
+        /**
+         * DiffLine
+         * @description One field or bullet, without formatting.
+         */
+        DiffLine: {
+            /** After */
+            after: string | null;
+            /** Before */
+            before: string | null;
+            /** Bullet Id */
+            bullet_id?: string | null;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            promotion?: components["schemas"]["Promotion"] | null;
+            /** Segments */
+            segments: components["schemas"]["DiffSegment"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "added" | "removed" | "changed" | "unchanged";
+        };
+        /**
+         * DiffSection
+         * @description A section of the resume with every entry of either side.
+         */
+        DiffSection: {
+            /** Change Count */
+            change_count: number;
+            /** Entries */
+            entries: components["schemas"]["DiffEntry"][];
+            /** Key */
+            key: string;
+            /**
+             * Reordered
+             * @description Whether entries that both sides have changed places.
+             */
+            reordered: boolean;
+            /** Title */
+            title: string;
+        };
+        /**
+         * DiffSegment
+         * @description A piece of text that both sides share, or that only one of them has.
+         */
+        DiffSegment: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "equal" | "insert" | "delete";
+            /** Text */
+            text: string;
         };
         /**
          * DraftAnswerResponse
@@ -2552,6 +2795,49 @@ export interface components {
             /** Url */
             url?: string | null;
         };
+        /**
+         * PromoteBulletRequest
+         * @description Copies one bullet of a tailored resume to its master.
+         */
+        PromoteBulletRequest: {
+            /** Bullet Id */
+            bullet_id: string;
+            /**
+             * Master Version
+             * @description The master version the user saw. A newer one is not overwritten.
+             */
+            master_version: number;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * PromoteBulletResponse
+         * @description The new version of the master resume.
+         */
+        PromoteBulletResponse: {
+            master: components["schemas"]["VersionRef"];
+        };
+        /**
+         * Promotion
+         * @description What promoting a bullet to the master resume would do.
+         */
+        Promotion: {
+            /**
+             * Master Text
+             * @description The text in the master resume that would be replaced.
+             */
+            master_text?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "replace" | "add" | "same" | "no_entry";
+        };
         /** ProposalDecisionRequest */
         ProposalDecisionRequest: {
             /**
@@ -3022,6 +3308,82 @@ export interface components {
             user_agent: string | null;
         };
         /**
+         * ShareLinkResponse
+         * @description A link as its owner sees it.
+         */
+        ShareLinkResponse: {
+            /** Allow Indexing */
+            allow_indexing: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Has Password */
+            has_password: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Expired */
+            is_expired: boolean;
+            /** Last Viewed At */
+            last_viewed_at: string | null;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Slug */
+            slug: string;
+            /** View Count */
+            view_count: number;
+        };
+        /**
+         * SharedPdfPending
+         * @description The PDF is being made. Ask again after the Retry-After header.
+         */
+        SharedPdfPending: {
+            /** Detail */
+            detail: string;
+        };
+        /**
+         * SharedResume
+         * @description The public page. It leaves out the title, which is a private note of the owner.
+         */
+        SharedResume: {
+            /** Allow Indexing */
+            allow_indexing: boolean;
+            /**
+             * Css
+             * @description Styles that only apply inside the 'shared-resume' class.
+             */
+            css: string;
+            /** Headline */
+            headline: string;
+            /**
+             * Html
+             * @description The resume as an HTML fragment, without user-written markup.
+             */
+            html: string;
+            /** Locale */
+            locale: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * SharedResumeResponse
+         * @description The resume, or only the fact that a password is needed.
+         */
+        SharedResumeResponse: {
+            /** Locked */
+            locked: boolean;
+            resume?: components["schemas"]["SharedResume"] | null;
+        };
+        /**
          * SkillItem
          * @description JSON Resume-compatible skill group entry.
          */
@@ -3318,6 +3680,41 @@ export interface components {
             slug: string;
         };
         /**
+         * TreeNode
+         * @description A resume in the tree. A master resume has no parent.
+         */
+        TreeNode: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Parent Id
+             * @description The closest resume it was tailored from that is not in the trash.
+             */
+            parent_id: string | null;
+            /**
+             * Parent Version
+             * @description The version of the parent it was tailored from, when the parent is known.
+             */
+            parent_version: number | null;
+            /**
+             * Tailored For
+             * @description The title of the job it was tailored for.
+             */
+            tailored_for: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /**
          * TruthFlagSchema
          * @description One deterministic or semantic Truth Guard flag attached to a proposal.
          */
@@ -3342,6 +3739,24 @@ export interface components {
             source: "rule" | "semantic";
             /** Value */
             value: string;
+        };
+        /**
+         * UnlockShareRequest
+         * @description The password that a visitor typed.
+         */
+        UnlockShareRequest: {
+            /** Password */
+            password: string;
+        };
+        /**
+         * UnlockShareResponse
+         * @description Proof that the visitor knows the password, for the X-Share-Token header.
+         */
+        UnlockShareResponse: {
+            /** Expires In */
+            expires_in: number;
+            /** Token */
+            token: string;
         };
         /** UnsubscribeResponse */
         UnsubscribeResponse: {
@@ -3502,6 +3917,26 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VersionRef
+         * @description One side of a comparison.
+         */
+        VersionRef: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
         };
         /**
          * VolunteerItem
@@ -5330,6 +5765,118 @@ export interface operations {
             };
         };
     };
+    get_shared_resume_v1_public_shares__slug__get: {
+        parameters: {
+            query?: {
+                count_view?: boolean;
+            };
+            header?: {
+                "X-Share-Token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedResumeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_shared_pdf_v1_public_shares__slug__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Share-Token"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description The PDF is still being made */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedPdfPending"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_unlock_v1_public_shares__slug__unlock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlockShareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlockShareResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_font_v1_render_fonts__filename__get: {
         parameters: {
             query?: never;
@@ -5841,6 +6388,72 @@ export interface operations {
             };
         };
     };
+    get_share_links_v1_resumes__resume_id__share_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_share_link_v1_resumes__resume_id__share_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateShareLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_versions_v1_resumes__resume_id__versions_get: {
         parameters: {
             query?: never;
@@ -5892,6 +6505,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ResumeVersionResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_share_link_v1_share_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -6458,6 +7100,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresignUploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_version_tree_v1_version_tree_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreeNode"][];
+                };
+            };
+        };
+    };
+    compare_versions_v1_version_tree_compare_get: {
+        parameters: {
+            query: {
+                base_id: string;
+                base_version: number;
+                target_id: string;
+                target_version: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_promotion_v1_version_tree_promotions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoteBulletRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoteBulletResponse"];
+                };
+            };
+            /** @description The master has changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeConflictResponse"];
                 };
             };
             /** @description Validation Error */

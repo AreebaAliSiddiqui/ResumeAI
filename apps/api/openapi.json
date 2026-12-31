@@ -1116,6 +1116,48 @@
         "title": "CertificateItem",
         "type": "object"
       },
+      "CompareResponse": {
+        "description": "The differences between two saved versions, from base to target.",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/VersionRef"
+          },
+          "change_count": {
+            "title": "Change Count",
+            "type": "integer"
+          },
+          "master": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The master of the target, or null when the target is a master itself."
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/DiffSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "target": {
+            "$ref": "#/components/schemas/VersionRef"
+          }
+        },
+        "required": [
+          "base",
+          "target",
+          "master",
+          "change_count",
+          "sections"
+        ],
+        "title": "CompareResponse",
+        "type": "object"
+      },
       "ConfirmUploadRequest": {
         "description": "Request to verify and record an uploaded file.",
         "properties": {
@@ -1545,6 +1587,43 @@
         "title": "CreateResumeRequest",
         "type": "object"
       },
+      "CreateShareLinkRequest": {
+        "description": "Options for a new link. By default it never expires, is open, and is not indexed.",
+        "properties": {
+          "allow_indexing": {
+            "default": false,
+            "title": "Allow Indexing",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 6,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "title": "CreateShareLinkRequest",
+        "type": "object"
+      },
       "CreateTailorJobRequest": {
         "description": "Request to queue a Quick Tailor job for an uploaded resume.",
         "properties": {
@@ -1618,6 +1697,185 @@
           "confirmation"
         ],
         "title": "DeleteAccountRequest",
+        "type": "object"
+      },
+      "DiffEntry": {
+        "description": "One entry of a section, such as a job.",
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DiffLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "reordered": {
+            "description": "Whether bullets that both sides have changed places.",
+            "title": "Reordered",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "added",
+              "removed",
+              "changed",
+              "unchanged"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "reordered",
+          "lines"
+        ],
+        "title": "DiffEntry",
+        "type": "object"
+      },
+      "DiffLine": {
+        "description": "One field or bullet, without formatting.",
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "bullet_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bullet Id"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "promotion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Promotion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/DiffSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "added",
+              "removed",
+              "changed",
+              "unchanged"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "before",
+          "after",
+          "segments"
+        ],
+        "title": "DiffLine",
+        "type": "object"
+      },
+      "DiffSection": {
+        "description": "A section of the resume with every entry of either side.",
+        "properties": {
+          "change_count": {
+            "title": "Change Count",
+            "type": "integer"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/DiffEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "reordered": {
+            "description": "Whether entries that both sides have changed places.",
+            "title": "Reordered",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "change_count",
+          "reordered",
+          "entries"
+        ],
+        "title": "DiffSection",
+        "type": "object"
+      },
+      "DiffSegment": {
+        "description": "A piece of text that both sides share, or that only one of them has.",
+        "properties": {
+          "op": {
+            "enum": [
+              "equal",
+              "insert",
+              "delete"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "text"
+        ],
+        "title": "DiffSegment",
         "type": "object"
       },
       "DraftAnswerResponse": {
@@ -3307,6 +3565,86 @@
         "title": "ProjectItem",
         "type": "object"
       },
+      "PromoteBulletRequest": {
+        "description": "Copies one bullet of a tailored resume to its master.",
+        "properties": {
+          "bullet_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Bullet Id",
+            "type": "string"
+          },
+          "master_version": {
+            "description": "The master version the user saw. A newer one is not overwritten.",
+            "minimum": 1.0,
+            "title": "Master Version",
+            "type": "integer"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "resume_id",
+          "version",
+          "bullet_id",
+          "master_version"
+        ],
+        "title": "PromoteBulletRequest",
+        "type": "object"
+      },
+      "PromoteBulletResponse": {
+        "description": "The new version of the master resume.",
+        "properties": {
+          "master": {
+            "$ref": "#/components/schemas/VersionRef"
+          }
+        },
+        "required": [
+          "master"
+        ],
+        "title": "PromoteBulletResponse",
+        "type": "object"
+      },
+      "Promotion": {
+        "description": "What promoting a bullet to the master resume would do.",
+        "properties": {
+          "master_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The text in the master resume that would be replaced.",
+            "title": "Master Text"
+          },
+          "state": {
+            "enum": [
+              "replace",
+              "add",
+              "same",
+              "no_entry"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "Promotion",
+        "type": "object"
+      },
       "ProposalDecisionRequest": {
         "properties": {
           "action": {
@@ -4379,6 +4717,163 @@
         "title": "SessionSummary",
         "type": "object"
       },
+      "ShareLinkResponse": {
+        "description": "A link as its owner sees it.",
+        "properties": {
+          "allow_indexing": {
+            "title": "Allow Indexing",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "has_password": {
+            "title": "Has Password",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_expired": {
+            "title": "Is Expired",
+            "type": "boolean"
+          },
+          "last_viewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Viewed At"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "view_count": {
+            "title": "View Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "resume_id",
+          "slug",
+          "has_password",
+          "allow_indexing",
+          "expires_at",
+          "is_expired",
+          "view_count",
+          "last_viewed_at",
+          "created_at"
+        ],
+        "title": "ShareLinkResponse",
+        "type": "object"
+      },
+      "SharedPdfPending": {
+        "description": "The PDF is being made. Ask again after the Retry-After header.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "SharedPdfPending",
+        "type": "object"
+      },
+      "SharedResume": {
+        "description": "The public page. It leaves out the title, which is a private note of the owner.",
+        "properties": {
+          "allow_indexing": {
+            "title": "Allow Indexing",
+            "type": "boolean"
+          },
+          "css": {
+            "description": "Styles that only apply inside the 'shared-resume' class.",
+            "title": "Css",
+            "type": "string"
+          },
+          "headline": {
+            "title": "Headline",
+            "type": "string"
+          },
+          "html": {
+            "description": "The resume as an HTML fragment, without user-written markup.",
+            "title": "Html",
+            "type": "string"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "headline",
+          "locale",
+          "html",
+          "css",
+          "allow_indexing"
+        ],
+        "title": "SharedResume",
+        "type": "object"
+      },
+      "SharedResumeResponse": {
+        "description": "The resume, or only the fact that a password is needed.",
+        "properties": {
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "resume": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharedResume"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "locked"
+        ],
+        "title": "SharedResumeResponse",
+        "type": "object"
+      },
       "SkillItem": {
         "description": "JSON Resume-compatible skill group entry.",
         "properties": {
@@ -5095,6 +5590,77 @@
         "title": "TemplateResponse",
         "type": "object"
       },
+      "TreeNode": {
+        "description": "A resume in the tree. A master resume has no parent.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The closest resume it was tailored from that is not in the trash.",
+            "title": "Parent Id"
+          },
+          "parent_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version of the parent it was tailored from, when the parent is known.",
+            "title": "Parent Version"
+          },
+          "tailored_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The title of the job it was tailored for.",
+            "title": "Tailored For"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "version",
+          "updated_at",
+          "parent_id",
+          "parent_version",
+          "tailored_for"
+        ],
+        "title": "TreeNode",
+        "type": "object"
+      },
       "TruthFlagSchema": {
         "description": "One deterministic or semantic Truth Guard flag attached to a proposal.",
         "properties": {
@@ -5139,6 +5705,40 @@
           "reason"
         ],
         "title": "TruthFlagSchema",
+        "type": "object"
+      },
+      "UnlockShareRequest": {
+        "description": "The password that a visitor typed.",
+        "properties": {
+          "password": {
+            "maxLength": 1000,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "UnlockShareRequest",
+        "type": "object"
+      },
+      "UnlockShareResponse": {
+        "description": "Proof that the visitor knows the password, for the X-Share-Token header.",
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "expires_in"
+        ],
+        "title": "UnlockShareResponse",
         "type": "object"
       },
       "UnsubscribeResponse": {
@@ -5619,6 +6219,37 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VersionRef": {
+        "description": "One side of a comparison.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "resume_id",
+          "title",
+          "version",
+          "created_at"
+        ],
+        "title": "VersionRef",
         "type": "object"
       },
       "VolunteerItem": {
@@ -8152,6 +8783,195 @@
         ]
       }
     },
+    "/v1/public/shares/{slug}": {
+      "get": {
+        "operationId": "get_shared_resume_v1_public_shares__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "count_view",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Count View",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Share-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Share-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedResumeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read a shared resume without signing in",
+        "tags": [
+          "share-links"
+        ]
+      }
+    },
+    "/v1/public/shares/{slug}/pdf": {
+      "get": {
+        "operationId": "get_shared_pdf_v1_public_shares__slug__pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Share-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Share-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "The PDF"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedPdfPending"
+                }
+              }
+            },
+            "description": "The PDF is still being made"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download a shared resume as PDF",
+        "tags": [
+          "share-links"
+        ]
+      }
+    },
+    "/v1/public/shares/{slug}/unlock": {
+      "post": {
+        "operationId": "post_unlock_v1_public_shares__slug__unlock_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockShareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlockShareResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exchange the password of a share link for a token",
+        "tags": [
+          "share-links"
+        ]
+      }
+    },
     "/v1/render/fonts/{filename}": {
       "get": {
         "operationId": "read_font_v1_render_fonts__filename__get",
@@ -8857,6 +9677,104 @@
         ]
       }
     },
+    "/v1/resumes/{resume_id}/share-links": {
+      "get": {
+        "operationId": "get_share_links_v1_resumes__resume_id__share_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShareLinkResponse"
+                  },
+                  "title": "Response Get Share Links V1 Resumes  Resume Id  Share Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List the share links of a resume",
+        "tags": [
+          "share-links"
+        ]
+      },
+      "post": {
+        "operationId": "post_share_link_v1_resumes__resume_id__share_links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShareLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a public link to a resume",
+        "tags": [
+          "share-links"
+        ]
+      }
+    },
     "/v1/resumes/{resume_id}/versions": {
       "get": {
         "operationId": "get_versions_v1_resumes__resume_id__versions_get",
@@ -8953,6 +9871,42 @@
         "summary": "Fetch a specific immutable resume version snapshot",
         "tags": [
           "resumes"
+        ]
+      }
+    },
+    "/v1/share-links/{link_id}": {
+      "delete": {
+        "operationId": "delete_share_link_v1_share_links__link_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke a share link immediately",
+        "tags": [
+          "share-links"
         ]
       }
     },
@@ -9714,6 +10668,155 @@
         "summary": "Issue a signed upload URL for a PDF or DOCX resume",
         "tags": [
           "uploads"
+        ]
+      }
+    },
+    "/v1/version-tree": {
+      "get": {
+        "operationId": "get_version_tree_v1_version_tree_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TreeNode"
+                  },
+                  "title": "Response Get Version Tree V1 Version Tree Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Resumes with the resume they came from",
+        "tags": [
+          "version-tree"
+        ]
+      }
+    },
+    "/v1/version-tree/compare": {
+      "get": {
+        "operationId": "compare_versions_v1_version_tree_compare_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "base_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Base Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "base_version",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Base Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_version",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Target Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare any two saved versions",
+        "tags": [
+          "version-tree"
+        ]
+      }
+    },
+    "/v1/version-tree/promotions": {
+      "post": {
+        "operationId": "post_promotion_v1_version_tree_promotions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoteBulletRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoteBulletResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeConflictResponse"
+                }
+              }
+            },
+            "description": "The master has changed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Copy one bullet of a tailored resume to its master",
+        "tags": [
+          "version-tree"
         ]
       }
     }

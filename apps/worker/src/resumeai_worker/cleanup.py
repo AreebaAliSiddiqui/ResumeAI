@@ -142,6 +142,26 @@ def cleanup_unconfirmed_uploads(
     return deleted
 
 
+# Resumes tailored from a purged one move to the closest resume above it that stays. Otherwise the
+# foreign key would clear their parent, and they would become masters.
+ADOPT_CHILDREN_SQL = """
+WITH RECURSIVE purged AS (
+    SELECT id, parent_resume_id FROM resumes
+    WHERE deleted_at IS NOT NULL AND deleted_at < now() - make_interval(days => %s)
+), ancestors AS (
+    SELECT child.id, purged.parent_resume_id AS ancestor_id
+    FROM resumes AS child JOIN purged ON purged.id = child.parent_resume_id
+    UNION
+    SELECT ancestors.id, purged.parent_resume_id
+    FROM ancestors JOIN purged ON purged.id = ancestors.ancestor_id
+)
+UPDATE resumes SET parent_resume_id = ancestors.ancestor_id, parent_version = NULL
+FROM ancestors
+WHERE resumes.id = ancestors.id
+  AND NOT EXISTS (SELECT 1 FROM purged WHERE purged.id = ancestors.ancestor_id)
+"""
+
+
 def purge_deleted_resumes(
     settings: WorkerSettings,
     *,
@@ -155,6 +175,7 @@ def purge_deleted_resumes(
         with psycopg.connect(dsn, row_factory=dict_row) as managed_conn:
             return purge_deleted_resumes(settings, conn=managed_conn)
 
+    conn.execute(ADOPT_CHILDREN_SQL, (settings.deleted_resume_retention_days,))
     # Versions are removed by the foreign key's ON DELETE CASCADE.
     purged = conn.execute(
         "DELETE FROM resumes WHERE deleted_at IS NOT NULL "

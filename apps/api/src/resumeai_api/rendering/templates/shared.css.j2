@@ -1,0 +1,17 @@
+{% for face in faces %}
+@font-face{font-family:"{{ face.family }}";font-style:normal;font-weight:{{ face.weight }};font-display:swap;src:url("{{ face.url }}") format("woff2");unicode-range:{{ face.unicode_range }}}
+{% endfor %}
+.shared-resume{
+--accent:{{ accent }};--gap:{{ style.section_gap_pt }}pt;--heading:"{{ heading_font.family }}",{{ heading_font.fallback }};--body:"{{ body_font.family }}",{{ body_font.fallback }};
+background:#fff;color:#1f2421;font-family:var(--body);font-size:{{ style.font_pt }}pt;line-height:{{ style.line_height }};
+/* The web app resets these, unlike the browser defaults that the preview and the PDF rely on. */
+h1,h2,h3{font-weight:700}
+ul{list-style:disc}
+{% include 'base.css' %}
+
+{% include style.template ~ '.css' %}
+
+/* The page has no fixed paper size here, so that it also fits a phone. */
+.page{padding:clamp(1.25rem,6vw,{{ style.margin_mm }}mm)}
+a{text-decoration:underline}
+}

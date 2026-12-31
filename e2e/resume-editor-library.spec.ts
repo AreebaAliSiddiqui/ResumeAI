@@ -403,6 +403,21 @@ test('shows the source text of a new import next to its fields', async ({ page, 
   await expect(page.getByText('ADA LOVELACE')).toBeHidden();
 });
 
+function shareLink(id: string, isExpired: boolean): Record<string, unknown> {
+  return {
+    id,
+    resume_id: ID,
+    slug: `slug-${id}`,
+    has_password: false,
+    allow_indexing: false,
+    expires_at: isExpired ? '2026-01-01T00:00:00Z' : null,
+    is_expired: isExpired,
+    view_count: 0,
+    last_viewed_at: null,
+    created_at: '2025-12-01T10:00:00Z',
+  };
+}
+
 test('library searches, renames, duplicates, and restores a deleted resume', async ({
   page,
   context,
@@ -424,7 +439,15 @@ test('library searches, renames, duplicates, and restores a deleted resume', asy
   const card = page.getByRole('link', { name: 'Backend Lead', exact: true });
   await page.getByRole('button', { name: 'Delete Backend Lead', exact: true }).click();
   await expect(card).toBeHidden();
+  await context.route('**/v1/resumes/*/share-links', (route) =>
+    route.fulfill({ json: [shareLink('live', false), shareLink('over', true)] }),
+  );
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(card).toBeVisible();
   expect(api.get().version).toBe(4);
+
+  // Its link is public again, so the owner is told and can revoke it.
+  await expect(page.getByText('Its public link works again.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Manage links' }).click();
+  await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toContainText('Share');
 });
