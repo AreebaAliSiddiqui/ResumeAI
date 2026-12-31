@@ -245,8 +245,8 @@ jobs:
     name: Firefox extension (lint, tests, build, package)
     runs-on: ubuntu-latest
     env:
-      # The public address of the web app. Until it is set, only a development package is built.
-      EXTENSION_APP_ORIGIN: ${{ vars.EXTENSION_APP_ORIGIN }}
+      # The public address of the web app, which the release package talks to.
+      EXTENSION_APP_ORIGIN: https://tailorcv.duckdns.org
     steps:
       - uses: actions/checkout@v4
 
@@ -273,14 +273,8 @@ jobs:
       - name: Vitest
         run: pnpm --filter @resumeai/extension test
 
-      - name: Build
-        run: |
-          if [[ -n "${EXTENSION_APP_ORIGIN}" ]]; then
-            pnpm --filter @resumeai/extension build:release
-          else
-            echo "::notice::EXTENSION_APP_ORIGIN is not set, so this package only works with localhost."
-            pnpm --filter @resumeai/extension build
-          fi
+      - name: Build the release
+        run: pnpm --filter @resumeai/extension build:release
 
       - name: web-ext lint
         run: pnpm --filter @resumeai/extension lint:addon
@@ -293,7 +287,7 @@ jobs:
       - name: Upload the packages
         uses: actions/upload-artifact@v4
         with:
-          name: firefox-extension-${{ vars.EXTENSION_APP_ORIGIN && 'release' || 'development' }}
+          name: firefox-extension-release
           path: apps/extension/artifacts/
           if-no-files-found: error
 

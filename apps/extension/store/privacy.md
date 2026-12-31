@@ -1,9 +1,9 @@
 # Privacy policy of Tailor Job Saver
 
-> **Before submitting:** replace every `[PLACEHOLDER: …]`. There is no production domain yet.
+> **Before submitting:** replace every `[PLACEHOLDER: …]`.
 
 Tailor Job Saver saves job postings to your Tailor account. It sends data only to Tailor, at
-`[PLACEHOLDER: https://<APP_DOMAIN>]`, and only for this purpose.
+`https://tailorcv.duckdns.org`, and only for this purpose.
 
 ## What it sends, and when
 
@@ -30,7 +30,7 @@ Only the sign-in token and its end date. Disconnecting or removing the extension
 
 Tailor keeps the job in your library until you delete it or your account. To list its requirements,
 Tailor may send the text to an AI provider, after replacing personal data that it recognises. The
-privacy policy of Tailor at `[PLACEHOLDER: https://<APP_DOMAIN>/privacy]` covers this.
+privacy policy of Tailor at `https://tailorcv.duckdns.org/privacy` covers this.
 
 ## Your control
 

@@ -1,12 +1,12 @@
 # addons.mozilla.org listing
 
-> **Before submitting:** replace every `[PLACEHOLDER: …]`. There is no production domain yet.
+> **Before submitting:** replace every `[PLACEHOLDER: …]`.
 
 - **Name:** Tailor Job Saver
 - **Summary** (at most 250 characters): Save the job posting you are reading to your Tailor library with one click, and see how your resume matches it in Match Radar. Needs a Tailor account.
 - **Categories:** Other
 - **Platform:** Firefox for desktop, 142 and later
-- **Homepage:** `[PLACEHOLDER: https://<APP_DOMAIN>]`
+- **Homepage:** `https://tailorcv.duckdns.org`
 - **Support email:** `[PLACEHOLDER: support address]`
 - **Privacy policy:** the text of [privacy.md](privacy.md)
 - **License:** MIT

@@ -15,10 +15,10 @@ pnpm install --frozen-lockfile --filter @resumeai/extension
 pnpm --filter @resumeai/extension build
 
 # For release. Fails when the address is missing, not https, or local.
-EXTENSION_APP_ORIGIN=https://<APP_DOMAIN> pnpm --filter @resumeai/extension build:release
+EXTENSION_APP_ORIGIN=https://tailorcv.duckdns.org pnpm --filter @resumeai/extension build:release
 ```
 
-`<APP_DOMAIN>` is the domain of the web app. Set `EXTENSION_API_ORIGIN` too if the API has a domain of
+The address is where the web app runs. Set `EXTENSION_API_ORIGIN` too if the API has a domain of
 its own. The result is in `apps/extension/dist`. TypeScript compiles each file to one JavaScript file
 with the same name. Nothing is bundled or minified, and there are no runtime dependencies.
 
@@ -35,8 +35,7 @@ pnpm --filter @resumeai/extension package          # artifacts/tailor-job-saver.
 pnpm --filter @resumeai/extension package:source   # source of the last commit
 ```
 
-CI does the same for every pull request and keeps both files. It makes a release package once the
-repository variable `EXTENSION_APP_ORIGIN` is set, and a development package until then.
+CI does the same for every pull request, with the release build, and keeps both files.
 
 ## How it works
 

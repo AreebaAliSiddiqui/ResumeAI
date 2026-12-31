@@ -4,7 +4,7 @@
 
 ## Try it
 
-1. Test account for `[PLACEHOLDER: https://<APP_DOMAIN>]`: `[PLACEHOLDER: email]`, password in the
+1. Test account for `https://tailorcv.duckdns.org`: `[PLACEHOLDER: email]`, password in the
    submission form. It has a resume, and no two-factor authentication.
 2. Open any public job posting, click the Tailor icon and choose **Sign in and save this job**.
 3. Sign in, then choose **Connect Firefox**. The job is saved and opens in Match Radar in that tab.
@@ -16,7 +16,7 @@
 
 - `activeTab`: reads the open tab with `tabs.executeScript` after a click in the popup.
 - `storage`: keeps the sign-in token.
-- `[PLACEHOLDER: https://<APP_DOMAIN>/*]`: calls our API, and lets `tabs.onUpdated` show the address
+- `https://tailorcv.duckdns.org/*`: calls our API, and lets `tabs.onUpdated` show the address
   of our own sign-in page, which holds a one-time code. We chose this over the `identity` permission.
 
 ## Data
@@ -35,7 +35,7 @@ no third-party code and loads no remote code. Build it with Node.js 22 and pnpm 
 ```bash
 corepack enable
 pnpm install --frozen-lockfile --filter @resumeai/extension
-EXTENSION_APP_ORIGIN=[PLACEHOLDER: https://<APP_DOMAIN>] pnpm --filter @resumeai/extension build:release
+EXTENSION_APP_ORIGIN=https://tailorcv.duckdns.org pnpm --filter @resumeai/extension build:release
 ```
 
 The result in `apps/extension/dist` is the same as the content of the submitted file.
