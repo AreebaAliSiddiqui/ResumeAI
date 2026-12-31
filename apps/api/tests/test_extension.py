@@ -5,7 +5,9 @@ from __future__ import annotations
 import base64
 import hashlib
 import os
+import re
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
@@ -143,7 +145,24 @@ def test_save_needs_a_valid_token(ext: _App, headers: dict[str, str]) -> None:
     assert ext.save(headers).status_code == 401
 
 
-def test_token_works_nowhere_else(ext: _App) -> None:
+# These need no sign-in at all, so the token must not change what they answer.
+OPEN_ROUTES = {
+    "GET /healthz",
+    "GET /readyz",
+    "GET /v1/feature-flags/{flag_key}",
+    "GET /v1/notifications/unsubscribe",
+    "POST /v1/notifications/unsubscribe",
+    "GET /v1/public/shares/{slug}",
+    "GET /v1/public/shares/{slug}/pdf",
+    "POST /v1/public/shares/{slug}/unlock",
+    "GET /v1/render/fonts/{filename}",
+    "GET /v1/templates",
+    "POST /v1/extension/token",
+}
+TOKEN_ROUTES = {"POST /v1/extension/jobs", "DELETE /v1/extension/token"}
+
+
+def test_token_is_rejected_on_every_other_route(ext: _App) -> None:
     headers = ext.connect()
     del ext.app.dependency_overrides[get_current_user]
 
@@ -152,16 +171,19 @@ def test_token_works_nowhere_else(ext: _App) -> None:
             return dict(jwt.decode(token, "k" * 32, algorithms=["HS256"]))
 
     ext.app.dependency_overrides[get_jwks_verifier] = lambda: _Verifier()
-    for method, path in [
-        ("GET", "/v1/jobs"),
-        ("POST", "/v1/jobs"),
-        ("GET", "/v1/resumes"),
-        ("GET", "/v1/account/me"),
-        ("POST", "/v1/extension/codes"),
-        ("GET", "/v1/extension/connections"),
-    ]:
-        resp = ext.client.request(method, path, headers=headers, json=JOB)
-        assert resp.status_code == 401, path
+    accepted = set()
+    for path, methods in ext.app.openapi()["paths"].items():
+        for method in map(str.upper, methods):
+            route = f"{method} {path}"
+            if route in TOKEN_ROUTES:
+                continue
+            url = re.sub(r"{\w+}", str(uuid.uuid4()), path)
+            options: dict[str, Any] = {"json": {}, "follow_redirects": False}
+            status = ext.client.request(method, url, headers=headers, **options).status_code
+            if status != 401:
+                accepted.add(route)
+                assert status == ext.client.request(method, url, **options).status_code, route
+    assert accepted == OPEN_ROUTES
 
 
 def test_revoke_from_settings_is_scoped_to_the_owner(ext: _App) -> None:
