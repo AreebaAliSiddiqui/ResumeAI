@@ -15,6 +15,8 @@ export default tseslint.config(
       '**/playwright-report/**',
       '**/test-results/**',
       'lighthouserc.cjs',
+      // Next writes this file on every build.
+      'apps/web/next-env.d.ts',
       // Runs inside k6, which has modules of its own.
       'infra/load/**',
       'playwright.config.ts',

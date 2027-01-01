@@ -49,6 +49,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      storage:
+        condition: service_started
 
   worker:
     image: resumeai-rehearsal-worker
@@ -58,3 +60,5 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      storage:
+        condition: service_started
