@@ -71,6 +71,9 @@ Existing files have to be copied to the new bucket.
 
 ### Run a manual backup
 
+A new repository has to be created once, with `restic init` and the same variables. Without it the first backup
+fails.
+
 ```bash
 export DATABASE_URL="postgresql://..."
 export RESTIC_REPOSITORY="b2:resumeai-backups:/pg"

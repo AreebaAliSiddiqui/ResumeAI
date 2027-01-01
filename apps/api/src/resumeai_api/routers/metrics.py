@@ -1,5 +1,6 @@
 """Prometheus metrics endpoint scraped by Grafana Alloy."""
 
+import os
 import time
 from collections import Counter
 
@@ -15,9 +16,14 @@ def _escape_label_value(value: str) -> str:
 
 
 class MetricsCollector:
-    """In-process HTTP request and latency metrics collector."""
+    """In-process HTTP request and latency metrics collector.
+
+    Each API process has its own counters, and a scrape reaches any one of them. The `process`
+    label keeps them apart.
+    """
 
     def __init__(self) -> None:
+        self.process = str(os.getpid())
         self.requests_total: Counter[tuple[str, str, int]] = Counter()
         self.duration_seconds_sum: float = 0.0
         self.duration_seconds_count: int = 0
@@ -28,6 +34,7 @@ class MetricsCollector:
         self.duration_seconds_count += 1
 
     def render_prometheus(self) -> str:
+        process = f'process="{self.process}"'
         lines = [
             "# HELP resumeai_http_requests_total Total HTTP requests processed.",
             "# TYPE resumeai_http_requests_total counter",
@@ -35,16 +42,18 @@ class MetricsCollector:
         for (method, path, status), count in sorted(self.requests_total.items()):
             safe_method = _escape_label_value(method)
             safe_path = _escape_label_value(path)
-            labels = f'method="{safe_method}",path="{safe_path}",status="{status}"'
+            labels = f'method="{safe_method}",path="{safe_path}",status="{status}",{process}'
             lines.append(f"resumeai_http_requests_total{{{labels}}} {count}")
         lines.extend(
             [
                 "# HELP resumeai_http_request_duration_seconds_sum Total HTTP request latency.",
                 "# TYPE resumeai_http_request_duration_seconds_sum counter",
-                f"resumeai_http_request_duration_seconds_sum {self.duration_seconds_sum:.6f}",
+                f"resumeai_http_request_duration_seconds_sum{{{process}}} "
+                f"{self.duration_seconds_sum:.6f}",
                 "# HELP resumeai_http_request_duration_seconds_count Total timed HTTP requests.",
                 "# TYPE resumeai_http_request_duration_seconds_count counter",
-                f"resumeai_http_request_duration_seconds_count {self.duration_seconds_count}",
+                f"resumeai_http_request_duration_seconds_count{{{process}}} "
+                f"{self.duration_seconds_count}",
                 "",
             ]
         )

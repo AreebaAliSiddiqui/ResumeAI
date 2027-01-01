@@ -44,6 +44,8 @@ services:
       dockerfile: infra/docker/api.Dockerfile
     environment:
       ENVIRONMENT: production
+      # Uvicorn starts this many processes. Each one needs a CPU core and its own memory.
+      WEB_CONCURRENCY: ${API_PROCESSES:-2}
       DATABASE_URL: ${DATABASE_URL}
       REDIS_URL: redis://valkey:6379/0
       AUTH_SECRET: ${AUTH_SECRET}
