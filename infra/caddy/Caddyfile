@@ -52,7 +52,7 @@
 
   redir / /status/tailor
 
-  @public path /status/* /api/status-page/* /assets/* /upload/* /icon.svg /favicon.ico /manifest.json
+  @public path /status/tailor /api/status-page/tailor /api/status-page/tailor/* /api/status-page/heartbeat/tailor /assets/* /upload/* /icon.svg /favicon.ico /manifest.json
   handle @public {
     reverse_proxy uptime-kuma:3001
   }
