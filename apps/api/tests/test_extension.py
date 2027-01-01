@@ -166,9 +166,7 @@ OPEN_ROUTES = {
 TOKEN_ROUTES = {"POST /v1/extension/jobs", "DELETE /v1/extension/token"}
 
 
-def test_token_is_rejected_on_every_other_route(
-    ext: _App, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_token_is_rejected_on_every_other_route(ext: _App, monkeypatch: pytest.MonkeyPatch) -> None:
     headers = ext.connect()
     del ext.app.dependency_overrides[get_current_user]
 
