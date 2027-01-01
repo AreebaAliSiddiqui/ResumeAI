@@ -97,7 +97,7 @@ self.addEventListener('fetch', (event) => {
     if (own) event.respondWith(openPage(request, url));
   } else if (own && url.pathname.startsWith('/_next/static/')) {
     event.respondWith(caches.match(request.url).then((saved) => saved ?? fetch(request)));
-  } else if (!own && request.destination === 'font') {
+  } else if (request.destination === 'font' && (!own || url.pathname.startsWith('/v1/'))) {
     event.respondWith(openFont(request));
   }
 });

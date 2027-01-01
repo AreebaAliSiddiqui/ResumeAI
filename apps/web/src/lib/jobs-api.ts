@@ -1,3 +1,4 @@
+import { API_BASE } from '@/lib/api-base';
 'use client';
 
 import { translate } from '@/i18n/translate';
@@ -115,7 +116,7 @@ export class JobApiError extends Error {
   }
 }
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+
 
 async function getBearerToken(): Promise<string> {
   const res = await fetch('/api/auth/token', { credentials: 'include' });

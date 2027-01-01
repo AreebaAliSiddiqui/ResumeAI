@@ -36,3 +36,28 @@
     reverse_proxy web:3000
   }
 }
+
+# The public status page. Only the page and its data are open. The dashboard of Uptime Kuma is reached
+# through SSH: docs/runbooks/status-page.md.
+{$STATUS_DOMAIN:status.localhost} {
+  encode zstd gzip
+
+  header {
+    Strict-Transport-Security "max-age=63072000"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    X-Frame-Options "DENY"
+    -Server
+  }
+
+  redir / /status/tailor
+
+  @public path /status/* /api/status-page/* /assets/* /upload/* /icon.svg /favicon.ico /manifest.json
+  handle @public {
+    reverse_proxy uptime-kuma:3001
+  }
+
+  handle {
+    respond 404
+  }
+}

@@ -5,6 +5,7 @@ from resumeai_api.models.admin import AbuseFlag, Announcement, Feedback, Onboard
 from resumeai_api.models.ai_usage import AiUsageDay, LlmCall
 from resumeai_api.models.application import Application, Contact, Note
 from resumeai_api.models.audit_event import AuditEvent
+from resumeai_api.models.deleted_account import DeletedAccount
 from resumeai_api.models.extension_token import ExtensionToken
 from resumeai_api.models.fact import Fact, InterviewQuestion
 from resumeai_api.models.feature_flag import FeatureFlag
@@ -41,6 +42,7 @@ __all__ = [
     "AuditEvent",
     "AuthSession",
     "Contact",
+    "DeletedAccount",
     "ExtensionToken",
     "Fact",
     "FeatureFlag",

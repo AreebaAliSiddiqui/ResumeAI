@@ -13,6 +13,11 @@ from botocore.config import Config  # type: ignore[import-untyped]
 from psycopg.rows import DictRow, dict_row
 
 from resumeai_worker.abuse import flag_unusual_accounts
+from resumeai_worker.retention import (
+    purge_deleted_account_files,
+    purge_expired_credentials,
+    purge_finished_jobs,
+)
 from resumeai_worker.settings import WorkerSettings
 
 logger = logging.getLogger("resumeai_worker.cleanup")
@@ -187,6 +192,26 @@ def purge_deleted_resumes(
     return purged
 
 
+def apply_retention(settings: WorkerSettings) -> None:
+    """Delete finished jobs, leftovers of deleted accounts and expired credentials."""
+    if not settings.database_url:
+        return
+    dsn = settings.database_url.replace("postgresql+psycopg://", "postgresql://")
+    storage = _build_deleter(settings)
+    with psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5) as conn:
+        jobs = purge_finished_jobs(settings, conn, storage)
+        files = purge_deleted_account_files(settings, conn, storage)
+        credentials = purge_expired_credentials(conn)
+    if jobs or files or credentials:
+        logger.info(
+            "Retention: deleted %d finished job(s), %d file(s) of deleted accounts, "
+            "%d expired credential(s)",
+            jobs,
+            files,
+            credentials,
+        )
+
+
 def run_cleanup_loop(settings: WorkerSettings, stop_event: threading.Event) -> None:
     """Clean up, and look for unusual accounts, every 15 minutes."""
     while not stop_event.is_set():
@@ -206,6 +231,10 @@ def run_cleanup_loop(settings: WorkerSettings, stop_event: threading.Event) -> N
                 logger.info("Permanently deleted %d resume(s)", purged)
         except Exception:
             logger.exception("Deleted resume cleanup failed")
+        try:
+            apply_retention(settings)
+        except Exception:
+            logger.exception("Applying the retention periods failed")
         try:
             flagged = flag_unusual_accounts(settings)
             if flagged:

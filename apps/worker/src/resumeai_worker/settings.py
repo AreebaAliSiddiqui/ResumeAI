@@ -69,6 +69,12 @@ class WorkerSettings(LlmSettings):
     export_retention_days: int = 30
     upload_retention_hours: int = 24
     deleted_resume_retention_days: int = Field(default=30, ge=1)
+    # The download link in the email lasts one day.
+    account_export_retention_days: int = Field(default=2, ge=2)
+    # Quick Tailor results and every other finished job.
+    output_retention_days: int = Field(default=90, ge=31)
+    # Must be longer than backups are kept (infra/scripts/backup-db.sh).
+    deleted_account_id_retention_days: int = Field(default=210, ge=1)
     llm_timeout_seconds: float = Field(default=90.0, gt=0)
     max_upload_bytes: int = 10 * 1024 * 1024
 

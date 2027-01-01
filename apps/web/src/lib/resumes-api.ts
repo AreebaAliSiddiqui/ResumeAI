@@ -1,3 +1,4 @@
+import { API_BASE } from '@/lib/api-base';
 import { translate } from '@/i18n/translate';
 import type { PrivacyReport } from './ai';
 import { offlineGeneration, saveOfflineResumes } from './offline-resumes';
@@ -371,10 +372,7 @@ export function createBlankDocument(): ResumeDocument {
   };
 }
 
-export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(
-  /\/$/,
-  '',
-);
+export { API_BASE };
 
 async function getToken(): Promise<string> {
   const response = await fetch('/api/auth/token');

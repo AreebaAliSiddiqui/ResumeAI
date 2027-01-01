@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
+import { API_BASE } from '@/lib/api-base';
 import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { translate } from '@/i18n/translate';
@@ -114,7 +115,7 @@ export default async function SharedResumePage({
   const page = await loadPage(slug);
   const { error: code } = await searchParams;
   const error = typeof code === 'string' ? ERRORS[code] : undefined;
-  const fontBase = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+  const fontBase = API_BASE;
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-bg)]">
