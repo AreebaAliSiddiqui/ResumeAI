@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { emailOTP, jwt, magicLink, twoFactor } from 'better-auth/plugins';
 import { Pool } from 'pg';
@@ -38,6 +39,11 @@ function getAuthSecret(): string {
     throw new Error('BETTER_AUTH_SECRET must be set in production.');
   }
   return LOCAL_DEV_SECRET;
+}
+
+/** The extension has its own tokens, which outlive the sessions of the user. */
+async function disconnectExtensions(userId: string): Promise<void> {
+  await pool?.query('DELETE FROM extension_tokens WHERE user_id = $1', [userId]);
 }
 
 export const auth = betterAuth({
@@ -109,9 +115,19 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
+    async onPasswordReset({ user }) {
+      await disconnectExtensions(user.id);
+    },
     async sendResetPassword({ user, url }) {
       await sendPasswordResetEmail(user.email, url);
     },
+  },
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== '/change-password' || isAPIError(ctx.context.returned)) return;
+      const user = ctx.context.session?.user;
+      if (user) await disconnectExtensions(user.id);
+    }),
   },
   emailVerification: {
     sendOnSignUp: true,

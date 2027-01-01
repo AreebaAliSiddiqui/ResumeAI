@@ -47,3 +47,6 @@ desktop.ini
 
 # Output of scripts/check_render_parity.py
 apps/api/parity/
+
+# Packages of the browser extension
+apps/extension/artifacts/

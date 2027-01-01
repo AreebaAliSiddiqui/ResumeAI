@@ -3,17 +3,19 @@
 import { Button, Input } from '@resumeai/ui';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState, type FormEvent } from 'react';
 
 import { AuthLayout } from '@/components/auth-layout';
 import { FormMessage } from '@/components/form-message';
 import { startNavigationProgress } from '@/components/navigation-progress';
 import { isCompleteOtp, OtpInput } from '@/components/otp-input';
 import { authClient } from '@/lib/auth-client';
+import { safeReturnPath, withReturnPath } from '@/lib/return-path';
 
-export default function TwoFactorPage() {
+function TwoFactorContent() {
   const router = useRouter();
+  const returnPath = safeReturnPath(useSearchParams().get('next'));
   const [code, setCode] = useState('');
   const [backupCode, setBackupCode] = useState('');
   const [useBackup, setUseBackup] = useState(false);
@@ -37,7 +39,7 @@ export default function TwoFactorPage() {
         return;
       }
       startNavigationProgress();
-      router.push('/app');
+      router.push(returnPath);
     } catch {
       setError('Unable to verify code. Please try again.');
     } finally {
@@ -112,7 +114,7 @@ export default function TwoFactorPage() {
 
         <div className="text-center">
           <Link
-            href="/sign-in"
+            href={withReturnPath('/sign-in', returnPath)}
             className="text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
           >
             Back to Sign In
@@ -120,5 +122,13 @@ export default function TwoFactorPage() {
         </div>
       </div>
     </AuthLayout>
+  );
+}
+
+export default function TwoFactorPage() {
+  return (
+    <Suspense>
+      <TwoFactorContent />
+    </Suspense>
   );
 }

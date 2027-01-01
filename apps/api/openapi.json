@@ -1364,6 +1364,20 @@
         "title": "CreateExportRequest",
         "type": "object"
       },
+      "CreateExtensionCodeRequest": {
+        "properties": {
+          "code_challenge": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Code Challenge",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code_challenge"
+        ],
+        "title": "CreateExtensionCodeRequest",
+        "type": "object"
+      },
       "CreateFactRequest": {
         "description": "A fact, with the question and requirement it answers when it came from Gap Coach.",
         "properties": {
@@ -2009,6 +2023,26 @@
         "title": "EducationItem",
         "type": "object"
       },
+      "ExchangeExtensionCodeRequest": {
+        "properties": {
+          "code": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "code_verifier": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Code Verifier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "code_verifier"
+        ],
+        "title": "ExchangeExtensionCodeRequest",
+        "type": "object"
+      },
       "ExportJobResponse": {
         "properties": {
           "job_id": {
@@ -2026,6 +2060,65 @@
           "status"
         ],
         "title": "ExportJobResponse",
+        "type": "object"
+      },
+      "ExtensionCodeResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "ExtensionCodeResponse",
+        "type": "object"
+      },
+      "ExtensionConnection": {
+        "description": "A connected browser, as shown to its owner.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "ExtensionConnection",
+        "type": "object"
+      },
+      "ExtensionTokenResponse": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "title": "ExtensionTokenResponse",
         "type": "object"
       },
       "FactBulletSchema": {
@@ -7342,6 +7435,202 @@
         "summary": "Score resume bullets, optionally against a saved job",
         "tags": [
           "bullets"
+        ]
+      }
+    },
+    "/v1/extension/codes": {
+      "post": {
+        "operationId": "post_code_v1_extension_codes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExtensionCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionCodeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve the extension and get a one-time code for it",
+        "tags": [
+          "extension"
+        ]
+      }
+    },
+    "/v1/extension/connections": {
+      "get": {
+        "operationId": "get_connections_v1_extension_connections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExtensionConnection"
+                  },
+                  "title": "Response Get Connections V1 Extension Connections Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List the browsers connected through the extension",
+        "tags": [
+          "extension"
+        ]
+      }
+    },
+    "/v1/extension/connections/{connection_id}": {
+      "delete": {
+        "operationId": "delete_connection_v1_extension_connections__connection_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect a browser",
+        "tags": [
+          "extension"
+        ]
+      }
+    },
+    "/v1/extension/jobs": {
+      "post": {
+        "operationId": "post_job_v1_extension_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobPostingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPostingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save a job from the extension, with the same import as POST /v1/jobs",
+        "tags": [
+          "extension"
+        ]
+      }
+    },
+    "/v1/extension/token": {
+      "delete": {
+        "operationId": "delete_token_v1_extension_token_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Revoke the extension token that signs this request",
+        "tags": [
+          "extension"
+        ]
+      },
+      "post": {
+        "operationId": "post_token_v1_extension_token_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeExtensionCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionTokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exchange a one-time code for a token that can only save jobs",
+        "tags": [
+          "extension"
         ]
       }
     },

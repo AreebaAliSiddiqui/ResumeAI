@@ -3,8 +3,8 @@
 import { Button, Input } from '@resumeai/ui';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState, type FormEvent } from 'react';
 
 import { AuthLayout } from '@/components/auth-layout';
 import { FormMessage } from '@/components/form-message';
@@ -12,9 +12,11 @@ import { startNavigationProgress } from '@/components/navigation-progress';
 import { OAuthButtons } from '@/components/oauth-buttons';
 import { TurnstileWidget } from '@/components/turnstile-widget';
 import { authClient } from '@/lib/auth-client';
+import { safeReturnPath, withReturnPath } from '@/lib/return-path';
 
-export default function SignUpPage() {
+function SignUpContent() {
   const router = useRouter();
+  const returnPath = safeReturnPath(useSearchParams().get('next'));
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,7 +44,9 @@ export default function SignUpPage() {
         return;
       }
       startNavigationProgress();
-      router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+      router.push(
+        withReturnPath(`/verify-email?email=${encodeURIComponent(email.trim())}`, returnPath),
+      );
     } catch {
       setError('Something went wrong. Please try again.');
     } finally {
@@ -139,15 +143,26 @@ export default function SignUpPage() {
           </Button>
         </form>
 
-        <OAuthButtons callbackURL="/app" />
+        <OAuthButtons callbackURL={returnPath} />
 
         <p className="text-center text-xs text-[var(--color-text-secondary)]">
           Already have an account?{' '}
-          <Link href="/sign-in" className="font-medium text-[var(--color-primary)] hover:underline">
+          <Link
+            href={withReturnPath('/sign-in', returnPath)}
+            className="font-medium text-[var(--color-primary)] hover:underline"
+          >
             Sign in
           </Link>
         </p>
       </div>
     </AuthLayout>
+  );
+}
+
+export default function SignUpPage() {
+  return (
+    <Suspense>
+      <SignUpContent />
+    </Suspense>
   );
 }

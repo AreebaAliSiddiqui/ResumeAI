@@ -22,6 +22,7 @@ from resumeai_api.routers.account import router as account_router
 from resumeai_api.routers.ai import router as ai_router
 from resumeai_api.routers.applications import router as applications_router
 from resumeai_api.routers.bullets import router as bullets_router
+from resumeai_api.routers.extension import router as extension_router
 from resumeai_api.routers.facts import router as facts_router
 from resumeai_api.routers.feature_flags import router as feature_flags_router
 from resumeai_api.routers.health import router as health_router
@@ -122,6 +123,7 @@ def create_app(
     app.include_router(facts_router)
     app.include_router(letters_router)
     app.include_router(jobs_router)
+    app.include_router(extension_router)
     app.include_router(applications_router)
     app.include_router(notifications_router)
     app.include_router(templates_router)

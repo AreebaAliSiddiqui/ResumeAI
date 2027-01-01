@@ -6,9 +6,12 @@ export const metadata: Metadata = { title: 'Review Resume' };
 
 export default async function ResumeDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ job?: string | string[] }>;
 }): Promise<React.ReactElement> {
   const { id } = await params;
-  return <ResumeReview resumeId={id} />;
+  const { job } = await searchParams;
+  return <ResumeReview resumeId={id} initialJobId={typeof job === 'string' ? job : ''} />;
 }

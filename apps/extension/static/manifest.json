@@ -1,0 +1,23 @@
+{
+  "manifest_version": 2,
+  "name": "Tailor Job Saver",
+  "version": "0.1.0",
+  "description": "Save the job posting you are reading to your Tailor library and open it in Match Radar.",
+  "icons": { "48": "icon.svg", "96": "icon.svg" },
+  "permissions": ["activeTab", "storage"],
+  "background": { "scripts": ["background.js"], "type": "module" },
+  "browser_action": {
+    "default_title": "Save this job to Tailor",
+    "default_icon": "icon.svg",
+    "default_popup": "popup.html"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{47a40bfb-fa88-4903-a278-7f3a2182e030}",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["authenticationInfo", "browsingActivity", "websiteContent"]
+      }
+    }
+  }
+}

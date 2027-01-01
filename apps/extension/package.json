@@ -1,0 +1,22 @@
+{
+  "name": "@resumeai/extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs",
+    "build:release": "node scripts/build.mjs --release",
+    "lint:addon": "web-ext lint --source-dir dist --warnings-as-errors",
+    "package": "web-ext build --source-dir dist --artifacts-dir artifacts --overwrite-dest --filename tailor-job-saver.zip",
+    "package:source": "cd ../.. && git archive --format=zip --output=apps/extension/artifacts/tailor-job-saver-source.zip HEAD apps/extension packages/ui/src/tokens.css package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json"
+  },
+  "devDependencies": {
+    "@types/firefox-webext-browser": "^143.0.1",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8",
+    "web-ext": "^10.10.0"
+  }
+}

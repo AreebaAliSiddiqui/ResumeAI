@@ -11,12 +11,15 @@ import { FormMessage } from '@/components/form-message';
 import { startNavigationProgress } from '@/components/navigation-progress';
 import { isCompleteOtp, OtpInput } from '@/components/otp-input';
 import { authClient } from '@/lib/auth-client';
+import { safeReturnPath, withReturnPath } from '@/lib/return-path';
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
 function VerifyEmailContent() {
   const router = useRouter();
-  const initialEmail = useSearchParams().get('email') ?? '';
+  const searchParams = useSearchParams();
+  const initialEmail = searchParams.get('email') ?? '';
+  const returnPath = safeReturnPath(searchParams.get('next'));
   const [email, setEmail] = useState(initialEmail);
   const [codeSent, setCodeSent] = useState(Boolean(initialEmail));
   const [code, setCode] = useState('');
@@ -83,7 +86,7 @@ function VerifyEmailContent() {
         return;
       }
       startNavigationProgress();
-      router.push('/app');
+      router.push(returnPath);
     } catch {
       setMessage({ tone: 'error', text: 'Unable to verify that code right now.' });
     } finally {
@@ -170,7 +173,7 @@ function VerifyEmailContent() {
             </button>
           ) : null}
           <Link
-            href="/sign-in"
+            href={withReturnPath('/sign-in', returnPath)}
             className="font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
           >
             Back to Sign In
