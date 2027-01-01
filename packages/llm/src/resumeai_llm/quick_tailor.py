@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable, Mapping
 from pydantic import BaseModel, Field
 
 from resumeai_llm.gateway import CallRecord, GatewayResult, LlmGateway
+from resumeai_llm.languages import describe_language
 from resumeai_llm.privacy import TOKEN_RE, header_length
 
 TASK = "quick_tailor"
@@ -38,6 +39,7 @@ def tailor_resume(
     resume: str,
     job_description: str,
     *,
+    language: str = "auto",
     known_names: Iterable[str] = (),
     deadline_seconds: float = 300.0,
     on_call: Callable[[CallRecord], None] | None = None,
@@ -45,7 +47,11 @@ def tailor_resume(
     """Tailor a resume. The output is plain text, with personal data restored."""
     result = gateway.run(
         TASK,
-        {"resume": resume, "job_description": job_description},
+        {
+            "language": describe_language(language),
+            "resume": resume,
+            "job_description": job_description,
+        },
         TailoredResume,
         resume_input="resume",
         known_names=known_names,

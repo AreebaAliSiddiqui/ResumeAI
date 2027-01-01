@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from resumeai_llm.gateway import CallRecord, GatewayResult, LlmGateway
+from resumeai_llm.languages import describe_language
 from resumeai_llm.truth_guard import FlagKind, SourceEvidence, TruthFlag
 
 PROPOSALS_TASK = "tailor_run"
@@ -99,6 +100,7 @@ def generate_tailor_proposals(
     *,
     tone: str = "balanced",
     length: str = "same",
+    language: str = "auto",
     known_names: Iterable[str] = (),
     deadline_seconds: float = 300.0,
     on_call: Callable[[CallRecord], None] | None = None,
@@ -123,6 +125,7 @@ def generate_tailor_proposals(
         {
             "tone": tone,
             "length": length,
+            "language": describe_language(language),
             "job_description": job_description,
             "targets_json": json.dumps(targets_payload, ensure_ascii=False),
         },

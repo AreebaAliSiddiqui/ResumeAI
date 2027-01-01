@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import HTTPException, status
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
+from resumeai_llm.languages import TailorLanguage
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -26,6 +27,9 @@ class CreateTailorJobRequest(BaseModel):
     job_description: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=20, max_length=15000)
     ]
+    language: TailorLanguage = Field(
+        default="auto", description="Keeps the language of the resume by default."
+    )
 
 
 class TailorOutputFile(BaseModel):
@@ -148,6 +152,7 @@ def create_tailor_job(
             "object_key": file_record.object_key,
             "original_filename": file_record.original_filename,
             "job_description": payload.job_description,
+            "language": payload.language,
             # The worker gives the run back if the job fails.
             "quota_day": quota_day.isoformat(),
             "queued_at": datetime.now(UTC).isoformat(),

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { browserTimeZone } from '@/lib/applications';
 import type { NotificationPreferences } from '@/lib/notifications-api';
+import { render } from '@/test/render';
 import { NotificationSettings } from './notification-settings';
 
 let stored: NotificationPreferences;

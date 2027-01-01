@@ -32,6 +32,9 @@ class Letter(UUIDTimestampMixin, UserOwnedMixin, Base):
     kind: Mapped[str] = mapped_column(String(16), nullable=False)
     tone: Mapped[str] = mapped_column(String(16), nullable=False)
     length: Mapped[str] = mapped_column(String(16), nullable=False)
+    language: Mapped[str] = mapped_column(
+        String(8), nullable=False, default="en", server_default="en"
+    )
     subject: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     # A cover letter has one paragraph per line, with inline HTML. Messages are plain text.
     body: Mapped[str] = mapped_column(Text, nullable=False)

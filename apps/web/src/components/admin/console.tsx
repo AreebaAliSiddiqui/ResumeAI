@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { cn } from '@resumeai/ui';
 
 import { ADMIN_SECTIONS, adminHref, type AdminSection } from '@/lib/admin';
@@ -22,13 +23,14 @@ const CONTENT: Record<AdminSection, React.ComponentType> = {
 };
 
 export function AdminConsole({ section }: { section: AdminSection }): React.ReactElement {
+  const t = useTranslations('AdminConsole');
   const Content = CONTENT[section];
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text)] sm:text-3xl">
-        Admin console
+        {t('adminConsole')}
       </h1>
-      <nav aria-label="Admin sections">
+      <nav aria-label={t('adminSections')}>
         <ul className="flex flex-wrap gap-1.5">
           {ADMIN_SECTIONS.map(({ slug, label }) => (
             <li key={slug}>

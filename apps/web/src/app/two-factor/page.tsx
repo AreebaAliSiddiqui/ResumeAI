@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Button, Input } from '@resumeai/ui';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
@@ -14,6 +15,7 @@ import { authClient } from '@/lib/auth-client';
 import { safeReturnPath, withReturnPath } from '@/lib/return-path';
 
 function TwoFactorContent() {
+  const t = useTranslations('PageTwoFactor');
   const router = useRouter();
   const returnPath = safeReturnPath(useSearchParams().get('next'));
   const [code, setCode] = useState('');
@@ -33,15 +35,15 @@ function TwoFactorContent() {
       if (result.error) {
         setError(
           result.error.status === 401 && result.error.code === 'INVALID_TWO_FACTOR_COOKIE'
-            ? 'Your sign-in attempt has expired. Go back and sign in again.'
-            : result.error.message || 'Invalid verification code.',
+            ? t('yourSignInAttemptHasExpired')
+            : result.error.message || t('invalidVerificationCode'),
         );
         return;
       }
       startNavigationProgress();
       router.push(returnPath);
     } catch {
-      setError('Unable to verify code. Please try again.');
+      setError(t('unableToVerifyCodePleaseTry'));
     } finally {
       setSubmitting(false);
     }
@@ -55,12 +57,10 @@ function TwoFactorContent() {
             <ShieldCheck className="h-5 w-5" />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-            Two-Factor Authentication
+            {t('twoFactorAuthentication')}
           </h1>
           <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">
-            {useBackup
-              ? 'Enter one of your recovery backup codes.'
-              : 'Enter the 6-digit code from your authenticator app.'}
+            {useBackup ? t('enterOneOfYourRecoveryBackup') : t('enterThe6DigitCodeFrom')}
           </p>
         </div>
 
@@ -68,14 +68,14 @@ function TwoFactorContent() {
           {useBackup ? (
             <div>
               <label htmlFor="backup-code" className="mb-1.5 block text-xs font-medium">
-                Backup code
+                {t('backupCode')}
               </label>
               <Input
                 id="backup-code"
                 type="text"
                 required
                 autoComplete="off"
-                placeholder="xxxxx-xxxxx"
+                placeholder={t('xxxxxXxxxx')}
                 value={backupCode}
                 onChange={(e) => {
                   setBackupCode(e.target.value);
@@ -96,7 +96,7 @@ function TwoFactorContent() {
               }}
               className="text-xs font-medium text-[var(--color-primary)] hover:underline"
             >
-              {useBackup ? 'Use authenticator app code' : 'Use a backup code'}
+              {useBackup ? t('useAuthenticatorAppCode') : t('useABackupCode')}
             </button>
           </div>
 
@@ -107,7 +107,7 @@ function TwoFactorContent() {
             disabled={submitting || (!useBackup && !isCompleteOtp(code))}
             className="w-full justify-center gap-2"
           >
-            <span>{submitting ? 'Verifying...' : 'Verify'}</span>
+            <span>{submitting ? t('verifying') : t('verify')}</span>
             <ArrowRight className="h-4 w-4" />
           </Button>
         </form>
@@ -117,7 +117,7 @@ function TwoFactorContent() {
             href={withReturnPath('/sign-in', returnPath)}
             className="text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
           >
-            Back to Sign In
+            {t('backToSignIn')}
           </Link>
         </div>
       </div>

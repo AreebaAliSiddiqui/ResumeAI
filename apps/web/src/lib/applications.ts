@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/translate';
 import {
   APPLICATION_STATUSES,
   type ApplicationStatus,
@@ -6,18 +7,34 @@ import {
 } from './applications-api';
 
 export const STATUS_LABELS: Record<ApplicationStatus, string> = {
-  saved: 'Saved',
-  applied: 'Applied',
-  interview: 'Interview',
-  offer: 'Offer',
-  rejected: 'Rejected',
+  get saved() {
+    return translate('LibApplications.saved');
+  },
+  get applied() {
+    return translate('LibApplications.applied');
+  },
+  get interview() {
+    return translate('LibApplications.interview');
+  },
+  get offer() {
+    return translate('LibApplications.offer');
+  },
+  get rejected() {
+    return translate('LibApplications.rejected');
+  },
 };
 
 export const PERIOD_LABELS: Record<SalaryPeriod, string> = {
-  year: 'per year',
+  get year() {
+    return translate('LibApplications.perYear');
+  },
   month: 'per month',
-  day: 'per day',
-  hour: 'per hour',
+  get day() {
+    return translate('LibApplications.perDay');
+  },
+  get hour() {
+    return translate('LibApplications.perHour');
+  },
 };
 
 export type SortKey = 'job' | 'status' | 'applied' | 'follow_up' | 'salary' | 'updated';
@@ -85,7 +102,12 @@ export function formatSalary(
     value.toLocaleString(),
   );
   if (amounts.length === 0) return '';
-  const prefix = low === null ? 'Up to ' : high === null ? 'From ' : '';
+  const prefix =
+    low === null
+      ? translate('LibApplications.upTo')
+      : high === null
+        ? translate('LibApplications.from')
+        : '';
   const period = item.salary_period ? ` ${PERIOD_LABELS[item.salary_period]}` : '';
   return `${prefix}${currency ? `${currency} ` : ''}${amounts.join(' – ')}${period}`;
 }

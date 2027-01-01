@@ -37,6 +37,7 @@ def tailor_resume_text(
     settings: WorkerSettings,
     gateway: LlmGateway,
     *,
+    language: str = "auto",
     known_names: Iterable[str] = (),
     on_call: Callable[[CallRecord], None] | None = None,
 ) -> TailoredText:
@@ -53,6 +54,7 @@ def tailor_resume_text(
             gateway,
             resume_text,
             job_description,
+            language=language,
             known_names=known_names,
             deadline_seconds=DEADLINE_SECONDS,
             on_call=on_call,

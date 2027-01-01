@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Button, Input, Tabs, TabsContent, TabsList, TabsTrigger } from '@resumeai/ui';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
@@ -16,6 +17,7 @@ import { describeAuthError } from '@/lib/auth-errors';
 import { safeReturnPath, withReturnPath } from '@/lib/return-path';
 
 function SignInContent() {
+  const t = useTranslations('PageSignIn');
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnPath = safeReturnPath(searchParams.get('next'));
@@ -58,7 +60,7 @@ function SignInContent() {
           );
           return;
         }
-        setError(result.error.message || 'Invalid email or password.');
+        setError(result.error.message || t('invalidEmailOrPassword'));
         return;
       }
       startNavigationProgress();
@@ -66,7 +68,7 @@ function SignInContent() {
         'twoFactorRedirect' in result.data ? withReturnPath('/two-factor', returnPath) : returnPath,
       );
     } catch {
-      setError('Unable to sign in right now.');
+      setError(t('unableToSignInRightNow'));
     } finally {
       setSubmitting(false);
       setAttempt((prev) => prev + 1);
@@ -87,12 +89,12 @@ function SignInContent() {
         turnstileToken ? { headers: { 'x-turnstile-token': turnstileToken } } : undefined,
       );
       if (result.error) {
-        setError(result.error.message || 'Failed to send magic link.');
+        setError(result.error.message || t('failedToSendMagicLink'));
         return;
       }
       setMagicSent(true);
     } catch {
-      setError('Unable to send magic link right now.');
+      setError(t('unableToSendMagicLinkRight'));
     } finally {
       setSubmitting(false);
       setAttempt((prev) => prev + 1);
@@ -104,31 +106,31 @@ function SignInContent() {
       <div className="space-y-6">
         <div className="text-center">
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-            Welcome back
+            {t('welcomeBack')}
           </h1>
           <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">
-            Sign in to continue to Tailor.
+            {t('signInToContinueToTailor')}
           </p>
         </div>
 
         <Tabs defaultValue="password" className="w-full" onValueChange={clearMessages}>
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="password">Email &amp; Password</TabsTrigger>
-            <TabsTrigger value="magic">Magic Link</TabsTrigger>
+            <TabsTrigger value="password">{t('emailPassword')}</TabsTrigger>
+            <TabsTrigger value="magic">{t('magicLink')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="password" className="mt-4">
             <form onSubmit={(e) => void handlePasswordSignIn(e)} className="space-y-4">
               <div>
                 <label htmlFor="signin-email" className="mb-1.5 block text-xs font-medium">
-                  Email address
+                  {t('emailAddress')}
                 </label>
                 <Input
                   id="signin-email"
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder="you@example.com"
+                  placeholder={t('youExampleCom')}
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -139,13 +141,13 @@ function SignInContent() {
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
                   <label htmlFor="signin-password" className="text-xs font-medium">
-                    Password
+                    {t('password')}
                   </label>
                   <Link
                     href="/forgot-password"
                     className="text-xs font-medium text-[var(--color-primary)] hover:underline"
                   >
-                    Forgot password?
+                    {t('forgotPassword')}
                   </Link>
                 </div>
                 <div className="relative">
@@ -154,7 +156,7 @@ function SignInContent() {
                     type={showPassword ? 'text' : 'password'}
                     required
                     autoComplete="current-password"
-                    placeholder="Enter your password"
+                    placeholder={t('enterYourPassword')}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -166,7 +168,7 @@ function SignInContent() {
                     onClick={() => {
                       setShowPassword((prev) => !prev);
                     }}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('hidePassword') : t('showPassword')}
                     className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -177,15 +179,13 @@ function SignInContent() {
               <TurnstileWidget onTokenChange={setTurnstileToken} attempt={attempt} />
 
               {passwordReset ? (
-                <FormMessage tone="success">
-                  Your password was updated. Sign in with your new password.
-                </FormMessage>
+                <FormMessage tone="success">{t('yourPasswordWasUpdatedSignIn')}</FormMessage>
               ) : null}
 
               {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
               <Button type="submit" disabled={submitting} className="w-full justify-center gap-2">
-                <span>{submitting ? 'Signing In...' : 'Sign In'}</span>
+                <span>{submitting ? t('signingIn') : t('signIn')}</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </form>
@@ -195,14 +195,14 @@ function SignInContent() {
             <form onSubmit={(e) => void handleMagicLink(e)} className="space-y-4">
               <div>
                 <label htmlFor="magic-email" className="mb-1.5 block text-xs font-medium">
-                  Email address
+                  {t('emailAddress')}
                 </label>
                 <Input
                   id="magic-email"
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder="you@example.com"
+                  placeholder={t('youExampleCom')}
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -213,15 +213,13 @@ function SignInContent() {
               <TurnstileWidget onTokenChange={setTurnstileToken} attempt={attempt} />
 
               {magicSent ? (
-                <FormMessage tone="success">
-                  Magic link sent! Check your inbox to sign in.
-                </FormMessage>
+                <FormMessage tone="success">{t('magicLinkSentCheckYourInbox')}</FormMessage>
               ) : null}
 
               {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
               <Button type="submit" disabled={submitting} className="w-full justify-center gap-2">
-                <span>{submitting ? 'Sending...' : 'Send Magic Link'}</span>
+                <span>{submitting ? t('sending') : t('sendMagicLink')}</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </form>
@@ -231,12 +229,12 @@ function SignInContent() {
         <OAuthButtons callbackURL={returnPath} />
 
         <p className="text-center text-xs text-[var(--color-text-secondary)]">
-          Don&apos;t have an account?{' '}
+          {t('dontHaveAnAccount')}{' '}
           <Link
             href={withReturnPath('/sign-up', returnPath)}
             className="font-medium text-[var(--color-primary)] hover:underline"
           >
-            Sign up
+            {t('signUp')}
           </Link>
         </p>
       </div>

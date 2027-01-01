@@ -97,8 +97,15 @@ def test_personal_data_is_hidden_and_the_result_reports_it() -> None:
     assert "Jane" not in result["privacy"]["sent_text"]
 
     [call] = [params for sql, params in statements if "INSERT INTO llm_calls" in sql]
-    assert call[3:8] == ("quick_tailor", "v1", "fake", "fake-1", "ok")
+    assert call[3:8] == ("quick_tailor", "v2", "fake", "fake-1", "ok")
     assert call[9:] == (100, 50)
+
+
+def test_the_job_says_which_language_to_write() -> None:
+    for payload, name in (({"language": "es"}, "Spanish"), ({}, "The language of the resume")):
+        provider = _Provider(_reply("[PERSON_1]\n[EMAIL_1] | [PHONE_1]"))
+        _run(provider, **payload)
+        assert f"<language>{name}</language>" in str(provider.requests[0])
 
 
 def test_busy_providers_put_the_job_back_in_the_queue() -> None:

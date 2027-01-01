@@ -1,19 +1,32 @@
+import { translate } from '@/i18n/translate';
 import type { Fact, InterviewQuestion } from './facts-api';
 import { createStableId, type BulletItem, type ResumeDocument } from './resumes-api';
 
 /** Asked for every missing requirement. The wording is stored with the fact, and finds it again. */
 export const COACH_QUESTIONS = [
   {
-    question: 'Where have you done something like this, even in part?',
-    hint: 'A job, project, course or volunteering all count. Name the work and when it was.',
+    get question() {
+      return translate('LibGapCoach.whereHaveYouDoneSomethingLike');
+    },
+    get hint() {
+      return translate('LibGapCoach.aJobProjectCourseOrVolunteering');
+    },
   },
   {
-    question: 'What did you do yourself?',
-    hint: 'Name the tools you used and the steps you took. Say so if you only helped.',
+    get question() {
+      return translate('LibGapCoach.whatDidYouDoYourself');
+    },
+    get hint() {
+      return translate('LibGapCoach.nameTheToolsYouUsedAnd');
+    },
   },
   {
-    question: 'What came of it?',
-    hint: 'Add a real number if you know one, such as time saved or people helped. Do not guess.',
+    get question() {
+      return translate('LibGapCoach.whatCameOfIt');
+    },
+    get hint() {
+      return translate('LibGapCoach.addARealNumberIfYou');
+    },
   },
 ] as const;
 
@@ -52,15 +65,18 @@ export function listBulletTargets(doc: ResumeDocument): BulletTarget[] {
   return [
     ...doc.work.map((entry, i) => ({
       value: `work:${entry.id}`,
-      label: name([entry.position, entry.name], `Role ${String(i + 1)}`),
+      label: name([entry.position, entry.name], translate('LibGapCoach.roleI', { i: i + 1 })),
     })),
     ...doc.projects.map((entry, i) => ({
       value: `projects:${entry.id}`,
-      label: name([entry.name], `Project ${String(i + 1)}`),
+      label: name([entry.name], translate('LibGapCoach.projectI', { i: i + 1 })),
     })),
     ...doc.volunteer.map((entry, i) => ({
       value: `volunteer:${entry.id}`,
-      label: name([entry.position, entry.organization], `Volunteer ${String(i + 1)}`),
+      label: name(
+        [entry.position, entry.organization],
+        translate('LibGapCoach.volunteerI', { i: i + 1 }),
+      ),
     })),
   ];
 }

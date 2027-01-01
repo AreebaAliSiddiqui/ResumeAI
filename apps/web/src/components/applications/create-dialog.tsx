@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import {
@@ -33,6 +34,7 @@ function CreateForm({
   onCreated: (created: ApplicationDetail) => void;
   onCancel: () => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsCreateDialog');
   const [query, setQuery] = React.useState('');
   const [jobId, setJobId] = React.useState('');
   const [status, setStatus] = React.useState<ApplicationStatus>('saved');
@@ -55,7 +57,7 @@ function CreateForm({
     try {
       onCreated(await createApplication(jobId, status));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not add the application.');
+      setError(err instanceof Error ? err.message : t('couldNotAddTheApplication'));
       setSaving(false);
     }
   }
@@ -64,29 +66,27 @@ function CreateForm({
     <form className="mt-4 space-y-4" onSubmit={(event) => void handleSubmit(event)}>
       {jobs.isError ? (
         <div className="space-y-3">
-          <FormMessage tone="error">Could not load your saved jobs.</FormMessage>
+          <FormMessage tone="error">{t('couldNotLoadYourSavedJobs')}</FormMessage>
           <Button
             size="sm"
             variant="outline"
             loading={jobs.isFetching}
             onClick={() => void jobs.refetch()}
           >
-            Try again
+            {t('tryAgain')}
           </Button>
         </div>
       ) : !jobs.data ? (
-        <p className="text-sm text-[var(--color-text-secondary)]">Loading saved jobs…</p>
+        <p className="text-sm text-[var(--color-text-secondary)]">{t('loadingSavedJobs')}</p>
       ) : available.length === 0 ? (
         <p className="text-sm text-[var(--color-text-secondary)]">
-          {jobs.data.length === 0
-            ? 'You have no saved jobs yet. Import one first.'
-            : 'All your saved jobs are already in the tracker. Import another one first.'}
+          {jobs.data.length === 0 ? t('youHaveNoSavedJobsYet') : t('allYourSavedJobsAreAlready')}
         </p>
       ) : (
         <>
           <Input
-            aria-label="Search saved jobs"
-            placeholder="Search saved jobs…"
+            aria-label={t('searchSavedJobs')}
+            placeholder={t('searchSavedJobs2')}
             leadingIcon={<Search className="h-4 w-4" />}
             value={query}
             onChange={(event) => {
@@ -95,7 +95,7 @@ function CreateForm({
           />
           <fieldset className="min-w-0">
             <legend className="mb-1 text-xs font-medium text-[var(--color-text-secondary)]">
-              Saved job
+              {t('savedJob')}
             </legend>
             <div className="max-h-56 space-y-1 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--color-border)] p-1">
               {shown.map((job) => (
@@ -125,28 +125,30 @@ function CreateForm({
               ))}
               {shown.length === 0 ? (
                 <p className="px-3 py-2 text-sm text-[var(--color-text-secondary)]">
-                  No saved jobs match your search.
+                  {t('noSavedJobsMatchYourSearch')}
                 </p>
               ) : null}
             </div>
           </fieldset>
           <div>
-            <p className="mb-1 text-xs font-medium text-[var(--color-text-secondary)]">Status</p>
-            <StatusSelect value={status} label="Status" onChange={setStatus} />
+            <p className="mb-1 text-xs font-medium text-[var(--color-text-secondary)]">
+              {t('status')}
+            </p>
+            <StatusSelect value={status} label={t('status')} onChange={setStatus} />
           </div>
         </>
       )}
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
       <DialogFooter>
         <Button variant="outline" disabled={saving} onClick={onCancel}>
-          Cancel
+          {t('cancel')}
         </Button>
         <Button asChild variant="outline">
-          <Link href="/app/jobs">Import a job</Link>
+          <Link href="/app/jobs">{t('importAJob')}</Link>
         </Button>
         {available.length > 0 ? (
           <Button type="submit" loading={saving} disabled={!jobId}>
-            Add application
+            {t('addApplication')}
           </Button>
         ) : null}
       </DialogFooter>
@@ -165,14 +167,13 @@ export function CreateApplicationDialog({
   trackedJobIds: ReadonlySet<string>;
   onCreated: (created: ApplicationDetail) => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsCreateDialog');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader className="pr-8">
-          <DialogTitle>Add an application</DialogTitle>
-          <DialogDescription>
-            Choose the saved job. The resume you last tailored for it is linked for you.
-          </DialogDescription>
+          <DialogTitle>{t('addAnApplication')}</DialogTitle>
+          <DialogDescription>{t('chooseTheSavedJobTheResume')}</DialogDescription>
         </DialogHeader>
         <CreateForm
           trackedJobIds={trackedJobIds}

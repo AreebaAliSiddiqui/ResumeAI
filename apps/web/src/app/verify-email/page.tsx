@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Button, Input } from '@resumeai/ui';
 import { ArrowRight, Mail } from 'lucide-react';
 import Link from 'next/link';
@@ -16,6 +17,7 @@ import { safeReturnPath, withReturnPath } from '@/lib/return-path';
 const RESEND_COOLDOWN_SECONDS = 30;
 
 function VerifyEmailContent() {
+  const t = useTranslations('PageVerifyEmail');
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialEmail = searchParams.get('email') ?? '';
@@ -48,7 +50,7 @@ function VerifyEmailContent() {
         type: 'email-verification',
       });
       if (result.error) {
-        setMessage({ tone: 'error', text: result.error.message || 'Unable to send a code.' });
+        setMessage({ tone: 'error', text: result.error.message || t('unableToSendACode') });
         return;
       }
       setCode('');
@@ -56,10 +58,10 @@ function VerifyEmailContent() {
       setCooldown(RESEND_COOLDOWN_SECONDS);
       setMessage({
         tone: 'success',
-        text: 'If that address needs verifying, a new code is on its way.',
+        text: t('ifThatAddressNeedsVerifyingA'),
       });
     } catch {
-      setMessage({ tone: 'error', text: 'Unable to send a code right now.' });
+      setMessage({ tone: 'error', text: t('unableToSendACodeRight') });
     } finally {
       setPending(null);
     }
@@ -76,19 +78,19 @@ function VerifyEmailContent() {
           tone: 'error',
           text:
             result.error.code === 'INVALID_OTP'
-              ? 'That code is incorrect or was already used.'
+              ? t('thatCodeIsIncorrectOrWas')
               : result.error.code === 'OTP_EXPIRED'
-                ? 'That code has expired. Request a new one.'
+                ? t('thatCodeHasExpiredRequestA')
                 : result.error.code === 'TOO_MANY_ATTEMPTS'
-                  ? 'Too many incorrect attempts. Request a new code.'
-                  : result.error.message || 'Unable to verify that code.',
+                  ? t('tooManyIncorrectAttemptsRequestA')
+                  : result.error.message || t('unableToVerifyThatCode'),
         });
         return;
       }
       startNavigationProgress();
       router.push(returnPath);
     } catch {
-      setMessage({ tone: 'error', text: 'Unable to verify that code right now.' });
+      setMessage({ tone: 'error', text: t('unableToVerifyThatCodeRight') });
     } finally {
       setPending(null);
     }
@@ -107,16 +109,16 @@ function VerifyEmailContent() {
             <Mail className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-            {codeSent ? 'Check your email' : 'Verify your email'}
+            {codeSent ? t('checkYourEmail') : t('verifyYourEmail')}
           </h1>
           <p className="mt-1.5 max-w-full break-words text-sm text-[var(--color-text-secondary)]">
             {codeSent ? (
               <>
-                Enter the 6-digit code we sent to{' '}
+                {t('enterThe6DigitCodeWe')}{' '}
                 <span className="font-medium text-[var(--color-text)]">{email}</span>
               </>
             ) : (
-              'Enter your email and we’ll send you a 6-digit code.'
+              t('enterYourEmailAndWeLl')
             )}
           </p>
         </div>
@@ -127,14 +129,14 @@ function VerifyEmailContent() {
           ) : (
             <div>
               <label htmlFor="verify-email" className="mb-1.5 block text-xs font-medium">
-                Email address
+                {t('emailAddress')}
               </label>
               <Input
                 id="verify-email"
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder={t('youExampleCom')}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -152,11 +154,11 @@ function VerifyEmailContent() {
           >
             {codeSent
               ? pending === 'verify'
-                ? 'Verifying...'
-                : 'Verify Email'
+                ? t('verifying')
+                : t('verifyEmail')
               : pending === 'send'
-                ? 'Sending...'
-                : 'Send Code'}
+                ? t('sending')
+                : t('sendCode')}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </form>
@@ -169,14 +171,14 @@ function VerifyEmailContent() {
               onClick={() => void sendCode()}
               className="font-medium text-[var(--color-primary)] hover:underline disabled:cursor-not-allowed disabled:text-[var(--color-text-secondary)] disabled:no-underline"
             >
-              {cooldown > 0 ? `Resend code in ${String(cooldown)}s` : 'Resend code'}
+              {cooldown > 0 ? t('resendCodeInCooldownS', { cooldown }) : t('resendCode')}
             </button>
           ) : null}
           <Link
             href={withReturnPath('/sign-in', returnPath)}
             className="font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
           >
-            Back to Sign In
+            {t('backToSignIn')}
           </Link>
         </div>
       </div>

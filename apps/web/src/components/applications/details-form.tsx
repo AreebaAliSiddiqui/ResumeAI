@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import {
   Button,
@@ -89,16 +91,17 @@ function toChange(item: ApplicationDetail, values: Values): ApplicationChange {
 function findProblem(values: Values): string | null {
   for (const text of [values.salaryMin, values.salaryMax]) {
     if (text !== '' && (!/^\d+$/.test(text) || Number(text) > APPLICATION_LIMITS.salary)) {
-      return 'Enter the salary as a whole number.';
+      return translate('ApplicationsDetailsForm.enterTheSalaryAsAWhole');
     }
   }
   if (values.salaryMin && values.salaryMax && Number(values.salaryMin) > Number(values.salaryMax)) {
-    return 'The lowest salary cannot be more than the highest.';
+    return translate('ApplicationsDetailsForm.theLowestSalaryCannotBeMore');
   }
   if (values.currency.trim() && !/^[a-z]{3}$/i.test(values.currency.trim())) {
-    return 'Enter the currency as three letters, such as USD.';
+    return translate('ApplicationsDetailsForm.enterTheCurrencyAsThreeLetters');
   }
-  if (values.resumeId !== NONE && values.versionId === NONE) return 'Choose a resume version.';
+  if (values.resumeId !== NONE && values.versionId === NONE)
+    return translate('ApplicationsDetailsForm.chooseAResumeVersion');
   return null;
 }
 
@@ -109,6 +112,7 @@ function ResumeFields({
   values: Values;
   onChange: (change: Partial<Values>) => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsDetailsForm');
   const { resumeId, versionId } = values;
   const resumes = useQuery({ queryKey: ['resumes'], queryFn: listResumes });
   const versions = useQuery({
@@ -126,20 +130,20 @@ function ResumeFields({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="min-w-0">
-        <p className={LABEL}>Resume</p>
+        <p className={LABEL}>{t('resume')}</p>
         <Select
           value={resumeId}
           onValueChange={(value) => {
             onChange({ resumeId: value, versionId: NONE });
           }}
         >
-          <SelectTrigger aria-label="Resume">
+          <SelectTrigger aria-label={t('resume')}>
             <span className="truncate">
-              <SelectValue placeholder={resumes.isPending ? 'Loading…' : 'Choose a resume'} />
+              <SelectValue placeholder={resumes.isPending ? t('loading') : t('chooseAResume')} />
             </span>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NONE}>None</SelectItem>
+            <SelectItem value={NONE}>{t('none')}</SelectItem>
             {resumes.data?.map((resume) => (
               <SelectItem key={resume.id} value={resume.id}>
                 {resume.title}
@@ -149,7 +153,7 @@ function ResumeFields({
         </Select>
       </div>
       <div className="min-w-0">
-        <p className={LABEL}>Version</p>
+        <p className={LABEL}>{t('version')}</p>
         <Select
           value={versionId}
           disabled={resumeId === NONE || !versions.data}
@@ -157,18 +161,21 @@ function ResumeFields({
             onChange({ versionId: value });
           }}
         >
-          <SelectTrigger aria-label="Resume version">
+          <SelectTrigger aria-label={t('resumeVersion')}>
             <span className="truncate">
               <SelectValue />
             </span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={NONE} disabled>
-              {resumeId !== NONE && versions.isPending ? 'Loading…' : 'None'}
+              {resumeId !== NONE && versions.isPending ? t('loading') : t('none')}
             </SelectItem>
             {versions.data?.map((version) => (
               <SelectItem key={version.id} value={version.id}>
-                Version {version.version}, {new Date(version.created_at).toLocaleDateString()}
+                {t('versionVersionValue', {
+                  version: version.version,
+                  value: new Date(version.created_at).toLocaleDateString(),
+                })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -176,7 +183,7 @@ function ResumeFields({
       </div>
       {resumes.isError || versions.isError ? (
         <div className="sm:col-span-2">
-          <FormMessage tone="error">Could not load your resumes. Reopen this panel.</FormMessage>
+          <FormMessage tone="error">{t('couldNotLoadYourResumesReopen')}</FormMessage>
         </div>
       ) : null}
     </div>
@@ -194,6 +201,7 @@ export function DetailsForm({
   onSave: (change: ApplicationChange) => Promise<void>;
   onDirtyChange: (dirty: boolean) => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsDetailsForm');
   const [values, setValues] = React.useState(() => toValues(item));
   const [saving, setSaving] = React.useState(false);
   const [message, setMessage] = React.useState<{ tone: 'error' | 'success'; text: string } | null>(
@@ -241,11 +249,11 @@ export function DetailsForm({
     setMessage(null);
     try {
       await onSave(change);
-      setMessage({ tone: 'success', text: 'Changes saved.' });
+      setMessage({ tone: 'success', text: t('changesSaved') });
     } catch (err: unknown) {
       setMessage({
         tone: 'error',
-        text: err instanceof Error ? err.message : 'Could not save the changes.',
+        text: err instanceof Error ? err.message : t('couldNotSaveTheChanges'),
       });
     } finally {
       setSaving(false);
@@ -255,10 +263,10 @@ export function DetailsForm({
   return (
     <form noValidate className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
       <div>
-        <p className={LABEL}>Status</p>
+        <p className={LABEL}>{t('status')}</p>
         <StatusSelect
           value={values.status}
-          label="Status"
+          label={t('status')}
           onChange={(status) => {
             update({ status });
           }}
@@ -267,13 +275,13 @@ export function DetailsForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor={`${id}-applied`} className={LABEL}>
-            Applied on
+            {t('appliedOn')}
           </label>
           <Input type="date" max={today} {...field('applied')} />
         </div>
         <div>
           <label htmlFor={`${id}-responded`} className={LABEL}>
-            Response on
+            {t('responseOn')}
           </label>
           <Input
             type="date"
@@ -285,41 +293,39 @@ export function DetailsForm({
         </div>
       </div>
       {clearsHistory ? (
-        <p className="text-xs text-[var(--color-warning)]">
-          Clearing the date you applied also clears the response date and the saved cover letter.
-        </p>
+        <p className="text-xs text-[var(--color-warning)]">{t('clearingTheDateYouAppliedAlso')}</p>
       ) : null}
       <div>
         <label htmlFor={`${id}-followUp`} className={LABEL}>
-          Follow up on
+          {t('followUpOn')}
         </label>
         <Input type="date" min={today} aria-describedby={`${id}-hint`} {...field('followUp')} />
         <p id={`${id}-hint`} className="mt-1 text-xs text-[var(--color-text-secondary)]">
-          The reminder comes at 09:00 on that day ({timeZone.replaceAll('_', ' ')}).
+          {t('theReminderComesAt0900', { timeZone: timeZone.replaceAll('_', ' ') })}
         </p>
       </div>
       <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <legend className="sr-only">Salary</legend>
+        <legend className="sr-only">{t('salary')}</legend>
         <div>
           <label htmlFor={`${id}-salaryMin`} className={LABEL}>
-            Salary from
+            {t('salaryFrom')}
           </label>
           <Input inputMode="numeric" {...field('salaryMin')} />
         </div>
         <div>
           <label htmlFor={`${id}-salaryMax`} className={LABEL}>
-            Salary to
+            {t('salaryTo')}
           </label>
           <Input inputMode="numeric" {...field('salaryMax')} />
         </div>
         <div>
           <label htmlFor={`${id}-currency`} className={LABEL}>
-            Currency
+            {t('currency')}
           </label>
           <Input
             id={`${id}-currency`}
             maxLength={3}
-            placeholder="e.g. USD"
+            placeholder={t('eGUsd')}
             autoCapitalize="characters"
             value={values.currency}
             onChange={(event) => {
@@ -328,18 +334,18 @@ export function DetailsForm({
           />
         </div>
         <div>
-          <p className={LABEL}>Paid</p>
+          <p className={LABEL}>{t('paid')}</p>
           <Select
             value={values.period}
             onValueChange={(period) => {
               update({ period });
             }}
           >
-            <SelectTrigger aria-label="Salary period">
+            <SelectTrigger aria-label={t('salaryPeriod')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>Not set</SelectItem>
+              <SelectItem value={NONE}>{t('notSet')}</SelectItem>
               {SALARY_PERIODS.map((period) => (
                 <SelectItem key={period} value={period}>
                   {PERIOD_LABELS[period]}
@@ -353,7 +359,7 @@ export function DetailsForm({
       {message ? <FormMessage tone={message.tone}>{message.text}</FormMessage> : null}
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={saving} disabled={!dirty}>
-          Save changes
+          {t('saveChanges')}
         </Button>
         <Button
           size="sm"
@@ -363,7 +369,7 @@ export function DetailsForm({
             setValues(toValues(item));
           }}
         >
-          Undo
+          {t('undo')}
         </Button>
       </div>
     </form>

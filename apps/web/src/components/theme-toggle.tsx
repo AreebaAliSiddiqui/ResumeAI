@@ -1,11 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { Moon, Sun } from 'lucide-react';
 import { cn } from '@resumeai/ui/utils';
 import { useTheme } from './providers';
 
 export function ThemeToggle({ className }: { className?: string }): React.ReactElement {
+  const t = useTranslations('ThemeToggle');
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -13,7 +15,7 @@ export function ThemeToggle({ className }: { className?: string }): React.ReactE
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={isDark ? t('switchToLightTheme') : t('switchToDarkTheme')}
       className={cn(
         'inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]',
         'transition-[background-color,border-color,color] duration-[var(--duration-fast)] hover:bg-[var(--color-surface-2)]',

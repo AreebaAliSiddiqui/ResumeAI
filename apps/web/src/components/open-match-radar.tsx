@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Button, EmptyState, Skeleton } from '@resumeai/ui';
 import { FileText } from 'lucide-react';
 import Link from 'next/link';
@@ -13,6 +14,7 @@ import { listResumes, ResumeApiError } from '@/lib/resumes-api';
 
 /** Match Radar compares a job with a resume, so this opens it in the one edited last. */
 export function OpenMatchRadar({ jobId }: { jobId: string }): React.ReactElement {
+  const t = useTranslations('OpenMatchRadar');
   const router = useRouter();
   const [state, setState] = React.useState<
     'loading' | 'no-resume' | 'no-job' | 'signed-out' | 'failed'
@@ -46,7 +48,7 @@ export function OpenMatchRadar({ jobId }: { jobId: string }): React.ReactElement
   if (state === 'loading') {
     return (
       <div role="status" className="space-y-4">
-        <span className="sr-only">Opening Match Radar</span>
+        <span className="sr-only">{t('openingMatchRadar')}</span>
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -56,11 +58,11 @@ export function OpenMatchRadar({ jobId }: { jobId: string }): React.ReactElement
     return (
       <EmptyState
         icon={<FileText className="h-6 w-6" />}
-        title="Your job is saved"
-        description="Match Radar compares it with a resume. Add your first resume to see the match."
+        title={t('yourJobIsSaved')}
+        description={t('matchRadarComparesItWithA')}
         action={
           <Button asChild>
-            <Link href="/app/resumes">Add a resume</Link>
+            <Link href="/app/resumes">{t('addAResume')}</Link>
           </Button>
         }
       />
@@ -70,11 +72,11 @@ export function OpenMatchRadar({ jobId }: { jobId: string }): React.ReactElement
     return (
       <EmptyState
         icon={<FileText className="h-6 w-6" />}
-        title="This job is not in your library"
-        description="It was deleted, or the Firefox extension is connected to another account. To change the account, choose Disconnect this browser in the extension and connect it again."
+        title={t('thisJobIsNotInYour')}
+        description={t('itWasDeletedOrTheFirefox')}
         action={
           <Button asChild>
-            <Link href="/app/jobs">Open your jobs</Link>
+            <Link href="/app/jobs">{t('openYourJobs')}</Link>
           </Button>
         }
       />
@@ -83,21 +85,19 @@ export function OpenMatchRadar({ jobId }: { jobId: string }): React.ReactElement
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-        Match Radar
+        {t('matchRadar')}
       </h1>
       <FormMessage tone="error">
-        {state === 'signed-out'
-          ? 'Sign in to open Match Radar.'
-          : 'Could not open Match Radar. Check your connection and try again.'}
+        {state === 'signed-out' ? t('signInToOpenMatchRadar') : t('couldNotOpenMatchRadarCheck')}
       </FormMessage>
       {state === 'signed-out' ? (
         <Button asChild>
           <Link href={withReturnPath('/sign-in', `/app/jobs/${encodeURIComponent(jobId)}/match`)}>
-            Sign In
+            {t('signIn')}
           </Link>
         </Button>
       ) : (
-        <Button onClick={() => void open()}>Try again</Button>
+        <Button onClick={() => void open()}>{t('tryAgain')}</Button>
       )}
     </div>
   );

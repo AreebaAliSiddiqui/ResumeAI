@@ -4,6 +4,10 @@ import * as React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { BrandLogo, Button } from '@resumeai/ui';
 import { RobotIllustration } from '@/components/illustrations';
+import messages from '@/messages/en.json';
+
+// This page replaces the root layout, so there is no message provider. Only this part is bundled.
+const text = messages.GlobalError;
 
 export default function GlobalError({ reset }: { reset: () => void }): React.ReactElement {
   return (
@@ -21,17 +25,15 @@ export default function GlobalError({ reset }: { reset: () => void }): React.Rea
               <p className="text-7xl font-extrabold tracking-tight text-[#164534] sm:text-8xl">
                 500
               </p>
-              <h1 className="mt-2 text-3xl font-bold">Server Error</h1>
-              <p className="mt-2 text-sm text-[#5F685F] sm:text-base">
-                Something went wrong loading the application. Please try again.
-              </p>
+              <h1 className="mt-2 text-3xl font-bold">{text.title}</h1>
+              <p className="mt-2 text-sm text-[#5F685F] sm:text-base">{text.text}</p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3 md:justify-start">
                 <Button type="button" onClick={reset}>
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  Try Again
+                  {text.tryAgain}
                 </Button>
                 <Button asChild variant="outline">
-                  <a href="/">Go Home</a>
+                  <a href="/">{text.goHome}</a>
                 </Button>
               </div>
             </div>

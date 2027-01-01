@@ -2,53 +2,66 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { Lightbulb, X } from 'lucide-react';
 
 import { isTourOpen, useOnboarding } from './provider';
 
 const TIPS = {
   resumes: {
-    text: 'Keep one master resume with everything in it, and tailor it for each job.',
+    get text() {
+      return translate('OnboardingTip.keepOneMasterResumeWithEverything');
+    },
     guide: 'versions',
   },
   jobs: {
-    text: 'Save a job first. Match Radar, letters and interview prep all start from it.',
+    get text() {
+      return translate('OnboardingTip.saveAJobFirstMatchRadar');
+    },
     guide: 'match-radar',
   },
   tailor: {
-    text: 'Want to decide on every change yourself? Use a tailor run with a review instead.',
+    get text() {
+      return translate('OnboardingTip.wantToDecideOnEveryChange');
+    },
     guide: 'review-changes',
   },
   facts: {
-    text: 'Numbers make the best facts: how many, how much faster, how often.',
+    get text() {
+      return translate('OnboardingTip.numbersMakeTheBestFactsHow');
+    },
     guide: 'fact-bank',
   },
   applications: {
-    text: 'Set a follow-up date on a card, and you get a reminder that morning.',
+    get text() {
+      return translate('OnboardingTip.setAFollowUpDateOn');
+    },
     guide: 'reminders',
   },
 } as const;
 
 /** A hint about the page it is on. Once closed, it stays away on every device. */
 export function Tip({ id }: { id: keyof typeof TIPS }): React.ReactElement | null {
+  const t = useTranslations('OnboardingTip');
   const { state, change } = useOnboarding();
   if (!state || isTourOpen(state) || state.dismissed_tips.includes(id)) return null;
   const tip = TIPS[id];
   return (
     <aside
-      aria-label="Tip"
+      aria-label={t('tip')}
       className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-sage-soft)] px-4 py-3 text-sm text-[var(--color-text)]"
     >
       <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <p className="min-w-0 flex-1">
         {tip.text}{' '}
         <Link href={`/app/help/${tip.guide}`} className="font-medium underline">
-          Learn more
+          {t('learnMore')}
         </Link>
       </p>
       <button
         type="button"
-        aria-label="Close tip"
+        aria-label={t('closeTip')}
         onClick={() => {
           change({ dismiss_tip: id });
         }}

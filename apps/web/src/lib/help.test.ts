@@ -17,8 +17,8 @@ function pageExists(href: string): boolean {
 it('has complete guides that lead to existing pages', () => {
   expect(new Set(HELP_GUIDES.map((guide) => guide.slug)).size).toBe(HELP_GUIDES.length);
   expect(new Set(HELP_FAQ.map((item) => item.id)).size).toBe(HELP_FAQ.length);
-  for (const group of HELP_GROUPS) {
-    expect(HELP_GUIDES.some((guide) => guide.group === group)).toBe(true);
+  for (const { id } of HELP_GROUPS) {
+    expect(HELP_GUIDES.some((guide) => guide.group === id)).toBe(true);
   }
   for (const guide of HELP_GUIDES) {
     expect(guide.steps.length, guide.slug).toBeGreaterThan(1);
@@ -46,6 +46,8 @@ it('has a guide for every feature', () => {
     'review-changes': 'tailor runs and Truth Guard',
     'cover-letters': 'letters and messages',
     'interview-prep': 'interview prep',
+    'write-in-another-language': 'output languages',
+    'install-and-offline': 'installing and offline mode',
     'track-applications': 'tracker',
     reminders: 'reminders and notifications',
     'ai-and-privacy': 'Privacy Shield and the daily limit',

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Badge } from '@resumeai/ui';
 
@@ -6,16 +7,17 @@ import type { TruthFlag } from '@/lib/tailor-runs-api';
 type Verdict = 'passed' | 'blocked' | 'unverified';
 
 export function TruthBadge({ status }: { status: Verdict }): React.ReactElement {
+  const t = useTranslations('TruthVerdict');
   const passed = status === 'passed';
   const Icon = passed ? ShieldCheck : ShieldAlert;
   return (
     <Badge variant={passed ? 'success' : 'danger'}>
       <Icon className="h-3 w-3" aria-hidden="true" />
       {passed
-        ? 'Passed Truth Guard'
+        ? t('passedTruthGuard')
         : status === 'blocked'
-          ? 'Blocked by Truth Guard'
-          : 'Not checked'}
+          ? t('blockedByTruthGuard')
+          : t('notChecked')}
     </Badge>
   );
 }
@@ -28,11 +30,12 @@ export function TruthReasons({
   status: Verdict;
   flags: TruthFlag[];
 }): React.ReactElement | null {
+  const t = useTranslations('TruthVerdict');
   if (status === 'passed') return null;
   if (status === 'unverified') {
     return (
       <p className="text-xs text-[var(--color-text-secondary)]">
-        Truth Guard could not check this one, so it cannot be used. Try again in a minute.
+        {t('truthGuardCouldNotCheckThis')}
       </p>
     );
   }

@@ -1,3 +1,5 @@
+import { translate } from '@/i18n/translate';
+
 export interface TourStep {
   title: string;
   text: string;
@@ -7,38 +9,66 @@ export interface TourStep {
 
 export const TOUR_STEPS: TourStep[] = [
   {
-    title: 'Welcome to Tailor',
-    text: 'Take a one-minute look at how you get from a resume to an application. You can stop at any time and continue later.',
+    get title() {
+      return translate('LibTour.welcomeToTailor');
+    },
+    get text() {
+      return translate('LibTour.takeAOneMinuteLookAt');
+    },
     href: '/app',
   },
   {
-    title: 'Start with a resume',
-    text: 'Import a file, paste the text or begin blank. No resume at hand? Add the sample resume and try everything with it.',
+    get title() {
+      return translate('LibTour.startWithAResume');
+    },
+    get text() {
+      return translate('LibTour.importAFilePasteTheText');
+    },
     href: '/app/resumes',
   },
   {
-    title: 'Save a job you want',
-    text: 'Paste a job description or fetch it from its address. Tailor finds the requirements, and Match Radar compares them with your resume.',
+    get title() {
+      return translate('LibTour.saveAJobYouWant');
+    },
+    get text() {
+      return translate('LibTour.pasteAJobDescriptionOrFetch');
+    },
     href: '/app/jobs',
   },
   {
-    title: 'Tailor your resume',
-    text: 'Get a version for that job in one go. Truth Guard flags anything your resume does not support.',
+    get title() {
+      return translate('LibTour.tailorYourResume');
+    },
+    get text() {
+      return translate('LibTour.getAVersionForThatJob');
+    },
     href: '/app/tailor',
   },
   {
-    title: 'Keep your facts together',
-    text: 'The Fact Bank holds true statements about your work. Gap Coach and interview prep write from them.',
+    get title() {
+      return translate('LibTour.keepYourFactsTogether');
+    },
+    get text() {
+      return translate('LibTour.theFactBankHoldsTrueStatements');
+    },
     href: '/app/facts',
   },
   {
-    title: 'Track every application',
-    text: 'Move cards across the board and set follow-up dates. You are reminded when one is due.',
+    get title() {
+      return translate('LibTour.trackEveryApplication');
+    },
+    get text() {
+      return translate('LibTour.moveCardsAcrossTheBoardAnd');
+    },
     href: '/app/applications',
   },
   {
-    title: 'Help is always here',
-    text: 'Find a guide for every feature, replay this tour or send feedback from the sidebar.',
+    get title() {
+      return translate('LibTour.helpIsAlwaysHere');
+    },
+    get text() {
+      return translate('LibTour.findAGuideForEveryFeature');
+    },
     href: '/app/help',
   },
 ];

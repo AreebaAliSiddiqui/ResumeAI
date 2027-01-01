@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { BookOpenCheck, Pencil, Trash2 } from 'lucide-react';
 import {
   Button,
@@ -40,6 +41,7 @@ function FactItem({
   onSaved: (fact: Fact) => void;
   onDelete: (button: HTMLElement) => void;
 }): React.ReactElement {
+  const t = useTranslations('FactBank');
   const [draft, setDraft] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -62,7 +64,7 @@ function FactItem({
       onSaved(await updateFact(fact.id, draft.trim()));
       setDraft(null);
     } catch (err: unknown) {
-      setError(messageOf(err, 'Could not save this fact. Please try again.'));
+      setError(messageOf(err, t('couldNotSaveThisFactPlease')));
     } finally {
       setSaving(false);
     }
@@ -88,7 +90,7 @@ function FactItem({
         >
           <Textarea
             ref={fieldRef}
-            aria-label="Edit fact"
+            aria-label={t('editFact')}
             rows={4}
             maxLength={FACT_MAX_LENGTH}
             value={draft}
@@ -99,7 +101,7 @@ function FactItem({
           {error ? <FormMessage tone="error">{error}</FormMessage> : null}
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={!draft.trim()} aria-disabled={saving}>
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('saving') : t('save')}
             </Button>
             <Button
               type="button"
@@ -110,7 +112,7 @@ function FactItem({
                 setError(null);
               }}
             >
-              Cancel
+              {t('cancel')}
             </Button>
           </div>
         </form>
@@ -125,7 +127,7 @@ function FactItem({
               type="button"
               size="sm"
               variant="ghost"
-              aria-label={`Edit fact: ${fact.text.slice(0, 60)}`}
+              aria-label={t('editFactText', { text: fact.text.slice(0, 60) })}
               onClick={() => {
                 setDraft(fact.text);
               }}
@@ -136,7 +138,7 @@ function FactItem({
               type="button"
               size="sm"
               variant="ghost"
-              aria-label={`Delete fact: ${fact.text.slice(0, 60)}`}
+              aria-label={t('deleteFactText', { text: fact.text.slice(0, 60) })}
               onClick={(e) => {
                 onDelete(e.currentTarget);
               }}
@@ -151,6 +153,7 @@ function FactItem({
 }
 
 export function FactBank(): React.ReactElement {
+  const t = useTranslations('FactBank');
   const [facts, setFacts] = React.useState<Fact[] | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [text, setText] = React.useState('');
@@ -169,7 +172,7 @@ export function FactBank(): React.ReactElement {
     try {
       setFacts(await listFacts());
     } catch (err: unknown) {
-      setLoadError(messageOf(err, 'Could not load your fact bank.'));
+      setLoadError(messageOf(err, t('couldNotLoadYourFactBank')));
     }
   }, []);
 
@@ -196,7 +199,7 @@ export function FactBank(): React.ReactElement {
       setFacts((prev) => [fact, ...(prev ?? [])]);
       setText('');
     } catch (err: unknown) {
-      setAddError(messageOf(err, 'Could not save this fact. Please try again.'));
+      setAddError(messageOf(err, t('couldNotSaveThisFactPlease')));
     } finally {
       setAdding(false);
     }
@@ -211,7 +214,7 @@ export function FactBank(): React.ReactElement {
     } catch (err: unknown) {
       // Already gone, for example deleted in another tab.
       if (!(err instanceof ResumeApiError && err.status === 404)) {
-        setDeleteError(messageOf(err, 'Could not delete this fact. Please try again.'));
+        setDeleteError(messageOf(err, t('couldNotDeleteThisFactPlease')));
         setDeleting(false);
         return;
       }
@@ -225,10 +228,9 @@ export function FactBank(): React.ReactElement {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Fact Bank</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('factBank')}</h1>
         <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-          True things about your work, in your own words. Gap Coach and interview prep may only use
-          what is written here.
+          {t('trueThingsAboutYourWorkIn')}
         </p>
       </div>
 
@@ -239,7 +241,7 @@ export function FactBank(): React.ReactElement {
           role="status"
           className="rounded-[var(--radius-md)] border border-[var(--color-gold)] bg-[var(--color-gold)]/15 px-4 py-3 text-sm"
         >
-          The fact behind that bullet was deleted.
+          {t('theFactBehindThatBulletWas')}
         </p>
       ) : null}
 
@@ -251,13 +253,13 @@ export function FactBank(): React.ReactElement {
         }}
       >
         <label htmlFor={fieldId} className="block text-sm font-semibold">
-          Add a fact
+          {t('addAFact')}
         </label>
         <Textarea
           id={fieldId}
           rows={3}
           maxLength={FACT_MAX_LENGTH}
-          placeholder="e.g. In 2023 I moved three services at Northwind to Kubernetes"
+          placeholder={t('eGIn2023IMoved')}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -265,7 +267,7 @@ export function FactBank(): React.ReactElement {
         />
         {addError ? <FormMessage tone="error">{addError}</FormMessage> : null}
         <Button type="submit" size="sm" disabled={!text.trim()} aria-disabled={adding}>
-          {adding ? 'Saving…' : 'Add fact'}
+          {adding ? t('saving') : t('addFact')}
         </Button>
       </form>
 
@@ -276,7 +278,7 @@ export function FactBank(): React.ReactElement {
           tabIndex={-1}
           className="text-base font-semibold focus:outline-none"
         >
-          Your facts{facts ? ` (${String(facts.length)})` : ''}
+          {t('yourFactsFacts', { facts: facts ? ` (${String(facts.length)})` : '' })}
         </h2>
         {loadError ? (
           <div className="space-y-3">
@@ -288,23 +290,23 @@ export function FactBank(): React.ReactElement {
                 void load();
               }}
             >
-              Try again
+              {t('tryAgain')}
             </Button>
           </div>
         ) : !facts ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">Loading your facts…</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">{t('loadingYourFacts')}</p>
         ) : facts.length === 0 ? (
           <EmptyState
             icon={<BookOpenCheck className="h-8 w-8" aria-hidden="true" />}
-            title="No facts yet"
-            description="Add one above, or start Gap Coach from a missing requirement in Match Radar."
+            title={t('noFactsYet')}
+            description={t('addOneAboveOrStartGap')}
           />
         ) : (
-          <div role="group" aria-label="Your facts" className="space-y-5">
+          <div role="group" aria-label={t('yourFacts')} className="space-y-5">
             {groupFacts(facts).map(([requirement, items]) => (
               <section key={requirement} className="space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
-                  {requirement || 'Added by you'}
+                  {requirement || t('addedByYou')}
                 </h3>
                 <ul className="space-y-2">
                   {items.map((fact) => (
@@ -341,11 +343,8 @@ export function FactBank(): React.ReactElement {
           }}
         >
           <DialogHeader className="pr-8">
-            <DialogTitle>Delete this fact?</DialogTitle>
-            <DialogDescription>
-              Bullets and answers written from it stay, but lose their source. This cannot be
-              undone.
-            </DialogDescription>
+            <DialogTitle>{t('deleteThisFact')}</DialogTitle>
+            <DialogDescription>{t('bulletsAndAnswersWrittenFromIt')}</DialogDescription>
           </DialogHeader>
           {deleteError ? <FormMessage tone="error">{deleteError}</FormMessage> : null}
           <DialogFooter>
@@ -356,7 +355,7 @@ export function FactBank(): React.ReactElement {
                 setToDelete(null);
               }}
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -365,7 +364,7 @@ export function FactBank(): React.ReactElement {
                 void handleDelete();
               }}
             >
-              {deleting ? 'Deleting…' : 'Delete fact'}
+              {deleting ? t('deleting') : t('deleteFact')}
             </Button>
           </DialogFooter>
         </DialogContent>

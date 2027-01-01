@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import {
   AlertCircle,
   ArrowUpRight,
@@ -66,11 +67,12 @@ function scoreVariant(score: number): 'success' | 'warning' | 'danger' {
 }
 
 function StatusChip({ status }: { status: RequirementStatus }): React.ReactElement {
+  const t = useTranslations('MatchRadar');
   if (status === 'met') {
     return (
       <Badge variant="success" className="shrink-0 gap-1">
         <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-        Met
+        {t('met')}
       </Badge>
     );
   }
@@ -78,14 +80,14 @@ function StatusChip({ status }: { status: RequirementStatus }): React.ReactEleme
     return (
       <Badge variant="warning" className="shrink-0 gap-1">
         <MinusCircle className="h-3 w-3" aria-hidden="true" />
-        Partial
+        {t('partial')}
       </Badge>
     );
   }
   return (
     <Badge variant="danger" className="shrink-0 gap-1">
       <AlertCircle className="h-3 w-3" aria-hidden="true" />
-      Missing
+      {t('missing')}
     </Badge>
   );
 }
@@ -112,6 +114,7 @@ function RequirementGroup({
   onJumpToEvidence: (evidence: MatchEvidenceItem) => void;
   onCoach: (requirement: RequirementMatchResult, button: HTMLElement) => void;
 }): React.ReactElement | null {
+  const t = useTranslations('MatchRadar');
   if (items.length === 0) return null;
   return (
     <div className="space-y-2.5">
@@ -165,12 +168,12 @@ function RequirementGroup({
                 type="button"
                 size="sm"
                 variant="outline"
-                aria-label={`I have done this: ${req.text}`}
+                aria-label={t('iHaveDoneThisText', { text: req.text })}
                 onClick={(e) => {
                   onCoach(req, e.currentTarget);
                 }}
               >
-                I have done this
+                {t('iHaveDoneThis')}
               </Button>
             ) : null}
           </li>
@@ -191,6 +194,7 @@ export function MatchRadarPanel({
   doc,
   onChangeDoc,
 }: MatchRadarPanelProps): React.ReactElement {
+  const t = useTranslations('MatchRadar');
   const { usage, refreshUsage } = useAiUsage();
   const [jobs, setJobs] = React.useState<JobPostingSummary[]>([]);
   // Kept per job, so that a slow answer can never show under another job.
@@ -219,7 +223,7 @@ export function MatchRadarPanel({
       setJobs(items);
       setLoadError(null);
     } catch (err: unknown) {
-      setLoadError(err instanceof JobApiError ? err.message : 'Unable to load saved jobs.');
+      setLoadError(err instanceof JobApiError ? err.message : t('unableToLoadSavedJobs'));
     } finally {
       setLoadingJobs(false);
     }
@@ -239,7 +243,7 @@ export function MatchRadarPanel({
       keep(null);
       // 404 only means that this job was not analysed yet.
       if (err instanceof JobApiError && err.status === 404) return;
-      setErrors((prev) => ({ ...prev, [jobId]: 'Could not load the saved result for this job.' }));
+      setErrors((prev) => ({ ...prev, [jobId]: t('couldNotLoadTheSavedResult') }));
     });
   }, [jobId, resumeId]);
 
@@ -250,14 +254,14 @@ export function MatchRadarPanel({
     try {
       // Score what the user sees, including edits that are not saved yet.
       if (onBeforeRun && !(await onBeforeRun())) {
-        const message = 'Your latest changes could not be saved, so the match was not run.';
+        const message = t('yourLatestChangesCouldNotBe');
         setErrors((prev) => ({ ...prev, [jobId]: message }));
         return;
       }
       const result = await runMatchRadar(jobId, resumeId);
       setResults((prev) => ({ ...prev, [jobId]: result }));
     } catch (err: unknown) {
-      const message = err instanceof JobApiError ? err.message : 'Unable to run Match Radar.';
+      const message = err instanceof JobApiError ? err.message : t('unableToRunMatchRadar');
       setErrors((prev) => ({ ...prev, [jobId]: message }));
     } finally {
       setRunningJobs((prev) => prev.filter((id) => id !== jobId));
@@ -294,25 +298,25 @@ export function MatchRadarPanel({
 
   return (
     <section
-      aria-label="Match Radar"
+      aria-label={t('matchRadar')}
       className="flex max-h-[80vh] flex-col gap-4 overflow-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Radar className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
-          <h2 className="text-base font-semibold text-[var(--color-text)]">Match Radar</h2>
+          <h2 className="text-base font-semibold text-[var(--color-text)]">{t('matchRadar')}</h2>
         </div>
         <Link
           href="/app/jobs"
           className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-primary)] hover:underline"
         >
-          Manage Jobs
+          {t('manageJobs')}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </div>
 
       {loadingJobs ? (
-        <p className="text-sm text-[var(--color-text-secondary)]">Loading saved jobs…</p>
+        <p className="text-sm text-[var(--color-text-secondary)]">{t('loadingSavedJobs')}</p>
       ) : loadError ? (
         <div className="space-y-3">
           <ErrorMessage>{loadError}</ErrorMessage>
@@ -323,17 +327,17 @@ export function MatchRadarPanel({
               void loadJobs();
             }}
           >
-            Try again
+            {t('tryAgain')}
           </Button>
         </div>
       ) : jobs.length === 0 ? (
         <EmptyState
           icon={<Briefcase className="h-7 w-7" aria-hidden="true" />}
-          title="No target jobs saved"
-          description="Save a job description to see must-have and nice-to-have match coverage with clickable evidence."
+          title={t('noTargetJobsSaved')}
+          description={t('saveAJobDescriptionToSee')}
           action={
             <Button asChild size="sm">
-              <Link href="/app/jobs">Import a Job</Link>
+              <Link href="/app/jobs">{t('importAJob')}</Link>
             </Button>
           }
         />
@@ -348,10 +352,10 @@ export function MatchRadarPanel({
                 }}
               >
                 <SelectTrigger
-                  aria-label="Target job posting"
+                  aria-label={t('targetJobPosting')}
                   className="[&>span]:min-w-0 [&>span]:truncate [&>span]:text-left"
                 >
-                  <SelectValue placeholder="Choose a saved job…" />
+                  <SelectValue placeholder={t('chooseASavedJob')} />
                 </SelectTrigger>
                 <SelectContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
                   {jobs.map((job) => (
@@ -379,24 +383,27 @@ export function MatchRadarPanel({
                 className={`h-3.5 w-3.5 ${running ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              {running ? 'Analyzing…' : analysis ? 'Re-run Match' : 'Run Match Radar'}
+              {running ? t('analyzing') : analysis ? t('reRunMatch') : t('runMatchRadar')}
             </Button>
           </div>
 
-          <AiUsageNote usage={usage} whenEmpty="Match Radar still works without AI." />
+          <AiUsageNote usage={usage} whenEmpty={t('matchRadarStillWorksWithoutAi')} />
 
           {error ? <ErrorMessage>{error}</ErrorMessage> : null}
 
           <p role="status" className="sr-only">
-            {running ? 'Analyzing…' : analysis ? `Match score ${String(analysis.score)}%` : ''}
+            {running
+              ? t('analyzing')
+              : analysis
+                ? t('matchScoreScore', { score: analysis.score })
+                : ''}
           </p>
 
           {loadingResult ? (
-            <p className="text-sm text-[var(--color-text-secondary)]">Loading saved result…</p>
+            <p className="text-sm text-[var(--color-text-secondary)]">{t('loadingSavedResult')}</p>
           ) : !analysis ? (
             <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border-strong)] p-6 text-center text-sm text-[var(--color-text-secondary)]">
-              Run Match Radar to score this resume against the selected job&apos;s must-have and
-              nice-to-have requirements.
+              {t('runMatchRadarToScoreThis')}
             </p>
           ) : (
             <div className="space-y-4">
@@ -405,7 +412,7 @@ export function MatchRadarPanel({
                 <div className="flex items-end justify-between gap-3">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wide text-[var(--color-text-secondary)]">
-                      Match Score
+                      {t('matchScore')}
                     </p>
                     <p
                       data-testid="match-radar-score"
@@ -416,20 +423,27 @@ export function MatchRadarPanel({
                   </div>
                   <div className="flex flex-wrap justify-end gap-1.5 text-[11px]">
                     <Badge variant="success">
-                      {analysis.counts.must_have_met + analysis.counts.nice_to_have_met} met
+                      {t('musthavemetMet', {
+                        mustHaveMet:
+                          analysis.counts.must_have_met + analysis.counts.nice_to_have_met,
+                      })}
                     </Badge>
                     <Badge variant="warning">
-                      {analysis.counts.must_have_partial + analysis.counts.nice_to_have_partial}{' '}
-                      partial
+                      {t('musthavepartialPartial', {
+                        mustHavePartial:
+                          analysis.counts.must_have_partial + analysis.counts.nice_to_have_partial,
+                      })}
                     </Badge>
                     <Badge variant="danger">
-                      {analysis.counts.must_have_missing + analysis.counts.nice_to_have_missing}{' '}
-                      missing
+                      {t('musthavemissingMissing', {
+                        mustHaveMissing:
+                          analysis.counts.must_have_missing + analysis.counts.nice_to_have_missing,
+                      })}
                     </Badge>
                   </div>
                 </div>
                 <Progress
-                  aria-label="Overall match score"
+                  aria-label={t('overallMatchScore')}
                   value={analysis.score}
                   variant={scoreVariant(analysis.score)}
                   className="bg-[var(--color-border)]"
@@ -441,8 +455,9 @@ export function MatchRadarPanel({
                     role="status"
                     className="rounded-[var(--radius-sm)] border border-[var(--color-gold)]/50 bg-[var(--color-gold)]/15 px-2.5 py-1.5 text-xs text-[var(--color-text)]"
                   >
-                    Resume updated since this analysis (v{analysis.resume_version}) — re-run Match
-                    Radar to refresh.
+                    {t('resumeUpdatedSinceThisAnalysisV', {
+                      resumeVersion: analysis.resume_version,
+                    })}
                   </p>
                 ) : null}
                 {!analysis.used_llm ? (
@@ -450,8 +465,7 @@ export function MatchRadarPanel({
                     role="note"
                     className="rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] px-2.5 py-1.5 text-xs text-[var(--color-text-secondary)]"
                   >
-                    This result was made without AI, by comparing keywords and similar wording. It
-                    is less exact than an AI check.
+                    {t('thisResultWasMadeWithoutAi')}
                   </p>
                 ) : null}
                 <p className="text-xs leading-relaxed text-[var(--color-text)] [overflow-wrap:anywhere]">
@@ -462,7 +476,7 @@ export function MatchRadarPanel({
                     redactions={analysis.privacy.redactions}
                     loadReport={() => {
                       if (!analysis.privacy) {
-                        return Promise.reject(new Error('Privacy report unavailable.'));
+                        return Promise.reject(new Error(t('privacyReportUnavailable')));
                       }
                       return Promise.resolve(analysis.privacy);
                     }}
@@ -472,7 +486,11 @@ export function MatchRadarPanel({
 
               {/* Filters */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-1.5">
+                <div
+                  role="group"
+                  aria-label={t('filterByStatus')}
+                  className="flex flex-wrap gap-1.5"
+                >
                   {(['all', 'met', 'partial', 'missing'] as const).map((statusKey) => (
                     <Button
                       key={statusKey}
@@ -485,23 +503,23 @@ export function MatchRadarPanel({
                       }}
                     >
                       {statusKey === 'all'
-                        ? `All (${String(statusCounts.all)})`
+                        ? t('allAll', { all: statusCounts.all })
                         : statusKey === 'met'
-                          ? `Met (${String(statusCounts.met)})`
+                          ? t('metMet', { met: statusCounts.met })
                           : statusKey === 'partial'
-                            ? `Partial (${String(statusCounts.partial)})`
-                            : `Missing (${String(statusCounts.missing)})`}
+                            ? t('partialPartial', { partial: statusCounts.partial })
+                            : t('missingMissing', { missing: statusCounts.missing })}
                     </Button>
                   ))}
                 </div>
                 <div
                   role="group"
-                  aria-label="Filter by priority"
+                  aria-label={t('filterByPriority')}
                   className="flex flex-wrap gap-1.5"
                 >
                   {(
                     [
-                      ['all', 'All types'],
+                      ['all', t('allTypes')],
                       ['must_have', 'Must-have'],
                       ['nice_to_have', 'Nice-to-have'],
                     ] as const
@@ -526,19 +544,19 @@ export function MatchRadarPanel({
               {filtered.length === 0 ? (
                 <p className="py-4 text-center text-sm text-[var(--color-text-secondary)]">
                   {analysis.requirements.length === 0
-                    ? 'No requirements were found in this job description.'
-                    : 'No requirements match the selected filters.'}
+                    ? t('noRequirementsWereFoundInThis')
+                    : t('noRequirementsMatchTheSelectedFilters')}
                 </p>
               ) : (
                 <div className="space-y-4">
                   <RequirementGroup
-                    title="Must-Have Requirements"
+                    title={t('mustHaveRequirements')}
                     items={mustHaves}
                     onJumpToEvidence={onJumpToEvidence}
                     onCoach={handleCoach}
                   />
                   <RequirementGroup
-                    title="Nice-to-Have Requirements"
+                    title={t('niceToHaveRequirements')}
                     items={niceToHaves}
                     onJumpToEvidence={onJumpToEvidence}
                     onCoach={handleCoach}

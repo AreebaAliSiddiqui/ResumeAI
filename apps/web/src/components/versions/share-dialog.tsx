@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, ExternalLink, Link2, Lock } from 'lucide-react';
 import {
@@ -35,18 +37,45 @@ export interface ShareTarget {
 }
 
 const EXPIRY_OPTIONS = [
-  { value: 'never', label: 'Never expires' },
-  { value: '1', label: 'Expires in 1 day' },
-  { value: '7', label: 'Expires in 7 days' },
-  { value: '30', label: 'Expires in 30 days' },
-  { value: '90', label: 'Expires in 90 days' },
+  {
+    value: 'never',
+    get label() {
+      return translate('VersionsShareDialog.neverExpires');
+    },
+  },
+  {
+    value: '1',
+    get label() {
+      return translate('VersionsShareDialog.expiresIn1Day');
+    },
+  },
+  {
+    value: '7',
+    get label() {
+      return translate('VersionsShareDialog.expiresIn7Days');
+    },
+  },
+  {
+    value: '30',
+    get label() {
+      return translate('VersionsShareDialog.expiresIn30Days');
+    },
+  },
+  {
+    value: '90',
+    get label() {
+      return translate('VersionsShareDialog.expiresIn90Days');
+    },
+  },
 ];
 const DAY_MS = 24 * 3600_000;
 
 type Message = { tone: 'error' | 'success'; text: string } | null;
 
 function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : 'Something went wrong. Please try again.';
+  return err instanceof Error
+    ? err.message
+    : translate('VersionsShareDialog.somethingWentWrongPleaseTryAgain');
 }
 
 function formatTime(iso: string): string {
@@ -62,6 +91,7 @@ function CreateLinkForm({
     allow_indexing: boolean;
   }) => Promise<boolean>;
 }): React.ReactElement {
+  const t = useTranslations('VersionsShareDialog');
   const id = React.useId();
   const [expiry, setExpiry] = React.useState('never');
   const [password, setPassword] = React.useState('');
@@ -92,9 +122,9 @@ function CreateLinkForm({
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <span className="mb-1.5 block text-xs font-medium">Expiry</span>
+          <span className="mb-1.5 block text-xs font-medium">{t('expiry')}</span>
           <Select value={expiry} onValueChange={setExpiry}>
-            <SelectTrigger aria-label="Expiry">
+            <SelectTrigger aria-label={t('expiry')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -108,7 +138,7 @@ function CreateLinkForm({
         </div>
         <div>
           <label htmlFor={`${id}-password`} className="mb-1.5 block text-xs font-medium">
-            Password (optional)
+            {t('passwordOptional')}
           </label>
           <Input
             id={`${id}-password`}
@@ -117,7 +147,9 @@ function CreateLinkForm({
             maxLength={SHARE_PASSWORD_LENGTH.max}
             value={password}
             error={
-              tooShort ? `Use at least ${String(SHARE_PASSWORD_LENGTH.min)} characters.` : undefined
+              tooShort
+                ? t('useAtLeastMinCharacters', { min: SHARE_PASSWORD_LENGTH.min })
+                : undefined
             }
             onChange={(event) => {
               setPassword(event.target.value);
@@ -136,15 +168,17 @@ function CreateLinkForm({
           }}
         />
         <span>
-          Let search engines list this page
-          <span className="block text-xs text-[var(--color-text-secondary)]">
-            {password ? 'Not possible with a password.' : 'Off by default.'}
-          </span>
+          {t.rich('letSearchEnginesListThisPage', {
+            span: (chunks) => (
+              <span className="block text-xs text-[var(--color-text-secondary)]">{chunks}</span>
+            ),
+            password: String(Boolean(password)),
+          })}
         </span>
       </label>
       <Button type="submit" size="sm" loading={saving} disabled={tooShort}>
         {saving ? null : <Link2 className="h-4 w-4" aria-hidden="true" />}
-        Create link
+        {t('createLink')}
       </Button>
     </form>
   );
@@ -159,6 +193,7 @@ function LinkRow({
   onMessage: (message: Message) => void;
   onRevoke: () => Promise<void>;
 }): React.ReactElement {
+  const t = useTranslations('VersionsShareDialog');
   const [confirming, setConfirming] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const url = `${window.location.origin}/r/${link.slug}`;
@@ -166,9 +201,9 @@ function LinkRow({
   async function handleCopy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(url);
-      onMessage({ tone: 'success', text: 'Link copied.' });
+      onMessage({ tone: 'success', text: t('linkCopied') });
     } catch {
-      onMessage({ tone: 'error', text: 'Could not copy. Select the link and copy it yourself.' });
+      onMessage({ tone: 'error', text: t('couldNotCopySelectTheLink') });
     }
   }
 
@@ -184,28 +219,30 @@ function LinkRow({
       <p className="select-all text-sm font-medium [overflow-wrap:anywhere]">{url}</p>
       <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-secondary)]">
         {link.is_expired ? (
-          <Badge variant="danger">Expired</Badge>
+          <Badge variant="danger">{t('expired')}</Badge>
         ) : (
-          <Badge variant="success">Active</Badge>
+          <Badge variant="success">{t('active')}</Badge>
         )}
         {link.has_password ? (
           <Badge>
             <Lock className="h-3 w-3" aria-hidden="true" />
-            Password
+            {t('password')}
           </Badge>
         ) : null}
-        {link.allow_indexing ? <Badge>Search engines allowed</Badge> : null}
-        <span>{link.view_count === 1 ? '1 view' : `${String(link.view_count)} views`}</span>
-        {link.last_viewed_at ? <span>Last viewed {formatTime(link.last_viewed_at)}</span> : null}
+        {link.allow_indexing ? <Badge>{t('searchEnginesAllowed')}</Badge> : null}
+        <span>{t('views', { count: link.view_count })}</span>
+        {link.last_viewed_at ? (
+          <span>
+            {t('lastViewedLastviewedat', { lastViewedAt: formatTime(link.last_viewed_at) })}
+          </span>
+        ) : null}
         {link.expires_at && !link.is_expired ? (
-          <span>Expires {formatTime(link.expires_at)}</span>
+          <span>{t('expiresExpiresat', { expiresAt: formatTime(link.expires_at) })}</span>
         ) : null}
       </div>
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2">
-          <p className="w-full text-sm">
-            The link stops working right away, and cannot be restored.
-          </p>
+          <p className="w-full text-sm">{t('theLinkStopsWorkingRightAway')}</p>
           <Button
             autoFocus
             size="sm"
@@ -213,7 +250,7 @@ function LinkRow({
             loading={pending}
             onClick={() => void handleRevoke()}
           >
-            Revoke link
+            {t('revokeLink')}
           </Button>
           <Button
             size="sm"
@@ -223,7 +260,7 @@ function LinkRow({
               setConfirming(false);
             }}
           >
-            Keep it
+            {t('keepIt')}
           </Button>
         </div>
       ) : (
@@ -232,12 +269,14 @@ function LinkRow({
             <>
               <Button size="sm" variant="outline" onClick={() => void handleCopy()}>
                 <Copy className="h-4 w-4" aria-hidden="true" />
-                Copy
+                {t('copy')}
               </Button>
               <Button asChild size="sm" variant="ghost">
                 <a href={url} target="_blank" rel="noreferrer">
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  Open<span className="sr-only"> (new tab)</span>
+                  {t.rich('openNewTab', {
+                    span: (chunks) => <span className="sr-only">{chunks}</span>,
+                  })}
                 </a>
               </Button>
             </>
@@ -250,7 +289,7 @@ function LinkRow({
               setConfirming(true);
             }}
           >
-            Revoke
+            {t('revoke')}
           </Button>
         </div>
       )}
@@ -259,6 +298,7 @@ function LinkRow({
 }
 
 function ShareLinks({ resumeId }: { resumeId: string }): React.ReactElement {
+  const t = useTranslations('VersionsShareDialog');
   const client = useQueryClient();
   const queryKey = ['share-links', resumeId];
   // Always fresh, because of the view counts.
@@ -277,7 +317,7 @@ function ShareLinks({ resumeId }: { resumeId: string }): React.ReactElement {
           try {
             const created = await createShareLink(resumeId, options);
             setLinks((current) => [created, ...current.filter((item) => item.id !== created.id)]);
-            setMessage({ tone: 'success', text: 'Link created.' });
+            setMessage({ tone: 'success', text: t('linkCreated') });
             return true;
           } catch (err: unknown) {
             setMessage({ tone: 'error', text: errorText(err) });
@@ -295,19 +335,17 @@ function ShareLinks({ resumeId }: { resumeId: string }): React.ReactElement {
             loading={links.isFetching}
             onClick={() => void links.refetch()}
           >
-            Try again
+            {t('tryAgain')}
           </Button>
         </div>
       ) : links.data === undefined ? (
-        <div role="status" aria-label="Loading links">
+        <div role="status" aria-label={t('loadingLinks')}>
           <Skeleton className="h-24 w-full" />
         </div>
       ) : links.data.length === 0 ? (
-        <p className="text-sm text-[var(--color-text-secondary)]">
-          This resume has no links yet, so only you can see it.
-        </p>
+        <p className="text-sm text-[var(--color-text-secondary)]">{t('thisResumeHasNoLinksYet')}</p>
       ) : (
-        <ul aria-label="Share links" className="space-y-3">
+        <ul aria-label={t('shareLinks')} className="space-y-3">
           {links.data.map((link) => (
             <LinkRow
               key={link.id}
@@ -318,7 +356,7 @@ function ShareLinks({ resumeId }: { resumeId: string }): React.ReactElement {
                 try {
                   await revokeShareLink(link.id);
                   setLinks((current) => current.filter((item) => item.id !== link.id));
-                  setMessage({ tone: 'success', text: 'Link revoked.' });
+                  setMessage({ tone: 'success', text: t('linkRevoked') });
                 } catch (err: unknown) {
                   setMessage({ tone: 'error', text: errorText(err) });
                   await links.refetch();
@@ -339,6 +377,7 @@ export function ShareDialog({
   target: ShareTarget | null;
   onClose: () => void;
 }): React.ReactElement {
+  const t = useTranslations('VersionsShareDialog');
   return (
     <Dialog
       open={target !== null}
@@ -348,10 +387,8 @@ export function ShareDialog({
     >
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader className="pr-8 [overflow-wrap:anywhere]">
-          <DialogTitle>Share {target?.title}</DialogTitle>
-          <DialogDescription>
-            Anyone with a link sees the latest saved version, including your contact details.
-          </DialogDescription>
+          <DialogTitle>{t('shareTitle', { title: target?.title ?? '' })}</DialogTitle>
+          <DialogDescription>{t('anyoneWithALinkSeesThe')}</DialogDescription>
         </DialogHeader>
         {target ? <ShareLinks key={target.id} resumeId={target.id} /> : null}
       </DialogContent>

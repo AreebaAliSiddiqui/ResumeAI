@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, GitBranch, GitCompare, Share2 } from 'lucide-react';
 import { Badge, Button, EmptyState, Skeleton } from '@resumeai/ui';
@@ -27,6 +28,7 @@ function TreeCard({
   item: TreeBranch;
   onShare: (target: ShareTarget) => void;
 }): React.ReactElement {
+  const t = useTranslations('VersionsVersionTree');
   const isMaster = item.parent_id === null;
   return (
     <div
@@ -38,11 +40,11 @@ function TreeCard({
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={isMaster ? 'primary' : 'secondary'}>
-          {isMaster ? 'Master' : 'Tailored'}
+          {isMaster ? t('master') : t('tailored')}
         </Badge>
         <Badge variant="outline">v{item.version}</Badge>
         <span className="text-xs text-[var(--color-text-secondary)]">
-          Edited {formatDay(item.updated_at)}
+          {t('editedUpdatedat', { updatedAt: formatDay(item.updated_at) })}
         </span>
       </div>
       <Link
@@ -53,30 +55,34 @@ function TreeCard({
       </Link>
       {isMaster ? null : (
         <p className="mt-0.5 text-xs text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
-          {item.tailored_for ? `For ${item.tailored_for}` : 'Tailored resume'}
-          {item.parent_version ? ` · from v${String(item.parent_version)}` : ''}
+          {item.tailored_for
+            ? t('forTailoredfor', { tailoredFor: item.tailored_for })
+            : t('tailoredResume')}
+          {item.parent_version
+            ? t('fromVParentversion', { parentVersion: item.parent_version })
+            : ''}
         </p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button asChild size="sm" variant="outline">
           <Link
             href={`/app/resumes/compare?target=${item.id}`}
-            aria-label={`Compare ${item.title}`}
+            aria-label={t('compareTitle', { title: item.title })}
           >
             <GitCompare className="h-4 w-4" aria-hidden="true" />
-            Compare
+            {t('compare')}
           </Link>
         </Button>
         <Button
           size="sm"
           variant="ghost"
-          aria-label={`Share ${item.title}`}
+          aria-label={t('shareTitle', { title: item.title })}
           onClick={() => {
             onShare(item);
           }}
         >
           <Share2 className="h-4 w-4" aria-hidden="true" />
-          Share
+          {t('share')}
         </Button>
       </div>
     </div>
@@ -97,6 +103,7 @@ function Branches({
   depth: number;
   onShare: (target: ShareTarget) => void;
 }): React.ReactElement {
+  const t = useTranslations('VersionsVersionTree');
   return (
     <ul aria-label={label} className={depth <= 3 ? 'ml-3 sm:ml-6' : ''}>
       {items.map((item, index) => {
@@ -114,7 +121,7 @@ function Branches({
             {item.branches.length > 0 ? (
               <Branches
                 items={item.branches}
-                label={`Tailored from ${item.title}`}
+                label={t('tailoredFromTitle', { title: item.title })}
                 depth={depth + 1}
                 onShare={onShare}
               />
@@ -127,6 +134,7 @@ function Branches({
 }
 
 export function VersionTree(): React.ReactElement {
+  const t = useTranslations('VersionsVersionTree');
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: TREE_KEY,
     queryFn: getVersionTree,
@@ -142,14 +150,14 @@ export function VersionTree(): React.ReactElement {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-            Version tree
+            {t('versionTree')}
           </h1>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-            Your master resumes, and the versions you tailored from them.
+            {t('yourMasterResumesAndTheVersions')}
           </p>
         </div>
         <Button asChild variant="outline">
-          <Link href="/app/resumes">All resumes</Link>
+          <Link href="/app/resumes">{t('allResumes')}</Link>
         </Button>
       </div>
 
@@ -157,22 +165,22 @@ export function VersionTree(): React.ReactElement {
         <div className="space-y-3">
           <FormMessage tone="error">{error.message}</FormMessage>
           <Button variant="outline" loading={isFetching} onClick={() => void refetch()}>
-            Try again
+            {t('tryAgain')}
           </Button>
         </div>
       ) : data === undefined ? (
-        <div role="status" aria-label="Loading the version tree" className="max-w-2xl space-y-4">
+        <div role="status" aria-label={t('loadingTheVersionTree')} className="max-w-2xl space-y-4">
           <Skeleton className="h-32 w-full" />
           <Skeleton className="ml-8 h-32" />
         </div>
       ) : masters.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-8 w-8" aria-hidden="true" />}
-          title="No resumes yet"
-          description="Add your master resume first. Versions that you tailor appear below it."
+          title={t('noResumesYet')}
+          description={t('addYourMasterResumeFirstVersions')}
           action={
             <Button asChild>
-              <Link href="/app/resumes">Add a resume</Link>
+              <Link href="/app/resumes">{t('addAResume')}</Link>
             </Button>
           }
         />
@@ -181,23 +189,26 @@ export function VersionTree(): React.ReactElement {
           {hasBranches ? null : (
             <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--color-text-secondary)]">
               <GitBranch className="h-4 w-4" aria-hidden="true" />
-              Nothing is tailored yet.
-              <Link
-                href="/app/jobs"
-                className="font-medium text-[var(--color-primary)] underline underline-offset-4"
-              >
-                Tailor a resume for a job
-              </Link>
+              {t.rich('nothingIsTailoredYetTailorA', {
+                link: (chunks) => (
+                  <Link
+                    href="/app/jobs"
+                    className="font-medium text-[var(--color-primary)] underline underline-offset-4"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
           )}
-          <ul aria-label="Master resumes" className="space-y-8">
+          <ul aria-label={t('masterResumes')} className="space-y-8">
             {masters.map((master) => (
               <li key={master.id}>
                 <TreeCard item={master} onShare={setShared} />
                 {master.branches.length > 0 ? (
                   <Branches
                     items={master.branches}
-                    label={`Tailored from ${master.title}`}
+                    label={t('tailoredFromTitle', { title: master.title })}
                     depth={1}
                     onShare={setShared}
                   />

@@ -2548,6 +2548,13 @@ export interface components {
             file_id: string;
             /** Job Description */
             job_description: string;
+            /**
+             * Language
+             * @description Keeps the language of the resume by default.
+             * @default auto
+             * @enum {string}
+             */
+            language: "auto" | "en" | "de" | "es" | "fr" | "it" | "nl" | "pt";
         };
         /** CreateTailorRunRequest */
         CreateTailorRunRequest: {
@@ -2556,6 +2563,13 @@ export interface components {
              * Format: uuid
              */
             job_posting_id: string;
+            /**
+             * Language
+             * @description Keeps the language of the resume by default.
+             * @default auto
+             * @enum {string}
+             */
+            language: "auto" | "en" | "de" | "es" | "fr" | "it" | "nl" | "pt";
             /**
              * Length
              * @default same
@@ -3101,6 +3115,11 @@ export interface components {
              * @enum {string}
              */
             kind: "cover_letter" | "linkedin" | "email";
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "de" | "es" | "fr" | "it" | "nl" | "pt";
             /**
              * Length
              * @enum {string}
@@ -4381,6 +4400,11 @@ export interface components {
              */
             job_posting_id: string;
             /**
+             * Language
+             * @enum {string}
+             */
+            language: "auto" | "en" | "de" | "es" | "fr" | "it" | "nl" | "pt";
+            /**
              * Length
              * @enum {string}
              */
@@ -4864,6 +4888,12 @@ export interface components {
              * @enum {string}
              */
             kind: "cover_letter" | "linkedin" | "email";
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "de" | "es" | "fr" | "it" | "nl" | "pt";
             /**
              * Length
              * @description Only used for cover letters.

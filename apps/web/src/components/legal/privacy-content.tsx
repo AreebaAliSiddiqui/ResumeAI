@@ -1,20 +1,21 @@
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { Database, Lock, ShieldCheck } from 'lucide-react';
 import { Badge } from '@resumeai/ui';
 import { ShieldLockIllustration } from '@/components/illustrations';
 
 export function PrivacyContent(): React.ReactElement {
+  const t = useTranslations('LegalPrivacyContent');
   return (
     <>
       <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-[1fr_240px]">
         <div>
-          <Badge variant="warning">Draft — Pending Owner Review</Badge>
+          <Badge variant="warning">{t('draftPendingOwnerReview')}</Badge>
           <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-[var(--color-text)]">
-            Privacy Policy
+            {t('privacyPolicy')}
           </h1>
           <p className="mt-3 text-base text-[var(--color-text-secondary)]">
-            Your privacy matters to us. This draft reflects what the Tailor / ResumeAI codebase
-            currently does and flags items that require legal confirmation before public launch.
+            {t('yourPrivacyMattersToUsThis')}
           </p>
         </div>
         <div className="mx-auto w-52 md:w-full">
@@ -26,18 +27,18 @@ export function PrivacyContent(): React.ReactElement {
         {[
           {
             icon: Database,
-            title: 'What We Collect',
-            body: 'Uploaded resumes, target job descriptions, and basic account metadata once authentication is enabled.',
+            title: t('whatWeCollect'),
+            body: t('uploadedResumesTargetJobDescriptionsAnd'),
           },
           {
             icon: Lock,
-            title: 'How We Use It',
-            body: 'Solely to generate tailored resume output, maintain user-scoped storage, and operate the service.',
+            title: t('howWeUseIt'),
+            body: t('solelyToGenerateTailoredResumeOutput'),
           },
           {
             icon: ShieldCheck,
-            title: 'Your Rights',
-            body: 'Access, export, or delete your stored data. Every database query is scoped to the signed-in user.',
+            title: t('yourRights'),
+            body: t('accessExportOrDeleteYourStored'),
           },
         ].map((card) => {
           const Icon = card.icon;
@@ -63,44 +64,27 @@ export function PrivacyContent(): React.ReactElement {
       <article className="mt-10 space-y-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-sm leading-relaxed text-[var(--color-text-secondary)] sm:p-8">
         <section>
           <h2 className="text-lg font-semibold text-[var(--color-text)]">
-            1. Third-Party AI Processing
+            {t('n1ThirdPartyAiProcessing')}
           </h2>
-          <p className="mt-2">
-            When you run Quick Tailor, extracted resume text and your target job description are
-            processed by our configured AI model gateway solely to generate your tailored resume. We
-            do not log resume text, job descriptions, or personal data in application logs, and raw
-            uploaded files are automatically expired after 24 hours.
-          </p>
+          <p className="mt-2">{t('whenYouRunQuickTailorExtracted')}</p>
         </section>
 
         <section>
           <h2 className="text-lg font-semibold text-[var(--color-text)]">
-            2. Infrastructure &amp; Storage
+            {t('n2InfrastructureStorage')}
           </h2>
-          <p className="mt-2">
-            The production backend is configured to use PostgreSQL (user-scoped tables with
-            cascading deletes), Valkey/Redis for rate limiting and background job queues, and
-            optional Sentry error reporting with release tagging.
-          </p>
+          <p className="mt-2">{t('theProductionBackendIsConfiguredTo')}</p>
         </section>
 
         <section>
           <h2 className="text-lg font-semibold text-[var(--color-text)]">
-            3. Items to Confirm Before Launch
+            {t('n3ItemsToConfirmBeforeLaunch')}
           </h2>
           <ul className="mt-2 list-disc space-y-1.5 pl-5">
-            <li>Confirm official contact email address, legal entity name, and jurisdiction.</li>
-            <li>
-              Confirm final AI sub-processor list (Google Gemini, plus planned Groq / OpenRouter
-              fallbacks) and data retention terms with each provider.
-            </li>
-            <li>
-              Confirm retention period for raw uploaded PDF/DOCX files (planned 24-hour auto-delete
-              on Cloudflare R2).
-            </li>
-            <li>
-              Confirm analytics/observability sub-processors (Sentry, Grafana Cloud, Umami, Resend).
-            </li>
+            <li>{t('confirmOfficialContactEmailAddressLegal')}</li>
+            <li>{t('confirmFinalAiSubProcessorList')}</li>
+            <li>{t('confirmRetentionPeriodForRawUploaded')}</li>
+            <li>{t('confirmAnalyticsObservabilitySubProcessorsSentry')}</li>
           </ul>
         </section>
       </article>

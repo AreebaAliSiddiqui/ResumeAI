@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import {
@@ -46,6 +48,7 @@ function FlagDialog({
   user: AdminUser | null;
   onClose: () => void;
 }): React.ReactElement {
+  const t = useTranslations('AdminPeople');
   const reload = useReloadConsole();
   const [detail, setDetail] = React.useState('');
   const flag = useMutation({
@@ -67,10 +70,8 @@ function FlagDialog({
     >
       <DialogContent>
         <DialogHeader className="pr-8 [overflow-wrap:anywhere]">
-          <DialogTitle>Flag {user?.email}</DialogTitle>
-          <DialogDescription>
-            The account keeps working. The flag reminds admins to look at it.
-          </DialogDescription>
+          <DialogTitle>{t('flagEmail', { email: user?.email ?? '' })}</DialogTitle>
+          <DialogDescription>{t('theAccountKeepsWorkingTheFlag')}</DialogDescription>
         </DialogHeader>
         <form
           className="mt-4 space-y-4"
@@ -80,7 +81,7 @@ function FlagDialog({
           }}
         >
           <label className="block text-sm font-medium text-[var(--color-text)]">
-            Reason
+            {t('reason')}
             <Textarea
               className="mt-2"
               rows={3}
@@ -95,7 +96,7 @@ function FlagDialog({
           {flag.isError ? <FormMessage tone="error">{flag.error.message}</FormMessage> : null}
           <DialogFooter>
             <Button type="submit" disabled={!detail.trim()} loading={flag.isPending}>
-              Flag account
+              {t('flagAccount')}
             </Button>
           </DialogFooter>
         </form>
@@ -105,6 +106,7 @@ function FlagDialog({
 }
 
 export function Users(): React.ReactElement {
+  const t = useTranslations('AdminPeople');
   const reload = useReloadConsole();
   const { data: session } = authClient.useSession();
   const [text, setText] = React.useState('');
@@ -122,11 +124,11 @@ export function Users(): React.ReactElement {
   function askForRole(user: AdminUser): void {
     const isAdmin = user.role === 'admin';
     setConfirmation({
-      title: isAdmin ? 'Remove the admin role?' : 'Make this user an admin?',
+      title: isAdmin ? t('removeTheAdminRole') : t('makeThisUserAnAdmin'),
       description: isAdmin
-        ? `${user.email} can no longer open the console.`
-        : `${user.email} will see every account and can change everything in this console.`,
-      action: isAdmin ? 'Remove role' : 'Make admin',
+        ? t('emailCanNoLongerOpenThe', { email: user.email })
+        : t('emailWillSeeEveryAccountAnd', { email: user.email }),
+      action: isAdmin ? t('removeRole') : t('makeAdmin'),
       run: async () => {
         await setUserRole(user.id, isAdmin ? 'user' : 'admin');
         await reload();
@@ -136,7 +138,7 @@ export function Users(): React.ReactElement {
 
   return (
     <div className="space-y-5">
-      <SectionHeading title="Users">Find accounts, and give or take the admin role.</SectionHeading>
+      <SectionHeading title={t('users')}>{t('findAccountsAndGiveOrTake')}</SectionHeading>
       <form
         role="search"
         className="flex flex-wrap items-center gap-2"
@@ -149,8 +151,8 @@ export function Users(): React.ReactElement {
         <div className="min-w-56 flex-1 sm:max-w-sm">
           <Input
             type="search"
-            aria-label="Name or email"
-            placeholder="Name or email"
+            aria-label={t('nameOrEmail')}
+            placeholder={t('nameOrEmail')}
             leadingIcon={<Search className="h-4 w-4" />}
             value={text}
             onChange={(event) => {
@@ -159,18 +161,18 @@ export function Users(): React.ReactElement {
           />
         </div>
         <Button type="submit" variant="outline">
-          Search
+          {t('search')}
         </Button>
         <Filter
-          label="Sort by"
+          label={t('sortBy')}
           value={sort}
           onChange={(next) => {
             setSort(next);
             setPage(0);
           }}
           options={[
-            { value: 'newest', label: 'Newest first' },
-            { value: 'usage', label: 'Most AI runs' },
+            { value: 'newest', label: t('newestFirst') },
+            { value: 'usage', label: t('mostAiRuns') },
           ]}
         />
       </form>
@@ -178,11 +180,18 @@ export function Users(): React.ReactElement {
         {({ items, total }) => (
           <>
             {items.length === 0 ? (
-              <Empty>No user matches.</Empty>
+              <Empty>{t('noUserMatches')}</Empty>
             ) : (
               <DataTable
-                label="Users"
-                head={['User', 'Role', 'Joined', 'Resumes', 'AI runs, 7 days', 'Actions']}
+                label={t('users')}
+                head={[
+                  t('user'),
+                  t('role'),
+                  t('joined'),
+                  t('resumes'),
+                  t('aiRuns7Days'),
+                  t('actions'),
+                ]}
               >
                 {items.map((user) => (
                   <tr key={user.id}>
@@ -190,16 +199,20 @@ export function Users(): React.ReactElement {
                       {user.name}
                       <span className="block text-xs font-normal text-[var(--color-text-secondary)]">
                         {user.email}
-                        {user.email_verified ? '' : ' (not verified)'}
+                        {user.email_verified ? '' : t('notVerified')}
                       </span>
                       {user.open_flags > 0 ? (
                         <Badge variant="warning" className="mt-1">
-                          Flagged
+                          {t('flagged')}
                         </Badge>
                       ) : null}
                     </th>
                     <td>
-                      {user.role === 'admin' ? <Badge variant="primary">Admin</Badge> : 'User'}
+                      {user.role === 'admin' ? (
+                        <Badge variant="primary">{t('admin')}</Badge>
+                      ) : (
+                        t('user')
+                      )}
                     </td>
                     <td className="whitespace-nowrap">{formatTime(user.created_at)}</td>
                     <td className="tabular-nums">{user.resumes}</td>
@@ -209,24 +222,24 @@ export function Users(): React.ReactElement {
                         <Button
                           size="sm"
                           variant="outline"
-                          aria-label={`Flag ${user.email}`}
+                          aria-label={t('flagEmail', { email: user.email })}
                           onClick={() => {
                             setFlagging(user);
                           }}
                         >
-                          Flag
+                          {t('flag')}
                         </Button>
                         {user.id === session?.user.id ? null : (
                           <Button
                             size="sm"
                             variant="outline"
                             className="whitespace-nowrap"
-                            aria-label={`${user.role === 'admin' ? 'Remove admin role from' : 'Make admin:'} ${user.email}`}
+                            aria-label={`${user.role === 'admin' ? t('removeAdminRoleFrom') : t('makeAdmin2')} ${user.email}`}
                             onClick={() => {
                               askForRole(user);
                             }}
                           >
-                            {user.role === 'admin' ? 'Remove admin role' : 'Make admin'}
+                            {user.role === 'admin' ? t('removeAdminRole') : t('makeAdmin')}
                           </Button>
                         )}
                       </div>
@@ -256,12 +269,19 @@ export function Users(): React.ReactElement {
 }
 
 const ABUSE_KINDS: Record<string, string> = {
-  ai_limit: 'Keeps reaching the AI limit',
-  job_burst: 'Very many jobs',
-  manual: 'Flagged by an admin',
+  get ai_limit() {
+    return translate('AdminPeople.keepsReachingTheAiLimit');
+  },
+  get job_burst() {
+    return translate('AdminPeople.veryManyJobs');
+  },
+  get manual() {
+    return translate('AdminPeople.flaggedByAnAdmin');
+  },
 };
 
 export function AbuseFlags(): React.ReactElement {
+  const t = useTranslations('AdminPeople');
   const reload = useReloadConsole();
   const [status, setStatus] = React.useState('open');
   const [page, setPage] = React.useState(0);
@@ -277,29 +297,28 @@ export function AbuseFlags(): React.ReactElement {
   });
   return (
     <div className="space-y-5">
-      <SectionHeading title="Abuse flags">
-        Accounts with unusual activity. They are found automatically every 15 minutes, and admins
-        can flag an account under Users. A flag blocks nothing.
+      <SectionHeading title={t('abuseFlags')}>
+        {t('accountsWithUnusualActivityTheyAre')}
       </SectionHeading>
       <Filter
-        label="Status"
+        label={t('status')}
         value={status}
         onChange={(next) => {
           setStatus(next);
           setPage(0);
         }}
         options={[
-          { value: 'open', label: 'Open' },
-          { value: 'resolved', label: 'Resolved' },
-          { value: 'dismissed', label: 'Dismissed' },
-          { value: '', label: 'Every status' },
+          { value: 'open', label: t('open') },
+          { value: 'resolved', label: t('resolved') },
+          { value: 'dismissed', label: t('dismissed') },
+          { value: '', label: t('everyStatus') },
         ]}
       />
       {update.isError ? <FormMessage tone="error">{update.error.message}</FormMessage> : null}
       <Loaded query={query}>
         {({ items, total }) => (
           <>
-            {items.length === 0 ? <Empty>No flags here.</Empty> : null}
+            {items.length === 0 ? <Empty>{t('noFlagsHere')}</Empty> : null}
             <ul className="space-y-3">
               {items.map((flag) => (
                 <li key={flag.id} className={`${CARD} flex flex-wrap justify-between gap-3`}>
@@ -318,15 +337,20 @@ export function AbuseFlags(): React.ReactElement {
                       ? (['resolved', 'dismissed'] as const)
                       : (['open'] as const)
                     ).map((next) => {
-                      const name = { resolved: 'Resolve', dismissed: 'Dismiss', open: 'Reopen' }[
-                        next
-                      ];
+                      const name = {
+                        resolved: t('resolve'),
+                        dismissed: t('dismiss'),
+                        open: t('reopen'),
+                      }[next];
                       return (
                         <Button
                           key={next}
                           size="sm"
                           variant="outline"
-                          aria-label={`${name} the flag on ${flag.user_email}`}
+                          aria-label={t('nameTheFlagOnUseremail', {
+                            name,
+                            userEmail: flag.user_email,
+                          })}
                           disabled={update.isPending}
                           onClick={() => {
                             update.mutate({ id: flag.id, next });
@@ -348,9 +372,23 @@ export function AbuseFlags(): React.ReactElement {
   );
 }
 
-const CATEGORY = { bug: 'Problem', idea: 'Idea', question: 'Question', other: 'Other' };
+const CATEGORY = {
+  get bug() {
+    return translate('AdminPeople.problem');
+  },
+  get idea() {
+    return translate('AdminPeople.idea');
+  },
+  get question() {
+    return translate('AdminPeople.question');
+  },
+  get other() {
+    return translate('AdminPeople.other');
+  },
+};
 
 export function FeedbackInbox(): React.ReactElement {
+  const t = useTranslations('AdminPeople');
   const reload = useReloadConsole();
   const [status, setStatus] = React.useState('new');
   const [page, setPage] = React.useState(0);
@@ -366,26 +404,26 @@ export function FeedbackInbox(): React.ReactElement {
   });
   return (
     <div className="space-y-5">
-      <SectionHeading title="Feedback">What users sent from the workspace.</SectionHeading>
+      <SectionHeading title={t('feedback')}>{t('whatUsersSentFromTheWorkspace')}</SectionHeading>
       <Filter
-        label="Status"
+        label={t('status')}
         value={status}
         onChange={(next) => {
           setStatus(next);
           setPage(0);
         }}
         options={[
-          { value: 'new', label: 'New' },
-          { value: 'reviewed', label: 'Reviewed' },
-          { value: 'closed', label: 'Closed' },
-          { value: '', label: 'Every status' },
+          { value: 'new', label: t('new') },
+          { value: 'reviewed', label: t('reviewed') },
+          { value: 'closed', label: t('closed') },
+          { value: '', label: t('everyStatus') },
         ]}
       />
       {update.isError ? <FormMessage tone="error">{update.error.message}</FormMessage> : null}
       <Loaded query={query}>
         {({ items, total }) => (
           <>
-            {items.length === 0 ? <Empty>No feedback here.</Empty> : null}
+            {items.length === 0 ? <Empty>{t('noFeedbackHere')}</Empty> : null}
             <ul className="space-y-3">
               {items.map((item) => (
                 <li key={item.id} className={CARD}>
@@ -406,13 +444,16 @@ export function FeedbackInbox(): React.ReactElement {
                           key={next}
                           size="sm"
                           variant="outline"
-                          aria-label={`Mark as ${next}: feedback from ${item.user_email}`}
+                          aria-label={t('markAsNextFeedbackFromUseremail', {
+                            next,
+                            userEmail: item.user_email,
+                          })}
                           disabled={update.isPending}
                           onClick={() => {
                             update.mutate({ id: item.id, next });
                           }}
                         >
-                          Mark as {next}
+                          {t('markAsNext', { next })}
                         </Button>
                       ))}
                   </div>
@@ -428,6 +469,7 @@ export function FeedbackInbox(): React.ReactElement {
 }
 
 export function AuditLog(): React.ReactElement {
+  const t = useTranslations('AdminPeople');
   const [scope, setScope] = React.useState('admin');
   const [page, setPage] = React.useState(0);
   const query = useQuery({
@@ -437,32 +479,33 @@ export function AuditLog(): React.ReactElement {
   });
   return (
     <div className="space-y-5">
-      <SectionHeading title="Audit log">
-        Every change made in this console, and account events such as exports.
-      </SectionHeading>
+      <SectionHeading title={t('auditLog')}>{t('everyChangeMadeInThisConsole')}</SectionHeading>
       <Filter
-        label="Events"
+        label={t('events')}
         value={scope}
         onChange={(next) => {
           setScope(next);
           setPage(0);
         }}
         options={[
-          { value: 'admin', label: 'Admin actions' },
-          { value: 'every', label: 'All events' },
+          { value: 'admin', label: t('adminActions') },
+          { value: 'every', label: t('allEvents') },
         ]}
       />
       <Loaded query={query}>
         {({ items, total }) => (
           <>
             {items.length === 0 ? (
-              <Empty>Nothing was recorded yet.</Empty>
+              <Empty>{t('nothingWasRecordedYet')}</Empty>
             ) : (
-              <DataTable label="Audit log" head={['Time', 'Who', 'Action', 'Subject', 'Details']}>
+              <DataTable
+                label={t('auditLog')}
+                head={[t('time'), t('who'), t('action'), t('subject'), t('details')]}
+              >
                 {items.map((event) => (
                   <tr key={event.id}>
                     <td className="whitespace-nowrap">{formatTime(event.created_at)}</td>
-                    <td>{event.actor_email ?? 'Deleted account'}</td>
+                    <td>{event.actor_email ?? t('deletedAccount')}</td>
                     <td className="whitespace-nowrap">{readableName(event.action)}</td>
                     <td>
                       {readableName(event.resource_type)}

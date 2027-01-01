@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Badge, Button } from '@resumeai/ui';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -25,6 +26,7 @@ const PROVIDERS = [
 ] as const;
 
 export function LinkedSignIns({ accounts, onChange }: LinkedSignInsProps) {
+  const t = useTranslations('LinkedSignIns');
   const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(() =>
     describeAuthError(searchParams.get('error')),
@@ -40,7 +42,7 @@ export function LinkedSignIns({ accounts, onChange }: LinkedSignInsProps) {
       errorCallbackURL: '/app/settings?tab=linked',
     });
     if (res.error) {
-      setError(res.error.message || 'Unable to connect that provider.');
+      setError(res.error.message || t('unableToConnectThatProvider'));
       setPending(null);
     }
   }
@@ -50,7 +52,7 @@ export function LinkedSignIns({ accounts, onChange }: LinkedSignInsProps) {
     setPending(account.providerId);
     const res = await authClient.unlinkAccount({ accountId: account.id });
     if (res.error) {
-      setError(res.error.message || 'Unable to disconnect that provider.');
+      setError(res.error.message || t('unableToDisconnectThatProvider'));
     } else {
       await onChange();
     }
@@ -70,17 +72,17 @@ export function LinkedSignIns({ accounts, onChange }: LinkedSignInsProps) {
             >
               <span className="flex items-center gap-2 text-sm font-medium">
                 {label}
-                {account ? <Badge variant="success">Connected</Badge> : null}
+                {account ? <Badge variant="success">{t('connected')}</Badge> : null}
               </span>
               <Button
                 variant="outline"
                 size="sm"
                 loading={pending === id}
                 disabled={accounts === null || pending !== null}
-                aria-label={`${account ? 'Disconnect' : 'Connect'} ${label}`}
+                aria-label={`${account ? t('disconnect') : t('connect')} ${label}`}
                 onClick={() => void (account ? handleDisconnect(account) : handleConnect(id))}
               >
-                {account ? 'Disconnect' : 'Connect'}
+                {account ? t('disconnect') : t('connect')}
               </Button>
             </div>
           );

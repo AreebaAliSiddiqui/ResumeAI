@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClipboardList, Plus, Search } from 'lucide-react';
 import {
@@ -53,10 +55,18 @@ import { ApplicationStatsPanel } from './stats';
 const LIST_KEY = ['applications'];
 const NO_FILTERS: Filters = { text: '', status: 'all', followUp: 'any' };
 const FOLLOW_UP_LABELS: Record<FollowUpFilter, string> = {
-  any: 'Any follow-up',
-  due: 'Follow-up due',
-  planned: 'With a follow-up',
-  none: 'No follow-up',
+  get any() {
+    return translate('ApplicationsTracker.anyFollowUp');
+  },
+  get due() {
+    return translate('ApplicationsTracker.followUpDue');
+  },
+  get planned() {
+    return translate('ApplicationsTracker.withAFollowUp');
+  },
+  get none() {
+    return translate('ApplicationsTracker.noFollowUp');
+  },
 };
 
 /** Changes the address without asking the server for the page again. */
@@ -70,6 +80,7 @@ function setAddress(change: Record<string, string | null>, method: 'push' | 'rep
 }
 
 export function ApplicationTracker(): React.ReactElement {
+  const t = useTranslations('ApplicationsTracker');
   const client = useQueryClient();
   const params = useSearchParams();
   const view = params.get('view') === 'list' ? 'list' : 'board';
@@ -130,11 +141,17 @@ export function ApplicationTracker(): React.ReactElement {
     setBusyIds((current) => new Set(current).add(item.id));
     try {
       storeDetail(await updateApplication(item.id, item.revision, { status }));
-      setMessage({ tone: 'success', text: `Moved ${item.job_title} to ${STATUS_LABELS[status]}.` });
+      setMessage({
+        tone: 'success',
+        text: t('movedJobtitleToValue', { jobTitle: item.job_title, value: STATUS_LABELS[status] }),
+      });
     } catch (err: unknown) {
       place(item.status);
-      const reason = err instanceof ResumeApiError ? err.message : 'Check your connection.';
-      setMessage({ tone: 'error', text: `Could not move ${item.job_title}. ${reason}` });
+      const reason = err instanceof ResumeApiError ? err.message : t('checkYourConnection');
+      setMessage({
+        tone: 'error',
+        text: t('couldNotMoveJobtitleReason', { jobTitle: item.job_title, reason }),
+      });
       await reloadAfterConflict(err, item.id);
     } finally {
       setBusyIds((current) => new Set([...current].filter((id) => id !== item.id)));
@@ -152,9 +169,9 @@ export function ApplicationTracker(): React.ReactElement {
 
   function handleDelete(item: ApplicationSummary): void {
     setConfirmation({
-      title: 'Delete this application?',
-      description: `“${item.job_title}” will be deleted with its contacts, notes and reminders, and no longer counts in your statistics. The saved job stays.`,
-      action: 'Delete application',
+      title: t('deleteThisApplication'),
+      description: t('jobtitleWillBeDeletedWithIts', { jobTitle: item.job_title }),
+      action: t('deleteApplication'),
       run: async () => {
         try {
           await deleteApplication(item.id);
@@ -167,7 +184,7 @@ export function ApplicationTracker(): React.ReactElement {
         void client.invalidateQueries({ queryKey: ['application-stats'] });
         void client.invalidateQueries({ queryKey: ['notifications'] });
         if (openId === item.id) setAddress({ open: null }, 'replace');
-        setMessage({ tone: 'success', text: `Deleted ${item.job_title}.` });
+        setMessage({ tone: 'success', text: t('deletedJobtitle', { jobTitle: item.job_title }) });
         // What had the focus is gone.
         window.setTimeout(() => headingRef.current?.focus(), 50);
       },
@@ -184,7 +201,7 @@ export function ApplicationTracker(): React.ReactElement {
   const noMatches = (
     <div className="py-10 text-center">
       <p className="text-sm text-[var(--color-text-secondary)]">
-        No applications match your filters.
+        {t('noApplicationsMatchYourFilters')}
       </p>
       <Button
         className="mt-3"
@@ -194,7 +211,7 @@ export function ApplicationTracker(): React.ReactElement {
           setFilters(NO_FILTERS);
         }}
       >
-        Clear filters
+        {t('clearFilters')}
       </Button>
     </div>
   );
@@ -208,10 +225,10 @@ export function ApplicationTracker(): React.ReactElement {
             tabIndex={-1}
             className="text-2xl font-semibold tracking-tight text-[var(--color-text)] focus:outline-none"
           >
-            Applications
+            {t('applications')}
           </h1>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-            Track every application from the first save to the answer.
+            {t('trackEveryApplicationFromTheFirst')}
           </p>
         </div>
         <Button
@@ -220,7 +237,7 @@ export function ApplicationTracker(): React.ReactElement {
           }}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Add application
+          {t('addApplication')}
         </Button>
       </div>
 
@@ -232,20 +249,20 @@ export function ApplicationTracker(): React.ReactElement {
         <div className="space-y-3">
           <FormMessage tone="error">{error.message}</FormMessage>
           <Button size="sm" variant="outline" loading={isFetching} onClick={() => void refetch()}>
-            Try again
+            {t('tryAgain')}
           </Button>
         </div>
       ) : !data ? (
         <div role="status" className="space-y-4">
-          <span className="sr-only">Loading applications…</span>
+          <span className="sr-only">{t('loadingApplications')}</span>
           <Skeleton className="h-48 rounded-[var(--radius-lg)]" />
           <Skeleton className="h-64 rounded-[var(--radius-lg)]" />
         </div>
       ) : items.length === 0 ? (
         <EmptyState
           icon={<ClipboardList className="h-8 w-8" aria-hidden="true" />}
-          title="No applications yet"
-          description="Add a saved job to follow it from Saved to Offer, with notes, contacts and reminders."
+          title={t('noApplicationsYet')}
+          description={t('addASavedJobToFollow')}
         />
       ) : (
         <>
@@ -258,14 +275,14 @@ export function ApplicationTracker(): React.ReactElement {
           >
             <div className="flex flex-wrap items-center gap-3">
               <TabsList>
-                <TabsTrigger value="board">Board</TabsTrigger>
-                <TabsTrigger value="list">List</TabsTrigger>
+                <TabsTrigger value="board">{t('board')}</TabsTrigger>
+                <TabsTrigger value="list">{t('list')}</TabsTrigger>
               </TabsList>
               <div className="w-full sm:w-56">
                 <Input
                   type="search"
-                  aria-label="Search applications"
-                  placeholder="Search job or company…"
+                  aria-label={t('searchApplications')}
+                  placeholder={t('searchJobOrCompany')}
                   leadingIcon={<Search className="h-4 w-4" />}
                   value={filters.text}
                   onChange={(event) => {
@@ -280,7 +297,7 @@ export function ApplicationTracker(): React.ReactElement {
                     setFilters({ ...filters, followUp: value as FollowUpFilter });
                   }}
                 >
-                  <SelectTrigger aria-label="Filter by follow-up">
+                  <SelectTrigger aria-label={t('filterByFollowUp')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -300,11 +317,11 @@ export function ApplicationTracker(): React.ReactElement {
                       setFilters({ ...filters, status: value as Filters['status'] });
                     }}
                   >
-                    <SelectTrigger aria-label="Filter by status">
+                    <SelectTrigger aria-label={t('filterByStatus')}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All statuses</SelectItem>
+                      <SelectItem value="all">{t('allStatuses')}</SelectItem>
                       {APPLICATION_STATUSES.map((status) => (
                         <SelectItem key={status} value={status}>
                           {STATUS_LABELS[status]}
@@ -316,7 +333,7 @@ export function ApplicationTracker(): React.ReactElement {
               ) : null}
               <p role="status" className="text-xs text-[var(--color-text-secondary)]">
                 {isFiltered
-                  ? `${String(shown.length)} of ${String(items.length)} shown`
+                  ? t('countOfCount2Shown', { count: shown.length, count2: items.length })
                   : `${String(items.length)} ${items.length === 1 ? 'application' : 'applications'}`}
               </p>
             </div>
@@ -362,7 +379,10 @@ export function ApplicationTracker(): React.ReactElement {
           client.setQueryData(['application', created.id], created);
           void client.invalidateQueries({ queryKey: ['application-stats'] });
           setCreating(false);
-          setMessage({ tone: 'success', text: `Added ${created.job_title}.` });
+          setMessage({
+            tone: 'success',
+            text: t('addedJobtitle', { jobTitle: created.job_title }),
+          });
         }}
       />
       <ApplicationDrawer

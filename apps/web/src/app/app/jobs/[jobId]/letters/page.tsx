@@ -1,8 +1,12 @@
 import type { Metadata } from 'next';
 
+import { getTranslations } from 'next-intl/server';
 import { JobLetters } from '@/components/job-letters';
 
-export const metadata: Metadata = { title: 'Cover Letter & Messages' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('PageAppJobsJobIdLetters');
+  return { title: t('coverLetterMessages') };
+}
 
 export default async function JobLettersPage({
   params,

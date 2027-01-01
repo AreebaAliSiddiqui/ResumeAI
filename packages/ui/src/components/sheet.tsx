@@ -2,6 +2,7 @@ import * as React from 'react';
 import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { useUiLabels } from './ui-labels';
 
 export const Sheet = SheetPrimitive.Root;
 export const SheetTrigger = SheetPrimitive.Trigger;
@@ -21,29 +22,32 @@ const sideClasses: Record<'left' | 'right', string> = {
 export const SheetContent = React.forwardRef<
   React.ComponentRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = 'left', className, children, ...props }, ref) => (
-  <SheetPrimitive.Portal>
-    <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]" />
-    <SheetPrimitive.Content
-      ref={ref}
-      className={cn(
-        'fixed z-50 flex flex-col border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-[var(--color-text)] shadow-[var(--shadow-lg)]',
-        'transition-transform duration-[var(--duration-base)] ease-[var(--ease-out)] focus:outline-none',
-        sideClasses[side],
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      <SheetPrimitive.Close
-        aria-label="Close panel"
-        className="absolute right-4 top-4 rounded-[var(--radius-full)] p-1.5 text-current opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+>(({ side = 'left', className, children, ...props }, ref) => {
+  const labels = useUiLabels();
+  return (
+    <SheetPrimitive.Portal>
+      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]" />
+      <SheetPrimitive.Content
+        ref={ref}
+        className={cn(
+          'fixed z-50 flex flex-col border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-[var(--color-text)] shadow-[var(--shadow-lg)]',
+          'transition-transform duration-[var(--duration-base)] ease-[var(--ease-out)] focus:outline-none',
+          sideClasses[side],
+          className,
+        )}
+        {...props}
       >
-        <X className="h-4 w-4" />
-      </SheetPrimitive.Close>
-    </SheetPrimitive.Content>
-  </SheetPrimitive.Portal>
-));
+        {children}
+        <SheetPrimitive.Close
+          aria-label={labels.closePanel}
+          className="absolute right-4 top-4 rounded-[var(--radius-full)] p-1.5 text-current opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+        >
+          <X className="h-4 w-4" />
+        </SheetPrimitive.Close>
+      </SheetPrimitive.Content>
+    </SheetPrimitive.Portal>
+  );
+});
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 
 export const SheetTitle = SheetPrimitive.Title;

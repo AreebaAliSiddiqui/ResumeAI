@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Button } from '@resumeai/ui';
 
 import { TOUR_STEPS } from '@/lib/tour';
@@ -26,6 +27,7 @@ function usePointOut(href: string | undefined): void {
 }
 
 export function GuidedTour(): React.ReactElement | null {
+  const t = useTranslations('OnboardingGuidedTour');
   const router = useRouter();
   const pathname = usePathname();
   const { state, change } = useOnboarding();
@@ -60,7 +62,7 @@ export function GuidedTour(): React.ReactElement | null {
       className="fixed inset-x-3 bottom-3 z-40 max-h-[70vh] overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-lg)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-96"
     >
       <p className="text-xs font-medium text-[var(--color-text-secondary)]">
-        Guided tour, step {index + 1} of {TOUR_STEPS.length}
+        {t('guidedTourStepIndexOfCount', { index: index + 1, count: TOUR_STEPS.length })}
       </p>
       <h2
         id="tour-heading"
@@ -81,7 +83,7 @@ export function GuidedTour(): React.ReactElement | null {
           href={step.href}
           className="mt-3 inline-block text-sm font-medium text-[var(--color-primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
         >
-          Go to this page
+          {t('goToThisPage')}
         </Link>
       )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -95,7 +97,7 @@ export function GuidedTour(): React.ReactElement | null {
                   change({ tour_status: 'skipped' });
                 }}
               >
-                Skip tour
+                {t('skipTour')}
               </Button>
               <Button
                 size="sm"
@@ -104,7 +106,7 @@ export function GuidedTour(): React.ReactElement | null {
                   change({ tour_status: 'paused' });
                 }}
               >
-                Later
+                {t('later')}
               </Button>
             </>
           )}
@@ -118,7 +120,7 @@ export function GuidedTour(): React.ReactElement | null {
                 goTo(index - 1);
               }}
             >
-              Back
+              {t('back')}
             </Button>
           ) : null}
           <Button
@@ -128,7 +130,7 @@ export function GuidedTour(): React.ReactElement | null {
               else goTo(index + 1);
             }}
           >
-            {isLast ? 'Finish' : index === 0 ? 'Start tour' : 'Next'}
+            {isLast ? t('finish') : index === 0 ? t('startTour') : t('next')}
           </Button>
         </div>
       </div>
@@ -138,6 +140,7 @@ export function GuidedTour(): React.ReactElement | null {
 
 /** Continues a tour that was put off, and otherwise starts it again. */
 export function TourButton(): React.ReactElement | null {
+  const t = useTranslations('OnboardingGuidedTour');
   const router = useRouter();
   const { state, change } = useOnboarding();
   if (!state || isTourOpen(state)) return null;
@@ -150,7 +153,7 @@ export function TourButton(): React.ReactElement | null {
         router.push(TOUR_STEPS[index]?.href ?? '/app');
       }}
     >
-      {isPaused ? 'Continue the tour' : 'Replay the tour'}
+      {isPaused ? t('continueTheTour') : t('replayTheTour')}
     </Button>
   );
 }

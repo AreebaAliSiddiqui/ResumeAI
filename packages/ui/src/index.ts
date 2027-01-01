@@ -69,3 +69,4 @@ export {
   AccordionContent,
 } from './components/accordion';
 export { BrandLogo, type BrandLogoProps } from './components/brand-logo';
+export { UiLabelsProvider, type UiLabels } from './components/ui-labels';

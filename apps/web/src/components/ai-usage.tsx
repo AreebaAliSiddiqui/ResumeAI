@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { useTranslations } from 'next-intl';
 import { formatTime, getAiUsage, type AiUsage } from '@/lib/ai';
 
 /** Today's AI runs, or null while loading, signed out, or when they cannot be loaded. */
@@ -49,13 +50,14 @@ export function AiUsageNote({
   usage: AiUsage | null;
   whenEmpty?: string;
 }): React.ReactElement | null {
+  const t = useTranslations('AiUsage');
   if (!usage) return null;
   const reset = `at ${formatTime(usage.resets_at)}`;
   return (
     <p className="text-xs text-[var(--color-text-secondary)]">
       {usage.remaining > 0
-        ? `${String(usage.remaining)} of ${String(usage.limit)} AI runs left today. Resets ${reset}.`
-        : `You have used all ${String(usage.limit)} AI runs for today. New runs start ${reset}. ${whenEmpty}`.trim()}
+        ? t('remainingOfLimitAiRunsLeft', { remaining: usage.remaining, limit: usage.limit, reset })
+        : t('youHaveUsedAllLimitAi', { limit: usage.limit, reset, whenEmpty }).trim()}
     </p>
   );
 }

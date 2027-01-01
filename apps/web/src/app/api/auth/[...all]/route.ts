@@ -1,3 +1,5 @@
+import '@/i18n/server-messages';
+import { translate } from '@/i18n/translate';
 import { toNextJsHandler } from 'better-auth/next-js';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -33,7 +35,7 @@ export async function POST(req: NextRequest) {
     const verification = await verifyTurnstileToken(headerToken ?? bodyToken, remoteIp);
     if (!verification.success) {
       return NextResponse.json(
-        { message: 'Security check not completed. Wait for it to finish, then try again.' },
+        { message: translate('PageApiAuthAllRoute.securityCheckNotCompletedWaitFor') },
         { status: 400 },
       );
     }

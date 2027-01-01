@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { ArrowLeft, Check, Sparkles } from 'lucide-react';
 import {
   Button,
@@ -71,6 +72,7 @@ export function GapCoach({
   onClose,
   onReturnFocus,
 }: GapCoachProps): React.ReactElement {
+  const t = useTranslations('GapCoach');
   const [facts, setFacts] = React.useState<Fact[] | null>(null);
   const [step, setStep] = React.useState(0);
   const [text, setText] = React.useState('');
@@ -113,7 +115,7 @@ export function GapCoach({
       setText(found.find((fact) => fact.question === COACH_QUESTIONS[0].question)?.text ?? '');
     } catch (err: unknown) {
       if (request !== latestLoad.current) return;
-      setError(messageOf(err, 'Could not load your fact bank.'));
+      setError(messageOf(err, t('couldNotLoadYourFactBank')));
     }
   }, [requirement.text]);
 
@@ -165,7 +167,7 @@ export function GapCoach({
       setResult(null);
       return next;
     } catch (err: unknown) {
-      setError(messageOf(err, 'Could not save this answer. Please try again.'));
+      setError(messageOf(err, t('couldNotSaveThisAnswerPlease')));
       return null;
     } finally {
       setBusy(null);
@@ -181,7 +183,7 @@ export function GapCoach({
     } catch (err: unknown) {
       // Already deleted in the fact bank.
       if (!(err instanceof ResumeApiError && err.status === 404)) {
-        setError(messageOf(err, 'Could not delete this answer. Please try again.'));
+        setError(messageOf(err, t('couldNotDeleteThisAnswerPlease')));
         return null;
       }
     } finally {
@@ -218,7 +220,7 @@ export function GapCoach({
       const ids = facts.slice(-MAX_SOURCES).map((fact) => fact.id);
       setResult(await writeFactBullets(ids, jobId, requirement.id));
     } catch (err: unknown) {
-      setError(messageOf(err, 'Could not write bullets. Please try again.'));
+      setError(messageOf(err, t('couldNotWriteBulletsPleaseTry')));
     } finally {
       setBusy(null);
       refreshUsage();
@@ -243,9 +245,12 @@ export function GapCoach({
         }}
       >
         <DialogHeader className="shrink-0 pr-8 [overflow-wrap:anywhere]">
-          <DialogTitle>Gap Coach</DialogTitle>
+          <DialogTitle>{t('gapCoach')}</DialogTitle>
           <DialogDescription>
-            The job asks for: <strong>{requirement.text}</strong>
+            {t.rich('theJobAsksForText', {
+              strong: (chunks) => <strong>{chunks}</strong>,
+              text: requirement.text,
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -262,10 +267,10 @@ export function GapCoach({
                   void load();
                 }}
               >
-                Try again
+                {t('tryAgain')}
               </Button>
             ) : (
-              <p className="text-sm text-[var(--color-text-secondary)]">Loading your facts…</p>
+              <p className="text-sm text-[var(--color-text-secondary)]">{t('loadingYourFacts')}</p>
             )
           ) : card ? (
             <form
@@ -277,10 +282,10 @@ export function GapCoach({
             >
               <div className="space-y-1.5">
                 <p className="text-xs text-[var(--color-text-secondary)]">
-                  Question {step + 1} of {COACH_QUESTIONS.length}
+                  {t('questionStepOfCount', { step: step + 1, count: COACH_QUESTIONS.length })}
                 </p>
                 <Progress
-                  aria-label="Questions"
+                  aria-label={t('questions')}
                   className="h-1.5 bg-[var(--color-border)]"
                   value={((step + 1) / COACH_QUESTIONS.length) * 100}
                 />
@@ -306,9 +311,7 @@ export function GapCoach({
                   }}
                 />
                 <p role="status" className="text-xs text-[var(--color-text-secondary)]">
-                  {cleared
-                    ? 'Your saved answer is still in your fact bank. Continue to delete it, or go back or close to keep it.'
-                    : 'Answers are saved to your fact bank as you go. Skip what does not apply.'}
+                  {cleared ? t('yourSavedAnswerIsStillIn') : t('answersAreSavedToYourFact')}
                 </p>
               </div>
               <div className="flex flex-wrap justify-between gap-2">
@@ -322,7 +325,7 @@ export function GapCoach({
                     }}
                   >
                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                    Back
+                    {t('back')}
                   </Button>
                 ) : (
                   <span />
@@ -335,13 +338,13 @@ export function GapCoach({
                 >
                   {busy === 'save'
                     ? cleared
-                      ? 'Deleting…'
-                      : 'Saving…'
+                      ? t('deleting')
+                      : t('saving')
                     : text.trim()
-                      ? 'Save and continue'
+                      ? t('saveAndContinue')
                       : cleared
-                        ? 'Delete answer and continue'
-                        : 'Skip'}
+                        ? t('deleteAnswerAndContinue')
+                        : t('skip')}
                 </Button>
               </div>
             </form>
@@ -352,10 +355,10 @@ export function GapCoach({
                 tabIndex={-1}
                 className="text-base font-semibold focus:outline-none"
               >
-                {facts.length > 0 ? 'Your facts' : 'No facts yet'}
+                {facts.length > 0 ? t('yourFacts') : t('noFactsYet')}
               </h3>
               {facts.length > 0 ? (
-                <ul aria-label="Your facts" className="space-y-2">
+                <ul aria-label={t('yourFacts')} className="space-y-2">
                   {facts.map((fact) => (
                     <li
                       key={fact.id}
@@ -372,8 +375,7 @@ export function GapCoach({
                 </ul>
               ) : (
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  That is fine. If you have not done this, leave it off your resume. Answer at least
-                  one question to get a bullet.
+                  {t('thatIsFineIfYouHave')}
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
@@ -386,7 +388,7 @@ export function GapCoach({
                   }}
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  Change answers
+                  {t('changeAnswers')}
                 </Button>
                 {facts.length > 0 ? (
                   <Button
@@ -400,10 +402,10 @@ export function GapCoach({
                   >
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
                     {busy === 'write'
-                      ? 'Writing and checking…'
+                      ? t('writingAndChecking')
                       : result
-                        ? 'Write again'
-                        : 'Write bullets'}
+                        ? t('writeAgain')
+                        : t('writeBullets')}
                   </Button>
                 ) : null}
               </div>
@@ -411,8 +413,7 @@ export function GapCoach({
 
               {result?.bullets.length === 0 ? (
                 <p role="status" className="text-sm text-[var(--color-text-secondary)]">
-                  Your facts do not describe experience with this yet, so there is no bullet to
-                  write.
+                  {t('yourFactsDoNotDescribeExperience')}
                 </p>
               ) : null}
               {result && result.bullets.length > 0 ? (
@@ -422,12 +423,12 @@ export function GapCoach({
                     tabIndex={-1}
                     className="border-t border-[var(--color-border)] pt-4 text-base font-semibold focus:outline-none"
                   >
-                    Suggested bullets
+                    {t('suggestedBullets')}
                   </h3>
                   {targets.length > 0 ? (
                     <div>
                       <label htmlFor={targetId} className="mb-1 block text-xs font-medium">
-                        Add to
+                        {t('addTo')}
                       </label>
                       <Select
                         value={target}
@@ -442,7 +443,7 @@ export function GapCoach({
                           aria-invalid={targetMissing}
                           aria-describedby={target ? undefined : `${targetId}-hint`}
                         >
-                          <SelectValue placeholder="Choose where you did this…" />
+                          <SelectValue placeholder={t('chooseWhereYouDidThis')} />
                         </SelectTrigger>
                         <SelectContent>
                           {targets.map((item) => (
@@ -458,17 +459,14 @@ export function GapCoach({
                           role={targetMissing ? 'alert' : undefined}
                           className={`mt-1 text-xs ${targetMissing ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-secondary)]'}`}
                         >
-                          Choose the role or project this belongs to, then add the bullet.
+                          {t('chooseTheRoleOrProjectThis')}
                         </p>
                       )}
                     </div>
                   ) : (
-                    <p className="text-sm">
-                      Add a role, project or volunteering entry to your resume first. Your facts are
-                      saved.
-                    </p>
+                    <p className="text-sm">{t('addARoleProjectOrVolunteering')}</p>
                   )}
-                  <ul aria-label="Suggested bullets" className="space-y-3">
+                  <ul aria-label={t('suggestedBullets')} className="space-y-3">
                     {result.bullets.map((bullet) => {
                       const passed = bullet.status === 'passed';
                       const inResume = hasFactBullet(doc, bullet.text, bullet.fact_ids);
@@ -480,7 +478,7 @@ export function GapCoach({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <TruthBadge status={bullet.status} />
                             <span className="text-xs text-[var(--color-text-secondary)]">
-                              Strength {bullet.strength.score}
+                              {t('strengthScore', { score: bullet.strength.score })}
                             </span>
                           </div>
                           <p
@@ -509,7 +507,7 @@ export function GapCoach({
                               }}
                             >
                               <Check className="h-4 w-4" aria-hidden="true" />
-                              {inResume ? 'Added' : 'Add to resume'}
+                              {inResume ? t('added') : t('addToResume')}
                             </Button>
                           ) : null}
                         </li>
@@ -536,14 +534,14 @@ export function GapCoach({
               className="self-end"
               onClick={onClose}
             >
-              Close without saving this answer
+              {t('closeWithoutSavingThisAnswer')}
             </Button>
           ) : null}
         </div>
         {added && step === REVIEW ? (
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-4">
             <p role="status" className="text-sm font-medium text-[var(--color-success)]">
-              Added to your resume.
+              {t('addedToYourResume')}
             </p>
             <Button
               type="button"
@@ -553,7 +551,7 @@ export function GapCoach({
                 onRerun();
               }}
             >
-              Re-run Match Radar
+              {t('reRunMatchRadar')}
             </Button>
           </div>
         ) : null}

@@ -1,14 +1,16 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Lock } from 'lucide-react';
 import { BrandLogo, Button } from '@resumeai/ui';
 
 import { ThemeToggle } from '@/components/theme-toggle';
 
 export default function ForbiddenPage() {
+  const t = useTranslations('PageForbidden');
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-bg)]">
       {/* Next.js does not use the metadata of this page. */}
-      <title>No access · Tailor</title>
+      <title>{t('noAccessTailor')}</title>
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/">
           <BrandLogo />
@@ -21,17 +23,17 @@ export default function ForbiddenPage() {
       >
         <Lock className="h-12 w-12 text-[var(--color-primary)]" aria-hidden="true" />
         <h1 className="mt-4 text-3xl font-bold tracking-tight text-[var(--color-text)]">
-          You do not have access
+          {t('youDoNotHaveAccess')}
         </h1>
         <p className="mt-2 max-w-md text-sm text-[var(--color-text-secondary)] sm:text-base">
-          This page is for admins. If you are one, sign in with that account.
+          {t('thisPageIsForAdminsIf')}
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button asChild>
-            <Link href="/app">Go to Dashboard</Link>
+            <Link href="/app">{t('goToDashboard')}</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/sign-in">Sign In</Link>
+            <Link href="/sign-in">{t('signIn')}</Link>
           </Button>
         </div>
       </main>

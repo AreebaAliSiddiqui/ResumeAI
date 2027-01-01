@@ -2,16 +2,20 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
+import { getTranslations } from 'next-intl/server';
 import { AuthLayout } from '@/components/auth-layout';
 import { ConnectExtension } from '@/components/connect-extension';
 import { auth } from '@/lib/auth';
 import { withReturnPath } from '@/lib/return-path';
 
-export const metadata: Metadata = {
-  title: 'Connect Firefox',
-  robots: { index: false },
-  referrer: 'no-referrer',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('PageExtensionConnect');
+  return {
+    title: t('connectFirefox'),
+    robots: { index: false },
+    referrer: 'no-referrer',
+  };
+}
 
 const BASE64URL_32 = /^[A-Za-z0-9_-]{43}$/;
 
@@ -20,6 +24,7 @@ export default async function ConnectExtensionPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<React.ReactElement> {
+  const t = await getTranslations('PageExtensionConnect');
   const { state, challenge } = await searchParams;
   if (
     typeof state !== 'string' ||
@@ -31,11 +36,10 @@ export default async function ConnectExtensionPage({
       <AuthLayout>
         <div className="space-y-2 text-center">
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-            This link is not complete
+            {t('thisLinkIsNotComplete')}
           </h1>
           <p className="text-sm text-[var(--color-text-secondary)]">
-            Open the job posting in Firefox, click the Tailor icon in the toolbar and sign in from
-            there.
+            {t('openTheJobPostingInFirefox')}
           </p>
         </div>
       </AuthLayout>

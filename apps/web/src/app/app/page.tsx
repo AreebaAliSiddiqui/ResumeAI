@@ -1,6 +1,9 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -13,25 +16,81 @@ import { Badge, Button } from '@resumeai/ui';
 
 import { GettingStarted } from '@/components/onboarding/getting-started';
 
-export const metadata: Metadata = {
-  title: 'Dashboard',
-  description: 'Tailor workspace preview with sample document metrics.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('PageApp');
+  return {
+    title: t('dashboard'),
+    description: t('tailorWorkspacePreviewWithSampleDocument'),
+  };
+}
 
 const stats = [
-  { label: 'Total Documents', value: '248', delta: '+12%', icon: FileText },
-  { label: 'This Month', value: '86', delta: '+8%', icon: TrendingUp },
-  { label: 'Time Saved', value: '124h', delta: '+22%', icon: Clock },
-  { label: 'Completion Rate', value: '98.4%', delta: '+1%', icon: CheckCircle2 },
+  {
+    get label() {
+      return translate('PageApp.totalDocuments');
+    },
+    value: '248',
+    delta: '+12%',
+    icon: FileText,
+  },
+  {
+    get label() {
+      return translate('PageApp.thisMonth');
+    },
+    value: '86',
+    delta: '+8%',
+    icon: TrendingUp,
+  },
+  {
+    get label() {
+      return translate('PageApp.timeSaved');
+    },
+    value: '124h',
+    delta: '+22%',
+    icon: Clock,
+  },
+  {
+    get label() {
+      return translate('PageApp.completionRate');
+    },
+    value: '98.4%',
+    delta: '+1%',
+    icon: CheckCircle2,
+  },
 ];
 
 const recentDocs = [
-  { title: 'Senior Backend Engineer Resume', time: '2 min ago', type: 'PDF' },
-  { title: 'Product Designer Portfolio CV', time: '5 min ago', type: 'DOCX' },
-  { title: 'Data Analyst Cover & Resume', time: '12 min ago', type: 'PDF' },
+  {
+    get title() {
+      return translate('PageApp.seniorBackendEngineerResume');
+    },
+    get time() {
+      return translate('PageApp.n2MinAgo');
+    },
+    type: 'PDF',
+  },
+  {
+    get title() {
+      return translate('PageApp.productDesignerPortfolioCv');
+    },
+    get time() {
+      return translate('PageApp.n5MinAgo');
+    },
+    type: 'DOCX',
+  },
+  {
+    get title() {
+      return translate('PageApp.dataAnalystCoverResume');
+    },
+    get time() {
+      return translate('PageApp.n12MinAgo');
+    },
+    type: 'PDF',
+  },
 ];
 
 export default function AppDashboardPage(): React.ReactElement {
+  const t = useTranslations('PageApp');
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       {/* Header */}
@@ -39,17 +98,16 @@ export default function AppDashboardPage(): React.ReactElement {
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text)] sm:text-3xl">
-              Welcome back!
+              {t('welcomeBack')}
             </h1>
-            <Badge variant="warning">Sample data</Badge>
+            <Badge variant="warning">{t('sampleData')}</Badge>
           </div>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-            Preview of your tailoring workspace. Figures below are sample data until accounts are
-            connected.
+            {t('previewOfYourTailoringWorkspaceFigures')}
           </p>
         </div>
         <Button asChild className="w-full sm:w-auto">
-          <Link href="/app/tailor">Quick Tailor</Link>
+          <Link href="/app/tailor">{t('quickTailor')}</Link>
         </Button>
       </div>
 
@@ -58,7 +116,7 @@ export default function AppDashboardPage(): React.ReactElement {
       {/* Stat cards */}
       <section
         id="stats"
-        aria-label="Sample summary metrics"
+        aria-label={t('sampleSummaryMetrics')}
         className="scroll-mt-20 rounded-[var(--radius-lg)] grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         {stats.map((stat) => {
@@ -86,7 +144,7 @@ export default function AppDashboardPage(): React.ReactElement {
               <p className="mt-1 text-xs font-semibold text-[var(--color-success)]">
                 ↑ {stat.delta}{' '}
                 <span className="font-normal text-[var(--color-text-secondary)]">
-                  vs last month
+                  {t('vsLastMonth')}
                 </span>
               </p>
             </article>
@@ -101,8 +159,8 @@ export default function AppDashboardPage(): React.ReactElement {
           className="scroll-mt-20 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xs)]"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-[var(--color-text)]">Your Activity</h2>
-            <Badge variant="outline">Last 30 days · Sample</Badge>
+            <h2 className="text-lg font-semibold text-[var(--color-text)]">{t('yourActivity')}</h2>
+            <Badge variant="outline">{t('last30DaysSample')}</Badge>
           </div>
 
           <div className="mt-6">
@@ -110,7 +168,7 @@ export default function AppDashboardPage(): React.ReactElement {
               viewBox="0 0 600 190"
               className="h-48 w-full"
               role="img"
-              aria-label="Sample activity line chart showing upward document tailoring trend over 30 days"
+              aria-label={t('sampleActivityLineChartShowingUpward')}
             >
               <defs>
                 <linearGradient id="activityFill" x1="0" y1="0" x2="0" y2="1">
@@ -154,11 +212,11 @@ export default function AppDashboardPage(): React.ReactElement {
               />
             </svg>
             <div className="mt-2 flex justify-between text-xs text-[var(--color-text-secondary)]">
-              <span>Dec 1</span>
-              <span>Dec 8</span>
-              <span>Dec 15</span>
-              <span>Dec 22</span>
-              <span>Dec 31</span>
+              <span>{t('dec1')}</span>
+              <span>{t('dec8')}</span>
+              <span>{t('dec15')}</span>
+              <span>{t('dec22')}</span>
+              <span>{t('dec31')}</span>
             </div>
           </div>
         </section>
@@ -168,8 +226,10 @@ export default function AppDashboardPage(): React.ReactElement {
           className="scroll-mt-20 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xs)]"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-[var(--color-text)]">Recent Documents</h2>
-            <Badge variant="outline">Sample</Badge>
+            <h2 className="text-lg font-semibold text-[var(--color-text)]">
+              {t('recentDocuments')}
+            </h2>
+            <Badge variant="outline">{t('sample')}</Badge>
           </div>
           <ul className="mt-4 divide-y divide-[var(--color-border)]">
             {recentDocs.map((doc) => (

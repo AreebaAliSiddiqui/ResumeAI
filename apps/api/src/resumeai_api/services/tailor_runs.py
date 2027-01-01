@@ -225,6 +225,7 @@ def _to_response(run: TailorRun) -> TailorRunResponse:
         job_posting_id=run.job_posting_id,
         tone=run.tone,
         length=run.length,
+        language=run.language,
         status=run.status,
         source_resume_version=run.source_resume_version,
         revision=run.revision,
@@ -288,6 +289,7 @@ def create_tailor_run(
             job_posting_id=job.id,
             tone=payload.tone,
             length=payload.length,
+            language=payload.language,
             status="queued",
             source_resume_version=resume.version,
             resume_snapshot=snapshot,
@@ -395,9 +397,10 @@ def _run_checks_for_text(
     evidence: SourceEvidence,
     gateway: LlmGateway | None,
     *,
+    language: str,
     known_names: list[str] | None = None,
 ) -> tuple[list[dict[str, object]], str, str | None, list[Any]]:
-    rule_flags: list[TruthFlag] = validate_proposal(text, evidence)
+    rule_flags: list[TruthFlag] = validate_proposal(text, evidence, language=language)
     flags_out = [f.to_dict() for f in rule_flags]
     calls: list[Any] = []
     if gateway is None:
@@ -518,7 +521,9 @@ def apply_decision(
         if gateway is not None:
             usage_day = require_ai_run(session, user_id, ai_daily_limit)
             session.commit()
-        edit_check_result = _run_checks_for_text(new_text, ev, gateway, known_names=known_names)
+        edit_check_result = _run_checks_for_text(
+            new_text, ev, gateway, language=run.language, known_names=known_names
+        )
         flags_out, sem_status, _sem_err, calls = edit_check_result
         if calls:
             add_llm_calls(session, user_id, calls)
@@ -627,13 +632,14 @@ def retry_semantic_check_for_proposal(
     ev = _build_evidence(dict(run.resume_snapshot or {}), target_snap, job)
     known_names = [user_name] if user_name else []
 
+    language = run.language
     usage_day: date | None = None
     if gateway is not None:
         usage_day = require_ai_run(session, user_id, ai_daily_limit)
         session.commit()
 
     flags_out, sem_status, sem_err, calls = _run_checks_for_text(
-        text_to_check, ev, gateway, known_names=known_names
+        text_to_check, ev, gateway, language=language, known_names=known_names
     )
     if calls:
         add_llm_calls(session, user_id, calls)
@@ -796,6 +802,12 @@ def save_tailor_run(
             )
 
         content = apply_proposals_to_snapshot(dict(run.resume_snapshot or {}), proposals)
+        if run.language != "auto" and any(
+            p.get("decision") in ("accepted", "edited") for p in proposals
+        ):
+            # The section headings follow the text.
+            meta = content.get("meta")
+            content["meta"] = {**(meta if isinstance(meta, dict) else {}), "locale": run.language}
         source_resume = session.get(Resume, run.resume_id)
         job = session.get(JobPosting, run.job_posting_id)
         default_title = (

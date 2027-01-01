@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/translate';
 import type { PrivacyReport } from './ai';
 import { requestJson, type BulletItem, type ResumeDocument } from './resumes-api';
 import type { TruthFlag } from './tailor-runs-api';
@@ -44,18 +45,38 @@ export interface LocatedBullet {
 }
 
 const BULLET_SECTIONS = [
-  ['work', 'Role'],
-  ['projects', 'Project'],
-  ['volunteer', 'Volunteer'],
+  {
+    section: 'work',
+    get name() {
+      return translate('LibBullets.role');
+    },
+  },
+  {
+    section: 'projects',
+    get name() {
+      return translate('LibBullets.project');
+    },
+  },
+  {
+    section: 'volunteer',
+    get name() {
+      return translate('LibBullets.volunteer');
+    },
+  },
 ] as const;
 
+/** The name of a bullet in an entry, such as "Role 1". */
+export function bulletLabel(entry: string, index: number): string {
+  return translate('LibBullets.bulletLabel', { entry, number: index + 1 });
+}
+
 export function listBullets(doc: ResumeDocument): LocatedBullet[] {
-  return BULLET_SECTIONS.flatMap(([section, name]) =>
+  return BULLET_SECTIONS.flatMap(({ section, name }) =>
     doc[section].flatMap((entry, i) =>
       entry.highlights.map(({ id, text }, j) => ({
         id,
         text,
-        label: `${name} ${String(i + 1)} bullet ${String(j + 1)}`,
+        label: bulletLabel(`${name} ${String(i + 1)}`, j),
       })),
     ),
   );

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useMutation } from '@tanstack/react-query';
 import { Button, type ButtonProps } from '@resumeai/ui';
 
@@ -11,6 +12,7 @@ export function SampleResumeButton({
   variant = 'outline',
   size,
 }: Pick<ButtonProps, 'variant' | 'size'>): React.ReactElement {
+  const t = useTranslations('OnboardingSampleResumeButton');
   const router = useRouter();
   const create = useMutation({
     mutationFn: createSampleResume,
@@ -30,11 +32,11 @@ export function SampleResumeButton({
           create.mutate();
         }}
       >
-        Try a sample resume
+        {t('tryASampleResume')}
       </Button>
       {create.isError ? (
         <p role="alert" className="mt-1.5 text-xs text-[var(--color-danger)]">
-          Could not add the sample resume. Please try again.
+          {t('couldNotAddTheSampleResume')}
         </p>
       ) : null}
     </div>

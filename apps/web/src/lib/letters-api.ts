@@ -8,6 +8,8 @@ import {
 } from './resumes-api';
 import type { TruthFlag } from './tailor-runs-api';
 
+import type { OutputLanguage } from './languages';
+
 export type LetterKind = 'cover_letter' | 'linkedin' | 'email';
 export type LetterTone = 'professional' | 'friendly' | 'confident';
 export type LetterLength = 'short' | 'medium' | 'long';
@@ -19,6 +21,7 @@ export interface Letter {
   resume_id: string | null;
   tone: LetterTone;
   length: LetterLength;
+  language: OutputLanguage;
   subject: string;
   /** A cover letter has one paragraph per line with inline HTML. Messages are plain text. */
   body: string;
@@ -44,6 +47,7 @@ export interface LetterRequest {
   resume_id: string;
   tone: LetterTone;
   length: LetterLength;
+  language: OutputLanguage;
 }
 
 export function getJobLetters(jobId: string): Promise<JobLetters> {

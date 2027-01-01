@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, Input, Textarea } from '@resumeai/ui';
 
@@ -29,6 +30,7 @@ function FlagForm({
   flag?: FeatureFlag;
   onSaved: () => void;
 }): React.ReactElement {
+  const t = useTranslations('AdminRelease');
   const client = useQueryClient();
   const id = React.useId();
   const [key, setKey] = React.useState(flag?.key ?? '');
@@ -57,7 +59,7 @@ function FlagForm({
       {flag ? null : (
         <div>
           <label htmlFor={`${id}-key`} className={LABEL}>
-            Key
+            {t('key')}
           </label>
           <Input
             id={`${id}-key`}
@@ -65,7 +67,7 @@ function FlagForm({
             required
             maxLength={128}
             pattern="[a-z0-9][a-z0-9_.\-]*"
-            title="Small letters, digits, dots, dashes and underscores"
+            title={t('smallLettersDigitsDotsDashesAnd')}
             autoCapitalize="none"
             value={key}
             onChange={(event) => {
@@ -73,13 +75,13 @@ function FlagForm({
             }}
           />
           <p className="mt-1.5 text-xs text-[var(--color-text-secondary)]">
-            The name used in the code. A new flag starts turned off.
+            {t('theNameUsedInTheCode')}
           </p>
         </div>
       )}
       <div>
         <label htmlFor={`${id}-description`} className={LABEL}>
-          Description
+          {t('description')}
         </label>
         <Input
           id={`${id}-description`}
@@ -93,7 +95,7 @@ function FlagForm({
       </div>
       <div>
         <label htmlFor={`${id}-rollout`} className={LABEL}>
-          Percentage of users
+          {t('percentageOfUsers')}
         </label>
         <Input
           id={`${id}-rollout`}
@@ -110,13 +112,14 @@ function FlagForm({
       </div>
       {save.isError ? <FormMessage tone="error">{save.error.message}</FormMessage> : null}
       <Button type="submit" loading={save.isPending}>
-        {flag ? 'Save flag' : 'Create flag'}
+        {flag ? t('saveFlag') : t('createFlag')}
       </Button>
     </form>
   );
 }
 
 export function FeatureFlags(): React.ReactElement {
+  const t = useTranslations('AdminRelease');
   const client = useQueryClient();
   const [editing, setEditing] = React.useState<string | null>(null);
   const [created, setCreated] = React.useState(0);
@@ -135,14 +138,12 @@ export function FeatureFlags(): React.ReactElement {
   });
   return (
     <div className="space-y-5">
-      <SectionHeading title="Feature flags">
-        Turn features on for everyone or for a share of the users.
-      </SectionHeading>
+      <SectionHeading title={t('featureFlags')}>{t('turnFeaturesOnForEveryoneOr')}</SectionHeading>
       {toggle.isError ? <FormMessage tone="error">{toggle.error.message}</FormMessage> : null}
       <Loaded query={query}>
         {(flags) => (
           <>
-            {flags.length === 0 ? <Empty>There are no flags yet.</Empty> : null}
+            {flags.length === 0 ? <Empty>{t('thereAreNoFlagsYet')}</Empty> : null}
             <ul className="space-y-3">
               {flags.map((flag) => (
                 <li key={flag.key} className={`${CARD} space-y-4`}>
@@ -156,43 +157,51 @@ export function FeatureFlags(): React.ReactElement {
                       ) : null}
                       <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-secondary)]">
                         <Badge variant={flag.enabled ? 'success' : 'default'}>
-                          {flag.enabled ? 'On' : 'Off'}
+                          {flag.enabled ? t('on') : t('off')}
                         </Badge>
-                        {flag.rollout_percentage}% of users, changed {formatTime(flag.updated_at)}
+                        {t('rolloutpercentageOfUsersChangedUpdatedat', {
+                          rolloutPercentage: flag.rollout_percentage,
+                          updatedAt: formatTime(flag.updated_at),
+                        })}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button
                         size="sm"
                         variant="outline"
-                        aria-label={`Turn ${flag.enabled ? 'off' : 'on'} ${flag.key}`}
+                        aria-label={t('turnEnabledKey', {
+                          enabled: String(flag.enabled),
+                          key: flag.key,
+                        })}
                         disabled={toggle.isPending}
                         onClick={() => {
                           toggle.mutate(flag);
                         }}
                       >
-                        Turn {flag.enabled ? 'off' : 'on'}
+                        {t('turnEnabled', {
+                          enabled: String(flag.enabled),
+                        })}
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        aria-label={`Edit ${flag.key}`}
+                        aria-label={t('editKey', { key: flag.key })}
                         aria-expanded={editing === flag.key}
                         onClick={() => {
                           setEditing(editing === flag.key ? null : flag.key);
                         }}
                       >
-                        Edit
+                        {t('edit')}
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        aria-label={`Delete ${flag.key}`}
+                        aria-label={t('deleteKey', { key: flag.key })}
                         onClick={() => {
                           setConfirmation({
-                            title: `Delete ${flag.key}?`,
-                            description: 'The feature is off for everyone until the flag is back.',
-                            action: 'Delete flag',
+                            title: t('deleteKey2', { key: flag.key }),
+                            description: t('theFeatureIsOffForEveryone'),
+                            action: t('deleteFlag'),
                             run: async () => {
                               await deleteFeatureFlag(flag.key);
                               await reload();
@@ -200,7 +209,7 @@ export function FeatureFlags(): React.ReactElement {
                           });
                         }}
                       >
-                        Delete
+                        {t('delete')}
                       </Button>
                     </div>
                   </div>
@@ -217,7 +226,7 @@ export function FeatureFlags(): React.ReactElement {
             </ul>
             <section aria-labelledby="new-flag" className={`${CARD} space-y-4`}>
               <h3 id="new-flag" className="font-semibold text-[var(--color-text)]">
-                New flag
+                {t('newFlag')}
               </h3>
               <FlagForm
                 key={created}
@@ -240,6 +249,7 @@ export function FeatureFlags(): React.ReactElement {
 }
 
 export function AnnouncementEditor(): React.ReactElement {
+  const t = useTranslations('AdminRelease');
   const client = useQueryClient();
   const [message, setMessage] = React.useState('');
   const [tone, setTone] = React.useState('info');
@@ -257,17 +267,19 @@ export function AnnouncementEditor(): React.ReactElement {
   const remove = useMutation({ mutationFn: removeAnnouncement, onSettled: reload });
   return (
     <div className="space-y-5">
-      <SectionHeading title="Announcement">
-        A banner at the top of the workspace. There is one at a time, and everyone can close it.
-      </SectionHeading>
+      <SectionHeading title={t('announcement')}>{t('aBannerAtTheTopOf')}</SectionHeading>
       <Loaded query={query}>
         {(current) =>
           current ? (
-            <section aria-label="Current announcement" className={`${CARD} space-y-3`}>
+            <section aria-label={t('currentAnnouncement')} className={`${CARD} space-y-3`}>
               <p className="text-[var(--color-text)] [overflow-wrap:anywhere]">{current.message}</p>
               <p className="text-xs text-[var(--color-text-secondary)]">
-                Published {formatTime(current.created_at)}
-                {current.ends_at ? `, ends ${formatTime(current.ends_at)}` : ''}
+                {t('publishedCreatedatEndsat', {
+                  createdAt: formatTime(current.created_at),
+                  endsAt: current.ends_at
+                    ? t('endsEndsat', { endsAt: formatTime(current.ends_at) })
+                    : '',
+                })}
               </p>
               <Button
                 size="sm"
@@ -277,11 +289,11 @@ export function AnnouncementEditor(): React.ReactElement {
                   remove.mutate();
                 }}
               >
-                Remove
+                {t('remove')}
               </Button>
             </section>
           ) : (
-            <Empty>No announcement is shown.</Empty>
+            <Empty>{t('noAnnouncementIsShown')}</Empty>
           )
         }
       </Loaded>
@@ -297,10 +309,10 @@ export function AnnouncementEditor(): React.ReactElement {
           });
         }}
       >
-        <h3 className="font-semibold text-[var(--color-text)]">New announcement</h3>
+        <h3 className="font-semibold text-[var(--color-text)]">{t('newAnnouncement')}</h3>
         <div>
           <label htmlFor="announcement-message" className={LABEL}>
-            Message
+            {t('message')}
           </label>
           <Textarea
             id="announcement-message"
@@ -316,17 +328,17 @@ export function AnnouncementEditor(): React.ReactElement {
         </div>
         <div className="flex flex-wrap items-end gap-4">
           <Filter
-            label="Style"
+            label={t('style')}
             value={tone}
             onChange={setTone}
             options={[
-              { value: 'info', label: 'Information' },
-              { value: 'warning', label: 'Warning' },
+              { value: 'info', label: t('information') },
+              { value: 'warning', label: t('warning') },
             ]}
           />
           <div>
             <label htmlFor="announcement-end" className={LABEL}>
-              Ends (optional, your time)
+              {t('endsOptionalYourTime')}
             </label>
             <Input
               id="announcement-end"
@@ -341,7 +353,7 @@ export function AnnouncementEditor(): React.ReactElement {
         </div>
         {publish.isError ? <FormMessage tone="error">{publish.error.message}</FormMessage> : null}
         <Button type="submit" disabled={!message.trim()} loading={publish.isPending}>
-          Publish
+          {t('publish')}
         </Button>
       </form>
     </div>

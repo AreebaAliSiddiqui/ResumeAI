@@ -1,3 +1,5 @@
+import { translate } from '@/i18n/translate';
+import type { TailorLanguage } from '@/lib/languages';
 import { TailorApiError } from '@/lib/tailor-api';
 
 export type TailorTone = 'concise' | 'balanced' | 'confident';
@@ -48,6 +50,7 @@ export interface TailorRun {
   job_posting_id: string;
   tone: TailorTone;
   length: TailorLength;
+  language: TailorLanguage;
   status: TailorRunStatus;
   source_resume_version: number;
   revision: number;
@@ -83,11 +86,14 @@ async function requestJson<T>(
 ): Promise<T> {
   const tokenRes = await fetch('/api/auth/token');
   if (tokenRes.status === 401) {
-    throw new TailorApiError('Please sign in to continue.', 401);
+    throw new TailorApiError(translate('LibTailorRunsApi.pleaseSignInToContinue'), 401);
   }
   const tokenBody = (await tokenRes.json().catch(() => null)) as { token?: string } | null;
   if (!tokenRes.ok || !tokenBody?.token) {
-    throw new TailorApiError('Could not reach the server. Please try again.', tokenRes.status);
+    throw new TailorApiError(
+      translate('LibTailorRunsApi.couldNotReachTheServerPlease'),
+      tokenRes.status,
+    );
   }
 
   const res = await fetch(`${API_BASE}/v1${path}`, {
@@ -101,7 +107,7 @@ async function requestJson<T>(
 
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
-    let message = 'Something went wrong. Please try again.';
+    let message = translate('LibTailorRunsApi.somethingWentWrongPleaseTryAgain');
     if (typeof body?.detail === 'string') {
       message = body.detail;
     } else if (
@@ -122,6 +128,7 @@ export function createTailorRun(payload: {
   job_posting_id: string;
   tone?: TailorTone;
   length?: TailorLength;
+  language?: TailorLanguage;
 }): Promise<TailorRun> {
   return requestJson<TailorRun>('/tailor/runs', { method: 'POST', body: payload });
 }

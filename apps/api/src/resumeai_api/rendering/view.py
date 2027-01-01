@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 from typing import TypedDict
 from urllib.parse import urlsplit
 
+from resumeai_api.rendering.headings import find_headings
 from resumeai_api.schemas.resume import BulletItem, ResumeDocument
 
 # XML, and so DOCX, cannot contain these characters.
@@ -206,19 +207,21 @@ def _contacts(doc: ResumeDocument) -> list[ContactView]:
 LETTER_SECTION = "letter"
 
 
-def build_letter_view(resume: ResumeView, body: str) -> ResumeView:
+def build_letter_view(resume: ResumeView, body: str, language: str = "en") -> ResumeView:
     """A letter under the header of the resume. The body has one paragraph per line."""
     section = _section(LETTER_SECTION, "", paragraphs=_paragraphs(body))
-    return {**resume, "sections": [section]}
+    return {**resume, "locale": language, "sections": [section]}
 
 
 def build_view(doc: ResumeDocument) -> ResumeView:
     """Build the display structure, leaving out everything that is empty."""
+    locale = _clean(doc.meta.locale) or "en"
+    words = find_headings(locale)
     sections = {
-        "basics": _section("basics", "Summary", paragraphs=_paragraphs(doc.basics.summary)),
+        "basics": _section("basics", words["basics"], paragraphs=_paragraphs(doc.basics.summary)),
         "work": _section(
             "work",
-            "Experience",
+            words["work"],
             entries=[
                 _entry(w.position, w.name, w.startDate, w.endDate, w.summary, w.highlights)
                 for w in doc.work
@@ -226,7 +229,7 @@ def build_view(doc: ResumeDocument) -> ResumeView:
         ),
         "education": _section(
             "education",
-            "Education",
+            words["education"],
             entries=[
                 _entry(
                     _join([e.studyType, e.area], ", "),
@@ -236,7 +239,7 @@ def build_view(doc: ResumeDocument) -> ResumeView:
                     "\n".join(
                         line
                         for line in (
-                            f"Grade: {_clean(e.score)}" if _clean(e.score) else "",
+                            f"{words['grade']}: {_clean(e.score)}" if _clean(e.score) else "",
                             _join(list(e.courses), ", "),
                         )
                         if line
@@ -247,7 +250,7 @@ def build_view(doc: ResumeDocument) -> ResumeView:
         ),
         "skills": _section(
             "skills",
-            "Skills",
+            words["skills"],
             lines=[
                 LineView(
                     # A group called "Skills" would only repeat the section heading.
@@ -259,7 +262,7 @@ def build_view(doc: ResumeDocument) -> ResumeView:
         ),
         "projects": _section(
             "projects",
-            "Projects",
+            words["projects"],
             entries=[
                 _entry(
                     p.name,
@@ -274,12 +277,12 @@ def build_view(doc: ResumeDocument) -> ResumeView:
         ),
         "certificates": _section(
             "certificates",
-            "Certifications",
+            words["certificates"],
             entries=[_entry(c.name, c.issuer, c.date, None) for c in doc.certificates],
         ),
         "languages": _section(
             "languages",
-            "Languages",
+            words["languages"],
             lines=[
                 LineView(
                     label="",
@@ -295,7 +298,7 @@ def build_view(doc: ResumeDocument) -> ResumeView:
         ),
         "volunteer": _section(
             "volunteer",
-            "Volunteering",
+            words["volunteer"],
             entries=[
                 _entry(v.position, v.organization, v.startDate, v.endDate, v.summary, v.highlights)
                 for v in doc.volunteer
@@ -308,7 +311,7 @@ def build_view(doc: ResumeDocument) -> ResumeView:
     return ResumeView(
         name=_clean(doc.basics.name),
         headline=_clean(doc.basics.label),
-        locale=_clean(doc.meta.locale) or "en",
+        locale=locale,
         contacts=_contacts(doc),
         sections=[
             section

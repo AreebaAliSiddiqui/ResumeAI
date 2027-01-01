@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import {
   DndContext,
   KeyboardSensor,
@@ -33,7 +34,9 @@ import { Button, Input } from '@resumeai/ui';
 
 import { BulletStrengthPill } from '@/components/bullet-strength';
 import { RichTextInline } from '@/components/rich-text-inline';
+import { bulletLabel } from '@/lib/bullets';
 import { SECTION_LABELS, type SectionKey } from '@/lib/editor-history';
+import { useLanguageOptions } from '@/lib/languages';
 import {
   createStableId,
   isLowConfidence,
@@ -52,14 +55,15 @@ export function KeywordsInput({
   keywords: string[];
   onChange: (keywords: string[]) => void;
 }): React.ReactElement {
+  const t = useTranslations('ResumeEditorSections');
   const [text, setText] = React.useState(keywords.join(', '));
   const current = keywords.join(',');
   // Follow changes made elsewhere, such as reloading the server copy or undo/redo.
   if (parseKeywords(text).join(',') !== current) setText(keywords.join(', '));
   return (
     <Input
-      aria-label="Skills in this group"
-      placeholder="Comma-separated skills"
+      aria-label={t('skillsInThisGroup')}
+      placeholder={t('commaSeparatedSkills')}
       value={text}
       onChange={(e) => {
         setText(e.target.value);
@@ -76,6 +80,7 @@ export function ConfidenceBadge({
   confidence: Record<string, number> | null;
   fieldPath: string;
 }): React.ReactElement | null {
+  const t = useTranslations('ResumeEditorSections');
   if (!confidence || typeof confidence[fieldPath] !== 'number') return null;
   const score = confidence[fieldPath];
   const pct = Math.round(score * 100);
@@ -83,7 +88,7 @@ export function ConfidenceBadge({
     return (
       <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-[var(--color-gold)]/15 px-2 py-0.5 text-[11px] font-medium text-[var(--color-text)]">
         <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-        Review ({pct}%)
+        {t('reviewPct', { pct })}
       </span>
     );
   }
@@ -113,6 +118,7 @@ function SortableBullet({
   onChange: (text: string) => void;
   onRemove: () => void;
 }): React.ReactElement {
+  const t = useTranslations('ResumeEditorSections');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: bullet.id,
   });
@@ -132,7 +138,7 @@ function SortableBullet({
     >
       <button
         type="button"
-        aria-label={`Reorder ${label}`}
+        aria-label={t('reorderLabel', { label })}
         className="mt-7 shrink-0 cursor-grab rounded p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:cursor-grabbing"
         {...attributes}
         {...listeners}
@@ -142,7 +148,7 @@ function SortableBullet({
       <div className="min-w-0 flex-1">
         <RichTextInline
           ariaLabel={label}
-          placeholder="Describe measurable impact…"
+          placeholder={t('describeMeasurableImpact')}
           value={bullet.text}
           onChange={onChange}
           toolbarEnd={
@@ -150,12 +156,12 @@ function SortableBullet({
               {bullet.factIds?.[0] ? (
                 <Link
                   href={`/app/facts#fact-${bullet.factIds[0]}`}
-                  aria-label={`${label}: open source fact`}
-                  title="From your facts"
+                  aria-label={t('labelOpenSourceFact', { label })}
+                  title={t('fromYourFacts')}
                   className="inline-flex h-6 items-center gap-1 text-xs font-medium text-[var(--color-primary)] hover:underline"
                 >
                   <BookOpenCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">From your facts</span>
+                  <span className="hidden sm:inline">{t('fromYourFacts')}</span>
                 </Link>
               ) : null}
               <BulletStrengthPill bulletId={bullet.id} label={label} />
@@ -165,7 +171,7 @@ function SortableBullet({
       </div>
       <button
         type="button"
-        aria-label={`Remove ${label}`}
+        aria-label={t('removeLabel', { label })}
         className="mt-7 shrink-0 rounded p-1 text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
         onClick={onRemove}
       >
@@ -190,6 +196,7 @@ function BulletListEditor({
   highlightedPath?: string | null;
   onChange: (next: BulletItem[], confidence?: Confidence) => void;
 }): React.ReactElement {
+  const t = useTranslations('ResumeEditorSections');
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -212,7 +219,7 @@ function BulletListEditor({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-[var(--color-text-secondary)]">
-          Highlights / Bullets
+          {t('highlightsBullets')}
         </span>
         <Button
           type="button"
@@ -223,7 +230,7 @@ function BulletListEditor({
           }}
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          Add bullet
+          {t('addBullet')}
         </Button>
       </div>
       <DndContext
@@ -234,20 +241,27 @@ function BulletListEditor({
           announcements: {
             onDragStart: ({ active }) => {
               const idx = bullets.findIndex((b) => b.id === active.id);
-              return `Picked up ${sectionLabel} bullet ${String(idx + 1)}.`;
+              return t('pickedUpSectionlabelBulletIdx', { sectionLabel, idx: idx + 1 });
             },
             onDragOver: ({ active, over }) => {
               if (!over) return '';
               const idx = bullets.findIndex((b) => b.id === active.id);
               const overIdx = bullets.findIndex((b) => b.id === over.id);
-              return `${sectionLabel} bullet ${String(idx + 1)} moved to position ${String(overIdx + 1)}.`;
+              return t('sectionlabelBulletIdxMovedToPosition', {
+                sectionLabel,
+                idx: idx + 1,
+                overIdx: overIdx + 1,
+              });
             },
             onDragEnd: ({ over }) => {
-              if (!over) return 'Bullet drop cancelled.';
+              if (!over) return t('bulletDropCancelled');
               const overIdx = bullets.findIndex((b) => b.id === over.id);
-              return `Dropped ${sectionLabel} bullet at position ${String(overIdx + 1)}.`;
+              return t('droppedSectionlabelBulletAtPositionOveridx', {
+                sectionLabel,
+                overIdx: overIdx + 1,
+              });
             },
-            onDragCancel: () => 'Bullet reorder cancelled.',
+            onDragCancel: () => t('bulletReorderCancelled'),
           },
         }}
       >
@@ -257,7 +271,7 @@ function BulletListEditor({
               <SortableBullet
                 key={bullet.id}
                 bullet={bullet}
-                label={`${sectionLabel} bullet ${String(bIdx + 1)}`}
+                label={bulletLabel(sectionLabel, bIdx)}
                 editorPath={`${confidencePath}.${String(bIdx)}`}
                 highlighted={highlightedPath === `${confidencePath}.${String(bIdx)}`}
                 lowConfidence={isLowConfidence(confidence, `${confidencePath}.${String(bIdx)}`)}
@@ -294,6 +308,7 @@ export function SortableSectionCard({
   action?: React.ReactNode;
   children: React.ReactNode;
 }): React.ReactElement {
+  const t = useTranslations('ResumeEditorSections');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: sectionKey,
   });
@@ -312,7 +327,7 @@ export function SortableSectionCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label={`Reorder ${label} section`}
+            aria-label={t('reorderLabelSection', { label })}
             className="cursor-grab rounded p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:cursor-grabbing"
             {...attributes}
             {...listeners}
@@ -322,7 +337,7 @@ export function SortableSectionCard({
           <h2 className="text-base font-semibold text-[var(--color-text)]">{label}</h2>
           {hidden ? (
             <span className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[11px] text-[var(--color-text-secondary)]">
-              Hidden
+              {t('hidden')}
             </span>
           ) : null}
         </div>
@@ -331,7 +346,9 @@ export function SortableSectionCard({
             type="button"
             size="sm"
             variant="ghost"
-            aria-label={hidden ? `Show ${label} section` : `Hide ${label} section`}
+            aria-label={
+              hidden ? t('showLabelSection', { label }) : t('hideLabelSection', { label })
+            }
             aria-pressed={hidden}
             onClick={onToggleHidden}
           >
@@ -340,7 +357,7 @@ export function SortableSectionCard({
             ) : (
               <Eye className="h-4 w-4" aria-hidden="true" />
             )}
-            <span className="sr-only sm:not-sr-only">{hidden ? 'Show' : 'Hide'}</span>
+            <span className="sr-only sm:not-sr-only">{hidden ? t('show') : t('hide')}</span>
           </Button>
           {action}
         </div>
@@ -366,6 +383,8 @@ export function SectionBody({
   highlightedPath = null,
   onChangeDoc,
 }: SectionBodyProps): React.ReactElement {
+  const t = useTranslations('ResumeEditorSections');
+  const languages = useLanguageOptions();
   function fieldClass(fieldPath: string): string {
     if (highlightedPath === fieldPath) {
       return 'border-[var(--color-gold)] bg-[var(--color-gold)]/15 ring-2 ring-[var(--color-gold)]';
@@ -387,11 +406,11 @@ export function SectionBody({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-              Full Name
+              {t('fullName')}
               <ConfidenceBadge confidence={confidence} fieldPath="basics.name" />
             </label>
             <Input
-              aria-label="Full Name"
+              aria-label={t('fullName')}
               className={fieldClass('basics.name')}
               value={doc.basics.name}
               onChange={(e) => {
@@ -401,10 +420,10 @@ export function SectionBody({
           </div>
           <div data-editor-path="basics.label" className={highlightWrap('basics.label')}>
             <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-              Headline
+              {t('headline')}
             </label>
             <Input
-              aria-label="Headline"
+              aria-label={t('headline')}
               value={doc.basics.label ?? ''}
               onChange={(e) => {
                 onChangeDoc({
@@ -416,11 +435,11 @@ export function SectionBody({
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-              Email
+              {t('email')}
               <ConfidenceBadge confidence={confidence} fieldPath="basics.email" />
             </label>
             <Input
-              aria-label="Email"
+              aria-label={t('email')}
               className={fieldClass('basics.email')}
               value={doc.basics.email ?? ''}
               onChange={(e) => {
@@ -433,11 +452,11 @@ export function SectionBody({
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-              Phone
+              {t('phone')}
               <ConfidenceBadge confidence={confidence} fieldPath="basics.phone" />
             </label>
             <Input
-              aria-label="Phone"
+              aria-label={t('phone')}
               className={fieldClass('basics.phone')}
               value={doc.basics.phone ?? ''}
               onChange={(e) => {
@@ -450,11 +469,11 @@ export function SectionBody({
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-              Website
+              {t('website')}
             </label>
             <Input
-              aria-label="Website"
-              placeholder="https://example.com"
+              aria-label={t('website')}
+              placeholder={t('httpsExampleCom')}
               value={doc.basics.url ?? ''}
               onChange={(e) => {
                 onChangeDoc({
@@ -466,10 +485,10 @@ export function SectionBody({
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-              City
+              {t('city')}
             </label>
             <Input
-              aria-label="City"
+              aria-label={t('city')}
               value={doc.basics.location.city ?? ''}
               onChange={(e) => {
                 onChangeDoc({
@@ -487,13 +506,13 @@ export function SectionBody({
             className={`sm:col-span-2 ${highlightWrap('basics.summary')}`}
           >
             <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-              Summary
+              {t('summary')}
               <ConfidenceBadge confidence={confidence} fieldPath="basics.summary" />
             </label>
             <RichTextInline
-              ariaLabel="Summary"
+              ariaLabel={t('summary')}
               multiline
-              placeholder="Concise career summary…"
+              placeholder={t('conciseCareerSummary')}
               value={doc.basics.summary ?? ''}
               onChange={(next) => {
                 onChangeDoc({
@@ -502,6 +521,37 @@ export function SectionBody({
                 });
               }}
             />
+          </div>
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="heading-language"
+              className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]"
+            >
+              {t('headingLanguage')}
+            </label>
+            <select
+              id="heading-language"
+              aria-describedby="heading-language-hint"
+              value={
+                languages.find(({ value }) => doc.meta.locale.startsWith(value))?.value ?? 'en'
+              }
+              onChange={(e) => {
+                onChangeDoc({ ...doc, meta: { ...doc.meta, locale: e.target.value } });
+              }}
+              className="h-10 w-full max-w-xs rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)]"
+            >
+              {languages.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <p
+              id="heading-language-hint"
+              className="mt-1 text-xs text-[var(--color-text-secondary)]"
+            >
+              {t('headingLanguageHint')}
+            </p>
           </div>
         </div>
       );
@@ -516,11 +566,11 @@ export function SectionBody({
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-                  Role #{rIdx + 1}
+                  {t('roleRidx', { rIdx: rIdx + 1 })}
                 </span>
                 <button
                   type="button"
-                  aria-label={`Remove role ${String(rIdx + 1)}`}
+                  aria-label={t('removeRoleRidx', { rIdx: rIdx + 1 })}
                   className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                   onClick={() => {
                     onChangeDoc(
@@ -538,14 +588,14 @@ export function SectionBody({
                   className={highlightWrap(`work.${String(rIdx)}.position`)}
                 >
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                    Role / Title
+                    {t('roleTitle')}
                     <ConfidenceBadge
                       confidence={confidence}
                       fieldPath={`work.${String(rIdx)}.position`}
                     />
                   </label>
                   <Input
-                    aria-label={`Work role ${String(rIdx + 1)}`}
+                    aria-label={t('workRoleRidx', { rIdx: rIdx + 1 })}
                     className={fieldClass(`work.${String(rIdx)}.position`)}
                     value={role.position}
                     onChange={(e) => {
@@ -557,14 +607,14 @@ export function SectionBody({
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                    Company
+                    {t('company')}
                     <ConfidenceBadge
                       confidence={confidence}
                       fieldPath={`work.${String(rIdx)}.name`}
                     />
                   </label>
                   <Input
-                    aria-label={`Work company ${String(rIdx + 1)}`}
+                    aria-label={t('workCompanyRidx', { rIdx: rIdx + 1 })}
                     className={fieldClass(`work.${String(rIdx)}.name`)}
                     value={role.name}
                     onChange={(e) => {
@@ -576,14 +626,14 @@ export function SectionBody({
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                    Start Date
+                    {t('startDate')}
                     <ConfidenceBadge
                       confidence={confidence}
                       fieldPath={`work.${String(rIdx)}.startDate`}
                     />
                   </label>
                   <Input
-                    aria-label={`Work start date ${String(rIdx + 1)}`}
+                    aria-label={t('workStartDateRidx', { rIdx: rIdx + 1 })}
                     className={fieldClass(`work.${String(rIdx)}.startDate`)}
                     value={role.startDate ?? ''}
                     onChange={(e) => {
@@ -595,14 +645,14 @@ export function SectionBody({
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                    End Date
+                    {t('endDate')}
                     <ConfidenceBadge
                       confidence={confidence}
                       fieldPath={`work.${String(rIdx)}.endDate`}
                     />
                   </label>
                   <Input
-                    aria-label={`Work end date ${String(rIdx + 1)}`}
+                    aria-label={t('workEndDateRidx', { rIdx: rIdx + 1 })}
                     className={fieldClass(`work.${String(rIdx)}.endDate`)}
                     value={role.endDate ?? ''}
                     onChange={(e) => {
@@ -615,7 +665,7 @@ export function SectionBody({
               </div>
               <BulletListEditor
                 bullets={role.highlights}
-                sectionLabel={`Role ${String(rIdx + 1)}`}
+                sectionLabel={t('roleRidx2', { rIdx: rIdx + 1 })}
                 confidencePath={`work.${String(rIdx)}.highlights`}
                 confidence={confidence}
                 highlightedPath={highlightedPath}
@@ -641,14 +691,14 @@ export function SectionBody({
             >
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                  Degree / Program
+                  {t('degreeProgram')}
                   <ConfidenceBadge
                     confidence={confidence}
                     fieldPath={`education.${String(eIdx)}.studyType`}
                   />
                 </label>
                 <Input
-                  aria-label={`Education degree ${String(eIdx + 1)}`}
+                  aria-label={t('educationDegreeEidx', { eIdx: eIdx + 1 })}
                   className={fieldClass(`education.${String(eIdx)}.studyType`)}
                   value={edu.studyType ?? ''}
                   onChange={(e) => {
@@ -660,14 +710,14 @@ export function SectionBody({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                  Institution
+                  {t('institution')}
                   <ConfidenceBadge
                     confidence={confidence}
                     fieldPath={`education.${String(eIdx)}.institution`}
                   />
                 </label>
                 <Input
-                  aria-label={`Education institution ${String(eIdx + 1)}`}
+                  aria-label={t('educationInstitutionEidx', { eIdx: eIdx + 1 })}
                   className={fieldClass(`education.${String(eIdx)}.institution`)}
                   value={edu.institution}
                   onChange={(e) => {
@@ -680,14 +730,14 @@ export function SectionBody({
               <div className="flex items-end gap-2">
                 <div className="flex-1">
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                    Graduation Year
+                    {t('graduationYear')}
                     <ConfidenceBadge
                       confidence={confidence}
                       fieldPath={`education.${String(eIdx)}.endDate`}
                     />
                   </label>
                   <Input
-                    aria-label={`Education year ${String(eIdx + 1)}`}
+                    aria-label={t('educationYearEidx', { eIdx: eIdx + 1 })}
                     className={fieldClass(`education.${String(eIdx)}.endDate`)}
                     value={edu.endDate ?? ''}
                     onChange={(e) => {
@@ -699,7 +749,7 @@ export function SectionBody({
                 </div>
                 <button
                   type="button"
-                  aria-label={`Remove education ${String(eIdx + 1)}`}
+                  aria-label={t('removeEducationEidx', { eIdx: eIdx + 1 })}
                   className="mb-2 text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                   onClick={() => {
                     onChangeDoc(
@@ -726,8 +776,8 @@ export function SectionBody({
               className={`grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[180px_1fr_auto] ${highlightWrap(`skills.${String(sIdx)}.keywords`)}`}
             >
               <Input
-                aria-label={`Skill group ${String(sIdx + 1)}`}
-                placeholder="Category"
+                aria-label={t('skillGroupSidx', { sIdx: sIdx + 1 })}
+                placeholder={t('category')}
                 value={skill.name}
                 onChange={(e) => {
                   const next = [...doc.skills];
@@ -745,7 +795,7 @@ export function SectionBody({
               />
               <button
                 type="button"
-                aria-label={`Remove skill group ${String(sIdx + 1)}`}
+                aria-label={t('removeSkillGroupSidx', { sIdx: sIdx + 1 })}
                 className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                 onClick={() => {
                   onChangeDoc({
@@ -771,11 +821,11 @@ export function SectionBody({
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-                  Project #{pIdx + 1}
+                  {t('projectPidx', { pIdx: pIdx + 1 })}
                 </span>
                 <button
                   type="button"
-                  aria-label={`Remove project ${String(pIdx + 1)}`}
+                  aria-label={t('removeProjectPidx', { pIdx: pIdx + 1 })}
                   className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                   onClick={() => {
                     onChangeDoc({
@@ -790,10 +840,10 @@ export function SectionBody({
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                    Project Name
+                    {t('projectName')}
                   </label>
                   <Input
-                    aria-label={`Project name ${String(pIdx + 1)}`}
+                    aria-label={t('projectNamePidx', { pIdx: pIdx + 1 })}
                     value={proj.name}
                     onChange={(e) => {
                       const next = [...doc.projects];
@@ -804,10 +854,10 @@ export function SectionBody({
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                    Start Date
+                    {t('startDate')}
                   </label>
                   <Input
-                    aria-label={`Project start date ${String(pIdx + 1)}`}
+                    aria-label={t('projectStartDatePidx', { pIdx: pIdx + 1 })}
                     value={proj.startDate ?? ''}
                     onChange={(e) => {
                       const next = [...doc.projects];
@@ -818,10 +868,10 @@ export function SectionBody({
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                    End Date
+                    {t('endDate')}
                   </label>
                   <Input
-                    aria-label={`Project end date ${String(pIdx + 1)}`}
+                    aria-label={t('projectEndDatePidx', { pIdx: pIdx + 1 })}
                     value={proj.endDate ?? ''}
                     onChange={(e) => {
                       const next = [...doc.projects];
@@ -836,10 +886,10 @@ export function SectionBody({
                 className={highlightWrap(`projects.${String(pIdx)}.description`)}
               >
                 <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">
-                  Description
+                  {t('description')}
                 </label>
                 <Input
-                  aria-label={`Project description ${String(pIdx + 1)}`}
+                  aria-label={t('projectDescriptionPidx', { pIdx: pIdx + 1 })}
                   value={proj.description ?? ''}
                   onChange={(e) => {
                     const next = [...doc.projects];
@@ -850,7 +900,7 @@ export function SectionBody({
               </div>
               <BulletListEditor
                 bullets={proj.highlights}
-                sectionLabel={`Project ${String(pIdx + 1)}`}
+                sectionLabel={t('projectPidx2', { pIdx: pIdx + 1 })}
                 confidencePath={`projects.${String(pIdx)}.highlights`}
                 confidence={confidence}
                 highlightedPath={highlightedPath}
@@ -875,8 +925,8 @@ export function SectionBody({
               className={`grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[1fr_1fr_120px_auto] ${highlightWrap(`certificates.${String(cIdx)}.name`)}`}
             >
               <Input
-                aria-label={`Certificate name ${String(cIdx + 1)}`}
-                placeholder="Certification name"
+                aria-label={t('certificateNameCidx', { cIdx: cIdx + 1 })}
+                placeholder={t('certificationName')}
                 value={cert.name}
                 onChange={(e) => {
                   const next = [...doc.certificates];
@@ -885,8 +935,8 @@ export function SectionBody({
                 }}
               />
               <Input
-                aria-label={`Certificate issuer ${String(cIdx + 1)}`}
-                placeholder="Issuer"
+                aria-label={t('certificateIssuerCidx', { cIdx: cIdx + 1 })}
+                placeholder={t('issuer')}
                 value={cert.issuer ?? ''}
                 onChange={(e) => {
                   const next = [...doc.certificates];
@@ -895,8 +945,8 @@ export function SectionBody({
                 }}
               />
               <Input
-                aria-label={`Certificate date ${String(cIdx + 1)}`}
-                placeholder="Year"
+                aria-label={t('certificateDateCidx', { cIdx: cIdx + 1 })}
+                placeholder={t('year')}
                 value={cert.date ?? ''}
                 onChange={(e) => {
                   const next = [...doc.certificates];
@@ -906,7 +956,7 @@ export function SectionBody({
               />
               <button
                 type="button"
-                aria-label={`Remove certificate ${String(cIdx + 1)}`}
+                aria-label={t('removeCertificateCidx', { cIdx: cIdx + 1 })}
                 className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                 onClick={() => {
                   onChangeDoc({
@@ -932,8 +982,8 @@ export function SectionBody({
               className={`grid gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 sm:grid-cols-[1fr_1fr_auto] ${highlightWrap(`languages.${String(lIdx)}.language`)}`}
             >
               <Input
-                aria-label={`Language ${String(lIdx + 1)}`}
-                placeholder="Language"
+                aria-label={t('languageLidx', { lIdx: lIdx + 1 })}
+                placeholder={t('language')}
                 value={lang.language}
                 onChange={(e) => {
                   const next = [...doc.languages];
@@ -942,8 +992,8 @@ export function SectionBody({
                 }}
               />
               <Input
-                aria-label={`Fluency ${String(lIdx + 1)}`}
-                placeholder="Fluency (e.g. Native, C1)"
+                aria-label={t('fluencyLidx', { lIdx: lIdx + 1 })}
+                placeholder={t('fluencyEGNativeC1')}
                 value={lang.fluency ?? ''}
                 onChange={(e) => {
                   const next = [...doc.languages];
@@ -953,7 +1003,7 @@ export function SectionBody({
               />
               <button
                 type="button"
-                aria-label={`Remove language ${String(lIdx + 1)}`}
+                aria-label={t('removeLanguageLidx', { lIdx: lIdx + 1 })}
                 className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                 onClick={() => {
                   onChangeDoc({
@@ -980,11 +1030,11 @@ export function SectionBody({
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-                  Volunteering #{vIdx + 1}
+                  {t('volunteeringVidx', { vIdx: vIdx + 1 })}
                 </span>
                 <button
                   type="button"
-                  aria-label={`Remove volunteer ${String(vIdx + 1)}`}
+                  aria-label={t('removeVolunteerVidx', { vIdx: vIdx + 1 })}
                   className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                   onClick={() => {
                     onChangeDoc({
@@ -998,8 +1048,8 @@ export function SectionBody({
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Input
-                  aria-label={`Volunteer role ${String(vIdx + 1)}`}
-                  placeholder="Role"
+                  aria-label={t('volunteerRoleVidx', { vIdx: vIdx + 1 })}
+                  placeholder={t('role')}
                   value={vol.position}
                   onChange={(e) => {
                     const next = [...doc.volunteer];
@@ -1008,8 +1058,8 @@ export function SectionBody({
                   }}
                 />
                 <Input
-                  aria-label={`Volunteer organization ${String(vIdx + 1)}`}
-                  placeholder="Organization"
+                  aria-label={t('volunteerOrganizationVidx', { vIdx: vIdx + 1 })}
+                  placeholder={t('organization')}
                   value={vol.organization}
                   onChange={(e) => {
                     const next = [...doc.volunteer];
@@ -1018,8 +1068,8 @@ export function SectionBody({
                   }}
                 />
                 <Input
-                  aria-label={`Volunteer start date ${String(vIdx + 1)}`}
-                  placeholder="Start date"
+                  aria-label={t('volunteerStartDateVidx', { vIdx: vIdx + 1 })}
+                  placeholder={t('startDate2')}
                   value={vol.startDate ?? ''}
                   onChange={(e) => {
                     const next = [...doc.volunteer];
@@ -1028,8 +1078,8 @@ export function SectionBody({
                   }}
                 />
                 <Input
-                  aria-label={`Volunteer end date ${String(vIdx + 1)}`}
-                  placeholder="End date"
+                  aria-label={t('volunteerEndDateVidx', { vIdx: vIdx + 1 })}
+                  placeholder={t('endDate2')}
                   value={vol.endDate ?? ''}
                   onChange={(e) => {
                     const next = [...doc.volunteer];
@@ -1040,7 +1090,7 @@ export function SectionBody({
               </div>
               <BulletListEditor
                 bullets={vol.highlights}
-                sectionLabel={`Volunteer ${String(vIdx + 1)}`}
+                sectionLabel={t('volunteerVidx', { vIdx: vIdx + 1 })}
                 confidencePath={`volunteer.${String(vIdx)}.highlights`}
                 confidence={confidence}
                 highlightedPath={highlightedPath}

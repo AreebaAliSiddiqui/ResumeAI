@@ -1,18 +1,24 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { WifiOff } from 'lucide-react';
-import { BrandLogo, Button } from '@resumeai/ui';
+import { BrandLogo } from '@resumeai/ui';
 import { LandscapeSilhouette } from '@/components/illustrations';
-import { RetryButton } from '@/components/retry-button';
+import { OfflineLibraryView } from '@/components/offline/offline-library';
 import { ThemeToggle } from '@/components/theme-toggle';
 
-export const metadata: Metadata = {
-  title: 'Offline',
-  description: 'Check your internet connection and try again.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('PageOffline');
+  return {
+    title: t('offline'),
+    description: t('checkYourInternetConnectionAndTry'),
+  };
+}
 
 export default function OfflinePage(): React.ReactElement {
+  const t = useTranslations('PageOffline');
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-[var(--color-bg)]">
       <header className="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -30,16 +36,13 @@ export default function OfflinePage(): React.ReactElement {
           <WifiOff className="h-12 w-12" aria-hidden="true" />
         </div>
         <h1 className="mt-6 text-3xl font-bold tracking-tight text-[var(--color-text)]">
-          You&apos;re Offline
+          {t('youreOffline')}
         </h1>
         <p className="mt-2 max-w-md text-sm text-[var(--color-text-secondary)] sm:text-base">
-          Check your internet connection and try again later.
+          {t('checkYourInternetConnectionAndTry2')}
         </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <RetryButton />
-          <Button asChild variant="outline">
-            <Link href="/">Go Home</Link>
-          </Button>
+        <div className="mt-8 flex w-full justify-center">
+          <OfflineLibraryView />
         </div>
       </main>
 

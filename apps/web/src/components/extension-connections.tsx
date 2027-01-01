@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Button } from '@resumeai/ui';
 import { Puzzle } from 'lucide-react';
 import * as React from 'react';
@@ -13,6 +14,7 @@ import {
 import { ResumeApiError } from '@/lib/resumes-api';
 
 export function ExtensionConnections(): React.ReactElement {
+  const t = useTranslations('ExtensionConnections');
   const [connections, setConnections] = React.useState<ExtensionConnection[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState<string | null>(null);
@@ -22,7 +24,7 @@ export function ExtensionConnections(): React.ReactElement {
       setConnections(await listExtensionConnections());
       setError(null);
     } catch {
-      setError('Unable to load your connected browsers.');
+      setError(t('unableToLoadYourConnectedBrowsers'));
     }
   }, []);
 
@@ -38,7 +40,7 @@ export function ExtensionConnections(): React.ReactElement {
     } catch (err: unknown) {
       // Already gone, for example disconnected in the extension.
       if (err instanceof ResumeApiError && err.status === 404) await load();
-      else setError('Unable to disconnect that browser.');
+      else setError(t('unableToDisconnectThatBrowser'));
     } finally {
       setPending(null);
     }
@@ -48,20 +50,20 @@ export function ExtensionConnections(): React.ReactElement {
     <section className="mt-6 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
       <div className="mb-1 flex items-center gap-2">
         <Puzzle className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
-        <h2 className="text-base font-semibold">Firefox Extension</h2>
+        <h2 className="text-base font-semibold">{t('firefoxExtension')}</h2>
       </div>
       <p className="mb-4 text-xs text-[var(--color-text-secondary)]">
-        Connected browsers can add jobs to your library and nothing else.
+        {t('connectedBrowsersCanAddJobsTo')}
       </p>
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
       {connections === null ? (
         error ? null : (
           <p role="status" className="text-xs text-[var(--color-text-secondary)]">
-            Loading connected browsers...
+            {t('loadingConnectedBrowsers')}
           </p>
         )
       ) : connections.length === 0 ? (
-        <p className="text-xs text-[var(--color-text-secondary)]">No browser is connected.</p>
+        <p className="text-xs text-[var(--color-text-secondary)]">{t('noBrowserIsConnected')}</p>
       ) : (
         <ul className="divide-y divide-[var(--color-border)]">
           {connections.map((item) => {
@@ -69,19 +71,19 @@ export function ExtensionConnections(): React.ReactElement {
             return (
               <li key={item.id} className="flex items-center justify-between gap-4 py-3 text-sm">
                 <div>
-                  <p className="font-medium">Connected {connected}</p>
+                  <p className="font-medium">{t('connectedConnected', { connected })}</p>
                   <p className="text-xs text-[var(--color-text-secondary)]">
-                    Ends {new Date(item.expires_at).toLocaleString()}
+                    {t('endsValue', { value: new Date(item.expires_at).toLocaleString() })}
                   </p>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
                   loading={pending === item.id}
-                  aria-label={`Disconnect the browser connected ${connected}`}
+                  aria-label={t('disconnectTheBrowserConnectedConnected', { connected })}
                   onClick={() => void revoke(item.id)}
                 >
-                  Disconnect
+                  {t('disconnect')}
                 </Button>
               </li>
             );

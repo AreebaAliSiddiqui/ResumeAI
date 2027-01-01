@@ -1,3 +1,6 @@
+import '@/i18n/server-messages';
+import { translate } from '@/i18n/translate';
+
 /** Server-side access to shared resumes, for the public pages under /r. */
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -68,7 +71,9 @@ export async function fetchSharedResume(
   const response = await callShareApi(slug, countView ? '?count_view=true' : '', visitor);
   if (response.status === 404) return null;
   if (!response.ok) {
-    throw new Error(`The shared resume could not be loaded (${String(response.status)}).`);
+    throw new Error(
+      translate('LibSharedResume.theSharedResumeCouldNotBe', { status: response.status }),
+    );
   }
   return (await response.json()) as SharedResumeResult;
 }

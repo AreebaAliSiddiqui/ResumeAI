@@ -13,6 +13,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Literal
 
+from resumeai_llm.languages import is_english, normalise_numbers
+
 FlagKind = Literal["number", "date", "title", "employer", "tech", "semantic"]
 
 
@@ -163,7 +165,8 @@ class _NormNumber:
         return (round(self.value, 4), self.unit)
 
 
-def _extract_numbers(text: str) -> list[_NormNumber]:
+def _extract_numbers(text: str, *, english: bool = True) -> list[_NormNumber]:
+    """Numbers in a text. Words such as "double" mean something else in other languages."""
     results: list[_NormNumber] = []
     # Strip month-year dates so "2022" is handled by date validator.
     for m in _NUMERIC_RE.finditer(text):
@@ -185,6 +188,9 @@ def _extract_numbers(text: str) -> list[_NormNumber]:
             # Keep normalised unit like "ms", "gb", "s", "mbps" so 200ms != 200.
             unit = suffix
         results.append(_NormNumber(value=value, unit=unit, raw=m.group(0).strip()))
+
+    if not english:
+        return results
 
     for m in _WORD_EQUIV_RE.finditer(text):
         word = m.group(1).lower()
@@ -215,16 +221,23 @@ def _extract_numbers(text: str) -> list[_NormNumber]:
     return results
 
 
-def _check_numbers(proposal: str, evidence: SourceEvidence) -> list[TruthFlag]:
+def _check_numbers(
+    proposal: str, evidence: SourceEvidence, *, english: bool = True
+) -> list[TruthFlag]:
     # Exclude entry dates so "2024-06" does not serve as evidence for "Mentored 6 engineers".
-    ev_numbers = _extract_numbers(evidence.number_evidence_text())
+    evidence_text = evidence.number_evidence_text()
+    ev_numbers = _extract_numbers(evidence_text)
+    if not english:
+        # The resume may already be written in the language of the proposal.
+        ev_numbers += _extract_numbers(normalise_numbers(evidence_text))
+        proposal = normalise_numbers(proposal)
     supported_keys = {n.key() for n in ev_numbers}
     # Also allow matching numeric value without unit if source has same value bare (e.g. 35 -> 35).
     supported_bare = {round(n.value, 4) for n in ev_numbers}
 
     flags: list[TruthFlag] = []
     seen: set[tuple[float, str]] = set()
-    for num in _extract_numbers(proposal):
+    for num in _extract_numbers(proposal, english=english):
         k = num.key()
         if k in seen:
             continue
@@ -1044,14 +1057,30 @@ def _check_tech_entities(proposal: str, evidence: SourceEvidence) -> list[TruthF
 # ---------------------------------------------------------------------------
 
 
-def validate_proposal(proposal_text: str, evidence: SourceEvidence) -> list[TruthFlag]:
-    """Run all deterministic Truth Guard rules against one proposed bullet/summary."""
+def validate_proposal(
+    proposal_text: str, evidence: SourceEvidence, *, language: str = "en"
+) -> list[TruthFlag]:
+    """Run all deterministic Truth Guard rules against one proposed bullet/summary.
+
+    Titles and employers are recognised by the English words around them. In other languages they
+    are left to the semantic check, which every text has to pass as well.
+    """
     if not proposal_text.strip():
         return []
     flags: list[TruthFlag] = []
-    flags.extend(_check_numbers(proposal_text, evidence))
+    english = is_english(language)
+    flags.extend(_check_numbers(proposal_text, evidence, english=english))
     flags.extend(_check_dates(proposal_text, evidence))
-    flags.extend(_check_titles(proposal_text, evidence))
-    flags.extend(_check_employers(proposal_text, evidence))
-    flags.extend(_check_tech_entities(proposal_text, evidence))
+    if english:
+        flags.extend(_check_titles(proposal_text, evidence))
+        flags.extend(_check_employers(proposal_text, evidence))
+    tech = _check_tech_entities(proposal_text, evidence)
+    if not english:
+        # Some names are everyday words elsewhere, such as "vite", which is French for "quickly".
+        tech = [
+            flag
+            for flag in tech
+            if not re.search(rf"(?<!\w){re.escape(flag.value.lower())}(?!\w)", proposal_text)
+        ]
+    flags.extend(tech)
     return flags

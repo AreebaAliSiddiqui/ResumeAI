@@ -1,3 +1,5 @@
+import { translate } from '@/i18n/translate';
+
 export interface TailorOutput {
   format: string;
   filename: string;
@@ -30,18 +32,18 @@ export class TailorApiError extends Error {
 }
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
-const NETWORK_ERROR = 'Could not reach the server. Check your connection and try again.';
-const SIGNED_OUT = 'Please sign in to use Quick Tailor.';
+const networkError = (): string => translate('LibTailorApi.couldNotReachTheServerCheck');
+const signedOut = (): string => translate('LibTailorApi.pleaseSignInToUseQuick');
 
 /** Resolves to the session's API token, or throws if the user is signed out. */
 async function getToken(signal?: AbortSignal): Promise<string> {
   const response = await fetch('/api/auth/token', signal ? { signal } : {});
   if (response.status === 401) {
-    throw new TailorApiError(SIGNED_OUT, 401);
+    throw new TailorApiError(signedOut(), 401);
   }
   const body = (await response.json().catch(() => null)) as { token?: string } | null;
   if (!response.ok || !body?.token) {
-    throw new TailorApiError(NETWORK_ERROR, response.status);
+    throw new TailorApiError(networkError(), response.status);
   }
   return body.token;
 }
@@ -66,14 +68,16 @@ export async function callTailorApi(
     if (error instanceof TailorApiError || init.signal?.aborted) {
       throw error;
     }
-    throw new TailorApiError(NETWORK_ERROR, 0);
+    throw new TailorApiError(networkError(), 0);
   }
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
     // Validation errors carry a list instead of a message.
     const detail = typeof body?.detail === 'string' ? body.detail : null;
     throw new TailorApiError(
-      response.status === 401 ? SIGNED_OUT : (detail ?? 'Something went wrong. Please try again.'),
+      response.status === 401
+        ? signedOut()
+        : (detail ?? translate('LibTailorApi.somethingWentWrongPleaseTryAgain')),
       response.status,
     );
   }
@@ -99,11 +103,11 @@ export function uploadToStorage(
       if (request.status >= 200 && request.status < 300) {
         resolve();
       } else {
-        reject(new Error('The upload was not accepted. Please try again.'));
+        reject(new Error(translate('LibTailorApi.theUploadWasNotAcceptedPlease')));
       }
     };
     request.onerror = () => {
-      reject(new Error('The upload was interrupted. Check your connection and try again.'));
+      reject(new Error(translate('LibTailorApi.theUploadWasInterruptedCheckYour')));
     };
     request.send(file);
   });

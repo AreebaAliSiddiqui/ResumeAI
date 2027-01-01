@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
 import {
   Body,
   Button,
@@ -28,7 +29,7 @@ export function TailorEmailShell({
   children,
   ctaLabel,
   ctaUrl,
-  footerNote = 'If you did not request this email, you can safely ignore it.',
+  footerNote = translate('EmailsTailorEmailShell.ifYouDidNotRequestThis'),
 }: TailorEmailShellProps) {
   return (
     <Html>
@@ -37,7 +38,7 @@ export function TailorEmailShell({
       <Body style={bodyStyle}>
         <Container style={containerStyle}>
           <Section style={headerStyle}>
-            <Text style={brandStyle}>TAILOR</Text>
+            <Text style={brandStyle}>{translate('EmailsTailorEmailShell.tailor')}</Text>
           </Section>
           <Section style={contentStyle}>
             <Heading style={headingStyle}>{heading}</Heading>
@@ -60,6 +61,7 @@ export function TailorEmailShell({
 
 const bodyStyle = {
   backgroundColor: '#f5f4f0',
+  // eslint-disable-next-line local/no-hardcoded-ui-text -- font names
   fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   margin: '0',
   padding: '32px 16px',

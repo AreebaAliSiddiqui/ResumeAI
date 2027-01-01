@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Badge, type BadgeProps } from '@resumeai/ui';
 
@@ -24,6 +26,7 @@ function Stat({ label, value, note }: { label: string; value: number; note?: str
 }
 
 function RunsPerDay({ days }: { days: Usage['days'] }): React.ReactElement {
+  const t = useTranslations('AdminHealth');
   const [active, setActive] = React.useState<number | null>(null);
   const top = axisTop(Math.max(...days.map((day) => day.runs)));
   const shown = active === null ? undefined : days[active];
@@ -32,23 +35,26 @@ function RunsPerDay({ days }: { days: Usage['days'] }): React.ReactElement {
     <section aria-labelledby="runs-heading" className={CARD}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h3 id="runs-heading" className="text-sm font-semibold text-[var(--color-text)]">
-          AI runs per day
+          {t('aiRunsPerDay')}
         </h3>
         <p className="min-h-4 text-xs text-[var(--color-text-secondary)]" aria-hidden="true">
           {shown ? (
             <>
-              <strong className="text-[var(--color-text)]">{shown.runs} runs</strong> by{' '}
-              {shown.active_users} {shown.active_users === 1 ? 'user' : 'users'} on{' '}
-              {formatShortDay(shown.day)}
+              {t.rich('runsRunsByActiveusersActiveusersOn', {
+                strong: (chunks) => <strong className="text-[var(--color-text)]">{chunks}</strong>,
+                runs: shown.runs,
+                activeUsers: shown.active_users,
+                day: formatShortDay(shown.day),
+              })}
             </>
           ) : (
-            'Days in UTC'
+            t('daysInUtc')
           )}
         </p>
       </div>
       <div
         role="img"
-        aria-label={`Bar chart: ${String(total)} AI runs in the last ${String(days.length)} days. The table below has every day.`}
+        aria-label={t('barChartTotalAiRunsIn', { total, count: days.length })}
         className="mt-4 flex gap-2"
       >
         <div className="flex h-32 w-8 shrink-0 flex-col justify-between text-right text-[11px] leading-none text-[var(--color-text-secondary)]">
@@ -91,20 +97,20 @@ function RunsPerDay({ days }: { days: Usage['days'] }): React.ReactElement {
           </div>
           <div className="mt-1.5 flex justify-between text-[11px] text-[var(--color-text-secondary)]">
             <span>{formatShortDay(days[0]?.day ?? '')}</span>
-            <span>Today</span>
+            <span>{t('today')}</span>
           </div>
         </div>
       </div>
       <details className="mt-3 text-xs text-[var(--color-text-secondary)]">
         <summary className="w-fit cursor-pointer rounded-[var(--radius-sm)] font-medium text-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]">
-          Show as table
+          {t('showAsTable')}
         </summary>
         <table className="mt-2 w-full text-left">
           <thead>
             <tr>
-              <th scope="col">Day</th>
-              <th scope="col">Runs</th>
-              <th scope="col">Users</th>
+              <th scope="col">{t('day')}</th>
+              <th scope="col">{t('runs')}</th>
+              <th scope="col">{t('users')}</th>
             </tr>
           </thead>
           <tbody>
@@ -125,6 +131,7 @@ function RunsPerDay({ days }: { days: Usage['days'] }): React.ReactElement {
 }
 
 export function Overview(): React.ReactElement {
+  const t = useTranslations('AdminHealth');
   const [days, setDays] = React.useState('30');
   const query = useQuery({
     queryKey: ['admin', 'usage', days],
@@ -134,14 +141,14 @@ export function Overview(): React.ReactElement {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <SectionHeading title="Overview">Accounts and AI usage.</SectionHeading>
+        <SectionHeading title={t('overview')}>{t('accountsAndAiUsage')}</SectionHeading>
         <Filter
-          label="Period"
+          label={t('period')}
           value={days}
           onChange={setDays}
           options={[7, 30, 90].map((count) => ({
             value: String(count),
-            label: `Last ${String(count)} days`,
+            label: t('lastCountDays', { count }),
           }))}
         />
       </div>
@@ -149,17 +156,27 @@ export function Overview(): React.ReactElement {
         {(usage) => (
           <>
             <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Stat label="Users" value={usage.users} note={`${String(usage.new_users)} new`} />
-              <Stat label="Resumes" value={usage.resumes} />
               <Stat
-                label="AI runs"
+                label={t('users')}
+                value={usage.users}
+                note={`${String(usage.new_users)} new`}
+              />
+              <Stat label={t('resumes')} value={usage.resumes} />
+              <Stat
+                label={t('aiRuns')}
                 value={usage.ai_runs}
-                note={`By ${String(usage.ai_users)} users, up to ${String(usage.daily_limit)} a day each`}
+                note={t('byAiusersUsersUpToDailylimit', {
+                  aiUsers: usage.ai_users,
+                  dailyLimit: usage.daily_limit,
+                })}
               />
               <Stat
-                label="Requests to AI providers"
+                label={t('requestsToAiProviders')}
                 value={usage.llm_calls}
-                note={`${usage.input_tokens.toLocaleString()} tokens in, ${usage.output_tokens.toLocaleString()} out`}
+                note={t('inputtokensTokensInOutputtokensOut', {
+                  inputTokens: usage.input_tokens.toLocaleString(),
+                  outputTokens: usage.output_tokens.toLocaleString(),
+                })}
               />
             </dl>
             <RunsPerDay days={usage.days} />
@@ -171,14 +188,40 @@ export function Overview(): React.ReactElement {
 }
 
 const HEALTH: Record<Provider['health'], { label: string; variant: BadgeProps['variant'] }> = {
-  healthy: { label: 'Healthy', variant: 'success' },
-  degraded: { label: 'Degraded', variant: 'warning' },
-  down: { label: 'Failing', variant: 'danger' },
-  idle: { label: 'No recent requests', variant: 'default' },
-  off: { label: 'Not configured', variant: 'outline' },
+  healthy: {
+    get label() {
+      return translate('AdminHealth.healthy');
+    },
+    variant: 'success',
+  },
+  degraded: {
+    get label() {
+      return translate('AdminHealth.degraded');
+    },
+    variant: 'warning',
+  },
+  down: {
+    get label() {
+      return translate('AdminHealth.failing');
+    },
+    variant: 'danger',
+  },
+  idle: {
+    get label() {
+      return translate('AdminHealth.noRecentRequests');
+    },
+    variant: 'default',
+  },
+  off: {
+    get label() {
+      return translate('AdminHealth.notConfigured');
+    },
+    variant: 'outline',
+  },
 };
 
 export function Providers(): React.ReactElement {
+  const t = useTranslations('AdminHealth');
   const query = useQuery({
     queryKey: ['admin', 'providers'],
     queryFn: getProviders,
@@ -186,26 +229,25 @@ export function Providers(): React.ReactElement {
   });
   return (
     <div className="space-y-5">
-      <SectionHeading title="AI providers">
-        Health and latency from real requests in the last 24 hours, in the order they are tried.
-        Above 10% failed requests a provider is degraded, above 50% it is failing.
+      <SectionHeading title={t('aiProviders')}>
+        {t('healthAndLatencyFromRealRequests')}
       </SectionHeading>
       <Loaded query={query}>
         {({ providers }) =>
           providers.length === 0 ? (
-            <Empty>No provider has a key, so AI features are off.</Empty>
+            <Empty>{t('noProviderHasAKeySo')}</Empty>
           ) : (
             <DataTable
-              label="AI providers"
+              label={t('aiProviders')}
               head={[
-                'Provider',
-                'Health',
-                'Requests',
-                'Failed',
-                'Typical latency',
-                'Slowest 5%',
-                'Last success',
-                'Last failure',
+                t('provider'),
+                t('health'),
+                t('requests'),
+                t('failed'),
+                t('typicalLatency'),
+                t('slowest5'),
+                t('lastSuccess'),
+                t('lastFailure'),
               ]}
             >
               {providers.map((provider) => (
@@ -248,6 +290,7 @@ export function Providers(): React.ReactElement {
 }
 
 export function JobQueue(): React.ReactElement {
+  const t = useTranslations('AdminHealth');
   const [status, setStatus] = React.useState('');
   const [page, setPage] = React.useState(0);
   const query = useQuery({
@@ -258,9 +301,7 @@ export function JobQueue(): React.ReactElement {
   });
   return (
     <div className="space-y-5">
-      <SectionHeading title="Job queue">
-        Background work such as tailoring and exports. What users wrote is not shown here.
-      </SectionHeading>
+      <SectionHeading title={t('jobQueue')}>{t('backgroundWorkSuchAsTailoringAnd')}</SectionHeading>
       <Loaded query={query}>
         {(queue) => {
           const statuses = [...new Set(queue.counts.map((row) => row.status))].sort();
@@ -268,10 +309,12 @@ export function JobQueue(): React.ReactElement {
             <>
               <p className="text-sm text-[var(--color-text)]">
                 {queue.oldest_waiting_at
-                  ? `The oldest waiting job is from ${formatTime(queue.oldest_waiting_at)}.`
-                  : 'No job is waiting.'}
+                  ? t('theOldestWaitingJobIsFrom', {
+                      oldestWaitingAt: formatTime(queue.oldest_waiting_at),
+                    })
+                  : t('noJobIsWaiting')}
               </p>
-              <ul aria-label="Jobs by type and status" className="flex flex-wrap gap-2">
+              <ul aria-label={t('jobsByTypeAndStatus')} className="flex flex-wrap gap-2">
                 {queue.counts.map((row) => (
                   <li key={`${row.job_type}-${row.status}`}>
                     <Badge variant={row.status === 'failed' ? 'danger' : 'default'}>
@@ -281,21 +324,24 @@ export function JobQueue(): React.ReactElement {
                 ))}
               </ul>
               <Filter
-                label="Status"
+                label={t('status')}
                 value={status}
                 onChange={(next) => {
                   setStatus(next);
                   setPage(0);
                 }}
                 options={[
-                  { value: '', label: 'Every status' },
+                  { value: '', label: t('everyStatus') },
                   ...statuses.map((name) => ({ value: name, label: readableName(name) })),
                 ]}
               />
               {queue.items.length === 0 ? (
-                <Empty>No jobs here.</Empty>
+                <Empty>{t('noJobsHere')}</Empty>
               ) : (
-                <DataTable label="Jobs" head={['Job', 'Status', 'Created', 'Changed', 'Error']}>
+                <DataTable
+                  label={t('jobs')}
+                  head={[t('job'), t('status'), t('created'), t('changed'), t('error')]}
+                >
                   {queue.items.map((job) => (
                     <tr key={job.id}>
                       <th scope="row" className="align-top font-medium">

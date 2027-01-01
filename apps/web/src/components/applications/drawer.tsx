@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Sheet, SheetContent, SheetDescription, SheetTitle, Skeleton } from '@resumeai/ui';
 
@@ -42,11 +43,12 @@ function Section({
 }
 
 function JobSection({ item }: { item: ApplicationDetail }): React.ReactElement {
+  const t = useTranslations('ApplicationsDrawer');
   return (
-    <Section title="Job">
+    <Section title={t('job')}>
       {item.job_posting_id === null ? (
         <p className="text-sm text-[var(--color-text-secondary)]">
-          The saved job was deleted. Its title and company are kept here.
+          {t('theSavedJobWasDeletedIts')}
         </p>
       ) : (
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
@@ -55,11 +57,11 @@ function JobSection({ item }: { item: ApplicationDetail }): React.ReactElement {
           ) : null}
           {item.job_url ? (
             <a href={item.job_url} target="_blank" rel="noreferrer" className={LINK}>
-              Open job posting
+              {t('openJobPosting')}
             </a>
           ) : null}
           <Link href={`/app/jobs/${item.job_posting_id}/interview`} className={LINK}>
-            Interview prep
+            {t('interviewPrep')}
           </Link>
         </div>
       )}
@@ -68,37 +70,39 @@ function JobSection({ item }: { item: ApplicationDetail }): React.ReactElement {
 }
 
 function ResumeSection({ item }: { item: ApplicationDetail }): React.ReactElement | null {
+  const t = useTranslations('ApplicationsDrawer');
   if (!item.resume) return null;
   const { resume_id: resumeId, title, version } = item.resume;
   return (
-    <Section title={item.applied_at ? 'Resume you sent' : 'Resume to send'}>
+    <Section title={item.applied_at ? t('resumeYouSent') : t('resumeToSend')}>
       <p className="text-sm text-[var(--color-text)] [overflow-wrap:anywhere]">
-        {title}, version {version}
+        {t('titleVersionVersion', { title, version })}
       </p>
       {resumeId ? (
         <Link href={`/app/resumes/${resumeId}`} className={`${LINK} text-sm`}>
-          Open resume
+          {t('openResume')}
         </Link>
       ) : (
-        <p className="text-xs text-[var(--color-text-secondary)]">This resume was deleted.</p>
+        <p className="text-xs text-[var(--color-text-secondary)]">{t('thisResumeWasDeleted')}</p>
       )}
     </Section>
   );
 }
 
 function LetterSection({ item }: { item: ApplicationDetail }): React.ReactElement {
+  const t = useTranslations('ApplicationsDrawer');
   return (
-    <Section title="Cover letter">
+    <Section title={t('coverLetter')}>
       {item.letter ? (
         <>
           <p className="mb-2 text-xs text-[var(--color-text-secondary)]">
             {item.letter.source === 'snapshot'
-              ? 'As it was when you applied. Later changes to the letter are not shown.'
-              : 'The current letter. A copy is kept when you apply.'}
+              ? t('asItWasWhenYouApplied')
+              : t('theCurrentLetterACopyIs')}
           </p>
           <div
             role="region"
-            aria-label="Cover letter text"
+            aria-label={t('coverLetterText')}
             tabIndex={0}
             className="max-h-64 overflow-y-auto whitespace-pre-line rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-sm text-[var(--color-text)] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
           >
@@ -107,9 +111,7 @@ function LetterSection({ item }: { item: ApplicationDetail }): React.ReactElemen
         </>
       ) : (
         <p className="text-sm text-[var(--color-text-secondary)]">
-          {item.applied_at
-            ? 'There was no cover letter when you applied.'
-            : 'There is no cover letter for this job yet.'}
+          {item.applied_at ? t('thereWasNoCoverLetterWhen') : t('thereIsNoCoverLetterFor')}
         </p>
       )}
       {item.job_posting_id ? (
@@ -117,7 +119,7 @@ function LetterSection({ item }: { item: ApplicationDetail }): React.ReactElemen
           href={`/app/jobs/${item.job_posting_id}/letters`}
           className={`${LINK} mt-2 inline-block text-sm`}
         >
-          Open letters
+          {t('openLetters')}
         </Link>
       ) : null}
     </Section>
@@ -137,6 +139,7 @@ export function ApplicationDrawer({
   onSave: (item: ApplicationDetail, change: ApplicationChange) => Promise<void>;
   onDelete: (item: ApplicationDetail) => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsDrawer');
   const client = useQueryClient();
   const [confirmation, setConfirmation] = React.useState<Confirmation | null>(null);
   const [dirty, setDirty] = React.useState(false);
@@ -161,9 +164,9 @@ export function ApplicationDrawer({
       return;
     }
     setConfirmation({
-      title: 'Discard your changes?',
-      description: 'You changed this application, but did not save it.',
-      action: 'Discard changes',
+      title: t('discardYourChanges'),
+      description: t('youChangedThisApplicationButDid'),
+      action: t('discardChanges'),
       run: () => {
         setDirty(false);
         onClose();
@@ -187,14 +190,14 @@ export function ApplicationDrawer({
           <div className="space-y-5">
             <div className="pr-8 [overflow-wrap:anywhere]">
               <SheetTitle className="text-lg font-semibold">
-                {item?.job_title ?? 'Application'}
+                {item?.job_title ?? t('application')}
               </SheetTitle>
               <SheetDescription className="text-sm text-[var(--color-text-secondary)]">
                 {item
-                  ? (item.job_company ?? 'Application details')
+                  ? (item.job_company ?? t('applicationDetails'))
                   : gone
-                    ? 'This application does not exist. It may have been deleted.'
-                    : 'Application details'}
+                    ? t('thisApplicationDoesNotExistIt')
+                    : t('applicationDetails')}
               </SheetDescription>
             </div>
             {item ? (
@@ -209,7 +212,7 @@ export function ApplicationDrawer({
                 <JobSection item={item} />
                 <ResumeSection item={item} />
                 <LetterSection item={item} />
-                <Section title="Contacts">
+                <Section title={t('contacts')}>
                   <Contacts
                     contacts={item.contacts}
                     onSave={async (input, id) => {
@@ -222,9 +225,9 @@ export function ApplicationDrawer({
                     }}
                     onDelete={(contact) => {
                       setConfirmation({
-                        title: `Delete ${contact.name}?`,
-                        description: 'This contact will be removed from the application.',
-                        action: 'Delete contact',
+                        title: t('deleteName', { name: contact.name }),
+                        description: t('thisContactWillBeRemovedFrom'),
+                        action: t('deleteContact'),
                         run: async () => {
                           await deleteContact(contact.id);
                           patch(({ contacts }) => ({
@@ -235,7 +238,7 @@ export function ApplicationDrawer({
                     }}
                   />
                 </Section>
-                <Section title="Notes">
+                <Section title={t('notes')}>
                   <Notes
                     notes={item.notes}
                     onSave={async (body, id) => {
@@ -248,9 +251,9 @@ export function ApplicationDrawer({
                     }}
                     onDelete={(note) => {
                       setConfirmation({
-                        title: 'Delete this note?',
-                        description: 'This cannot be undone.',
-                        action: 'Delete note',
+                        title: t('deleteThisNote'),
+                        description: t('thisCannotBeUndone'),
+                        action: t('deleteNote'),
                         run: async () => {
                           await deleteNote(note.id);
                           patch(({ notes }) => ({
@@ -269,7 +272,7 @@ export function ApplicationDrawer({
                       onDelete(item);
                     }}
                   >
-                    Delete application
+                    {t('deleteApplication')}
                   </Button>
                 </div>
               </>
@@ -282,12 +285,12 @@ export function ApplicationDrawer({
                   loading={isFetching}
                   onClick={() => void refetch()}
                 >
-                  Try again
+                  {t('tryAgain')}
                 </Button>
               </div>
             ) : (
               <div role="status" className="space-y-4">
-                <span className="sr-only">Loading application…</span>
+                <span className="sr-only">{t('loadingApplication')}</span>
                 <Skeleton className="h-11" />
                 <Skeleton className="h-11" />
                 <Skeleton className="h-32" />

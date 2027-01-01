@@ -110,7 +110,7 @@ def _plain_body(kind: str, body: str) -> str:
 
 def _hash(letter: Letter, evidence: LetterEvidence) -> str:
     """Covers the text and what it was checked against, so that no change goes unnoticed."""
-    parts = [
+    parts: list[object] = [
         CHECK_VERSION,
         letter.subject,
         _plain_body(letter.kind, letter.body),
@@ -118,6 +118,8 @@ def _hash(letter: Letter, evidence: LetterEvidence) -> str:
         evidence.target,
         evidence.rules.job_terms,
     ]
+    if letter.language != "en":
+        parts.append(letter.language)
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
 
@@ -150,6 +152,7 @@ def _to_response(session: Session, letter: Letter, job: JobPosting) -> LetterRes
             "resume_id": resume.id if resume else None,
             "tone": letter.tone,
             "length": letter.length,
+            "language": letter.language,
             "subject": letter.subject,
             "body": letter.body,
             "status": letter.check_status if current else "unverified",
@@ -253,6 +256,7 @@ def write_job_letter(
             job_details=details,
             tone=payload.tone,
             length=payload.length,
+            language=payload.language,
             sender=view["name"] or user_name or "",
             known_names=names,
             on_call=run.calls.append,
@@ -270,6 +274,7 @@ def write_job_letter(
             session.add(letter)
         letter.resume_id = payload.resume_id
         letter.tone, letter.length = payload.tone, payload.length
+        letter.language = payload.language
         letter.subject, letter.body = result.subject, result.body
         letter.updated_at = datetime.now(UTC)
         _store_check(letter, result.status, result.flags, evidence)
@@ -356,7 +361,7 @@ def check_saved_letter(
     subject, body = letter.subject, _plain_body(letter.kind, letter.body)
     checked_hash = _hash(letter, evidence)
     verdict: str = "blocked"
-    flags = find_rule_flags(body, evidence, subject)
+    flags = find_rule_flags(body, evidence, subject, letter.language)
     if not flags:
         llm = require_gateway(gateway)
         with charged_ai_run(
@@ -367,6 +372,7 @@ def check_saved_letter(
                 body,
                 evidence,
                 subject=subject,
+                language=letter.language,
                 known_names=[name for name in (resume_name, user_name) if name],
                 on_call=run.calls.append,
             )
@@ -403,7 +409,8 @@ def preview_letter(session: Session, user_id: uuid.UUID, letter_id: uuid.UUID) -
     letter, job = _get_cover_letter(session, user_id, letter_id)
     resume, _, _ = _load_evidence(session, letter, job)
     _, view, style = load_design(session, resume)
-    html = render_html(build_letter_view(view, letter.body), style, embed_fonts=False)
+    letter_view = build_letter_view(view, letter.body, letter.language)
+    html = render_html(letter_view, style, embed_fonts=False)
     return PreviewResponse(
         pages={style.template: html},
         page_width_mm=style.page_width_mm,
@@ -435,7 +442,7 @@ def export_letter(
         session,
         user_id,
         {"letter_id": str(letter_id)},
-        build_letter_view(view, letter.body),
+        build_letter_view(view, letter.body, letter.language),
         style,
         payload.format,
         prefix=_letter_prefix(user_id, job.id, letter.id),

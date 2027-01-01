@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   DndContext,
   KeyboardSensor,
@@ -105,6 +106,7 @@ export function ResumeReview({
   resumeId,
   initialJobId = '',
 }: ResumeReviewProps): React.ReactElement {
+  const translate = useTranslations('ResumeReview');
   const router = useRouter();
   const [record, setRecord] = React.useState<ResumeRecord | null>(null);
   const [templates, setTemplates] = React.useState<ResumeTemplate[]>([]);
@@ -191,7 +193,7 @@ export function ResumeReview({
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setLoadError(err instanceof ResumeApiError ? err.message : 'Unable to load resume.');
+        setLoadError(err instanceof ResumeApiError ? err.message : translate('unableToLoadResume'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -228,7 +230,7 @@ export function ResumeReview({
   const saveNow = React.useCallback(async (): Promise<void> => {
     setSavedNotice(null);
     const version = await flush();
-    if (version !== null) setSavedNotice(`Saved version ${String(version)}.`);
+    if (version !== null) setSavedNotice(translate('savedVersionVersion', { version }));
   }, [flush]);
 
   const saveBeforeMatch = React.useCallback(async (): Promise<boolean> => {
@@ -292,10 +294,10 @@ export function ResumeReview({
 
       setEvidenceNotice(
         isHidden
-          ? 'This section is hidden on your resume. Show it to see this line.'
+          ? translate('thisSectionIsHiddenOnYour')
           : found
             ? null
-            : 'This line has changed since the analysis. Re-run Match Radar to refresh.',
+            : translate('thisLineHasChangedSinceThe'),
       );
     },
     [doc],
@@ -368,7 +370,7 @@ export function ResumeReview({
     const latest = conflict.current_resume;
     setRecord(latest);
     showDraft(discardMine(latest));
-    setSavedNotice(`Reloaded latest server copy (v${String(latest.version)}).`);
+    setSavedNotice(translate('reloadedLatestServerCopyVVersion', { version: latest.version }));
   }
 
   function handleOpenDesign(e: React.MouseEvent): void {
@@ -383,7 +385,7 @@ export function ResumeReview({
   if (loading) {
     return (
       <p className="py-12 text-center text-sm text-[var(--color-text-secondary)]">
-        Loading resume editor…
+        {translate('loadingResumeEditor')}
       </p>
     );
   }
@@ -393,7 +395,7 @@ export function ResumeReview({
       <section className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
         <p className="text-sm text-[var(--color-danger)]">{loadError}</p>
         <Link href="/app/resumes" className="text-sm font-medium text-[var(--color-primary)]">
-          ← Back to Resumes
+          {translate('backToResumes')}
         </Link>
       </section>
     );
@@ -449,7 +451,7 @@ export function ResumeReview({
             }}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add role
+            {translate('addRole')}
           </Button>
         );
       case 'education':
@@ -469,7 +471,7 @@ export function ResumeReview({
             }}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add education
+            {translate('addEducation')}
           </Button>
         );
       case 'skills':
@@ -481,12 +483,15 @@ export function ResumeReview({
             onClick={() => {
               updateDoc({
                 ...doc,
-                skills: [...doc.skills, { id: createStableId(), name: 'Skills', keywords: [] }],
+                skills: [
+                  ...doc.skills,
+                  { id: createStableId(), name: translate('skills'), keywords: [] },
+                ],
               });
             }}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add group
+            {translate('addGroup')}
           </Button>
         );
       case 'projects':
@@ -506,7 +511,7 @@ export function ResumeReview({
             }}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add project
+            {translate('addProject')}
           </Button>
         );
       case 'certificates':
@@ -523,7 +528,7 @@ export function ResumeReview({
             }}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add certificate
+            {translate('addCertificate')}
           </Button>
         );
       case 'languages':
@@ -540,7 +545,7 @@ export function ResumeReview({
             }}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add language
+            {translate('addLanguage')}
           </Button>
         );
       case 'volunteer':
@@ -560,7 +565,7 @@ export function ResumeReview({
             }}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add volunteer
+            {translate('addVolunteer')}
           </Button>
         );
       default:
@@ -570,7 +575,7 @@ export function ResumeReview({
 
   return (
     <div className="space-y-4">
-      <h1 className="sr-only">Edit resume</h1>
+      <h1 className="sr-only">{translate('editResume')}</h1>
       {/* Top Editor Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
         <div className="min-w-[min(100%,16rem)] flex-1 space-y-1">
@@ -579,11 +584,11 @@ export function ResumeReview({
             className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to Resumes
+            {translate('backToResumes2')}
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              aria-label="Resume title"
+              aria-label={translate('resumeTitle')}
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
@@ -603,22 +608,22 @@ export function ResumeReview({
               {saveStatus === 'saved' ? (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                  Saved
+                  {translate('saved')}
                 </>
               ) : saveStatus === 'saving' ? (
                 <>
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  Saving…
+                  {translate('saving')}
                 </>
               ) : saveStatus === 'offline' ? (
                 <>
                   <WifiOff className="h-3.5 w-3.5 text-[var(--color-gold)]" />
-                  Offline — queued locally
+                  {translate('offlineQueuedLocally')}
                 </>
               ) : (
                 <>
                   <AlertTriangle className="h-3.5 w-3.5 text-[var(--color-danger)]" />
-                  Save error
+                  {translate('saveError')}
                 </>
               )}
             </span>
@@ -627,7 +632,7 @@ export function ResumeReview({
                 variant="outline"
                 className="border-[var(--color-gold)] text-[var(--color-text)]"
               >
-                {lowCount} field{lowCount === 1 ? '' : 's'} to review
+                {translate('lowcountLowcountToReview', { lowCount })}
               </Badge>
             ) : null}
           </div>
@@ -638,29 +643,29 @@ export function ResumeReview({
             type="button"
             size="sm"
             variant="outline"
-            aria-label="Undo"
+            aria-label={translate('undo')}
             disabled={!history || history.past.length === 0}
             onClick={handleUndo}
           >
             <Undo2 className="h-4 w-4" aria-hidden="true" />
-            Undo
+            {translate('undo')}
           </Button>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            aria-label="Redo"
+            aria-label={translate('redo')}
             disabled={!history || history.future.length === 0}
             onClick={handleRedo}
           >
             <Redo2 className="h-4 w-4" aria-hidden="true" />
-            Redo
+            {translate('redo')}
           </Button>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            aria-label="Keyboard shortcuts"
+            aria-label={translate('keyboardShortcuts')}
             onClick={() => {
               setShortcutsOpen(true);
             }}
@@ -679,7 +684,7 @@ export function ResumeReview({
               }}
             >
               <Eye className="h-4 w-4" aria-hidden="true" />
-              {showSource ? 'Show Preview' : 'Show Source'}
+              {showSource ? translate('showPreview') : translate('showSource')}
             </Button>
           ) : null}
           <Button
@@ -696,7 +701,7 @@ export function ResumeReview({
             }}
           >
             <Radar className="h-4 w-4" aria-hidden="true" />
-            Match Radar
+            {translate('matchRadar')}
           </Button>
           <Button
             type="button"
@@ -712,12 +717,12 @@ export function ResumeReview({
             }}
           >
             <Gauge className="h-4 w-4" aria-hidden="true" />
-            Bullet Strength
+            {translate('bulletStrength')}
           </Button>
           <Button asChild size="sm" variant="outline">
             <Link href={`/app/resumes/${resumeId}/design`} onClick={handleOpenDesign}>
               <Palette className="h-4 w-4" aria-hidden="true" />
-              Design &amp; Export
+              {translate('designExport')}
             </Link>
           </Button>
           <Button
@@ -729,7 +734,7 @@ export function ResumeReview({
             }}
           >
             <Save className="h-4 w-4" aria-hidden="true" />
-            Save
+            {translate('save')}
           </Button>
         </div>
       </div>
@@ -745,7 +750,7 @@ export function ResumeReview({
             setMobilePane('edit');
           }}
         >
-          Edit Outline
+          {translate('editOutline')}
         </Button>
         <Button
           type="button"
@@ -757,7 +762,7 @@ export function ResumeReview({
             setMobilePane('preview');
           }}
         >
-          {showSource ? 'Original Source' : 'Live Preview'}
+          {showSource ? translate('originalSource') : translate('livePreview')}
         </Button>
         <Button
           type="button"
@@ -769,7 +774,7 @@ export function ResumeReview({
             setMobilePane('radar');
           }}
         >
-          Match Radar
+          {translate('matchRadar')}
         </Button>
         <Button
           type="button"
@@ -782,7 +787,7 @@ export function ResumeReview({
             setSelectedBulletId(null);
           }}
         >
-          Bullet Strength
+          {translate('bulletStrength')}
         </Button>
       </div>
 
@@ -791,15 +796,17 @@ export function ResumeReview({
           role="alert"
           className="rounded-[var(--radius-md)] border border-[var(--color-gold)] bg-[var(--color-gold)]/15 p-4 text-sm text-[var(--color-text)]"
         >
-          <p className="font-semibold">Version Conflict Detected</p>
+          <p className="font-semibold">{translate('versionConflictDetected')}</p>
           <p className="mt-1">{conflict.detail}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="primary" onClick={keepMine}>
-              Keep My Version
+              {translate('keepMyVersion')}
             </Button>
             <Button type="button" size="sm" variant="outline" onClick={handleReloadLatest}>
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Reload Latest Server Version (v{conflict.current_version})
+              {translate('reloadLatestServerVersionVCurrentversion', {
+                currentVersion: conflict.current_version,
+              })}
             </Button>
           </div>
         </div>
@@ -830,7 +837,7 @@ export function ResumeReview({
               setWarnings([]);
             }}
           >
-            Dismiss
+            {translate('dismiss')}
           </button>
         </div>
       ) : null}
@@ -872,18 +879,26 @@ export function ResumeReview({
               accessibility={{
                 announcements: {
                   onDragStart: ({ active }) =>
-                    `Picked up ${SECTION_LABELS[active.id as SectionKey]} section.`,
+                    translate('pickedUpValueSection', {
+                      value: SECTION_LABELS[active.id as SectionKey],
+                    }),
                   onDragOver: ({ active, over }) => {
                     if (!over) return '';
                     const pos = sectionOrder.indexOf(over.id as SectionKey) + 1;
-                    return `${SECTION_LABELS[active.id as SectionKey]} moved to position ${String(pos)}.`;
+                    return translate('valueMovedToPositionPos', {
+                      value: SECTION_LABELS[active.id as SectionKey],
+                      pos,
+                    });
                   },
                   onDragEnd: ({ active, over }) => {
-                    if (!over) return 'Section reorder cancelled.';
+                    if (!over) return translate('sectionReorderCancelled');
                     const pos = sectionOrder.indexOf(over.id as SectionKey) + 1;
-                    return `Dropped ${SECTION_LABELS[active.id as SectionKey]} at position ${String(pos)}.`;
+                    return translate('droppedValueAtPositionPos', {
+                      value: SECTION_LABELS[active.id as SectionKey],
+                      pos,
+                    });
                   },
-                  onDragCancel: () => 'Section reorder cancelled.',
+                  onDragCancel: () => translate('sectionReorderCancelled'),
                 },
               }}
             >
@@ -917,7 +932,7 @@ export function ResumeReview({
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize editor and preview panes"
+            aria-label={translate('resizeEditorAndPreviewPanes')}
             aria-valuenow={splitPct}
             aria-valuemin={30}
             aria-valuemax={75}
@@ -962,7 +977,9 @@ export function ResumeReview({
             ) : showSource && record.source_text ? (
               <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
                 <h2 className="mb-2 text-sm font-semibold text-[var(--color-text)]">
-                  Original Source Text ({record.source_type ?? 'text'})
+                  {translate('originalSourceTextSourcetype', {
+                    sourceType: record.source_type ?? translate('text'),
+                  })}
                 </h2>
                 <pre
                   tabIndex={0}
@@ -975,13 +992,13 @@ export function ResumeReview({
               <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]">
                 {preview?.pages[activeTemplateSlug] ? (
                   <ResumePageFrame
-                    title="Live resume preview"
+                    title={translate('liveResumePreview')}
                     html={preview.pages[activeTemplateSlug] ?? ''}
                     geometry={preview}
                   />
                 ) : (
                   <p className="py-24 text-center text-sm text-[var(--color-text-secondary)]">
-                    Rendering preview…
+                    {translate('renderingPreview')}
                   </p>
                 )}
               </div>
@@ -1004,7 +1021,7 @@ export function ResumeReview({
               setEvidenceNotice(null);
             }}
           >
-            Dismiss
+            {translate('dismiss')}
           </Button>
         </div>
       ) : null}
@@ -1013,42 +1030,42 @@ export function ResumeReview({
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Keyboard Shortcuts</DialogTitle>
-            <DialogDescription>
-              Navigate, reorder, and edit your resume without a mouse.
-            </DialogDescription>
+            <DialogTitle>{translate('keyboardShortcuts2')}</DialogTitle>
+            <DialogDescription>{translate('navigateReorderAndEditYourResume')}</DialogDescription>
           </DialogHeader>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-4">
-              <dt className="font-medium">Save now</dt>
-              <dd className="font-mono text-xs text-[var(--color-text-secondary)]">Ctrl/Cmd + S</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="font-medium">Undo / Redo</dt>
+              <dt className="font-medium">{translate('saveNow')}</dt>
               <dd className="font-mono text-xs text-[var(--color-text-secondary)]">
-                Ctrl/Cmd + Z / Ctrl/Cmd + Shift + Z
+                {translate('ctrlCmdS')}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="font-medium">Bold / Italic (in bullets)</dt>
+              <dt className="font-medium">{translate('undoRedo')}</dt>
               <dd className="font-mono text-xs text-[var(--color-text-secondary)]">
-                Ctrl/Cmd + B / Ctrl/Cmd + I
+                {translate('ctrlCmdZCtrlCmdShift')}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="font-medium">Reorder section or bullet</dt>
+              <dt className="font-medium">{translate('boldItalicInBullets')}</dt>
               <dd className="font-mono text-xs text-[var(--color-text-secondary)]">
-                Space/Enter on handle, then ↑ / ↓
+                {translate('ctrlCmdBCtrlCmdI')}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="font-medium">Resize split pane</dt>
+              <dt className="font-medium">{translate('reorderSectionOrBullet')}</dt>
               <dd className="font-mono text-xs text-[var(--color-text-secondary)]">
-                ← / → on divider
+                {translate('spaceEnterOnHandleThen')}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="font-medium">Toggle this help dialog</dt>
+              <dt className="font-medium">{translate('resizeSplitPane')}</dt>
+              <dd className="font-mono text-xs text-[var(--color-text-secondary)]">
+                {translate('onDivider')}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="font-medium">{translate('toggleThisHelpDialog')}</dt>
               <dd className="font-mono text-xs text-[var(--color-text-secondary)]">?</dd>
             </div>
           </dl>

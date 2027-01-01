@@ -1,3 +1,5 @@
+import '@/i18n/server-messages';
+import { translate } from '@/i18n/translate';
 import { cookies } from 'next/headers';
 
 import { callShareApi, isShareSlug, SHARE_COOKIE } from '@/lib/shared-resume';
@@ -11,7 +13,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ): Promise<Response> {
   const { slug } = await params;
-  const notFound = new Response('This link is not available.', {
+  const notFound = new Response(translate('PageRSlugResumePdfRoute.thisLinkIsNotAvailable'), {
     status: 404,
     headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
   });

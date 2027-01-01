@@ -1,5 +1,7 @@
 import * as React from 'react';
 import Link from 'next/link';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { ArrowRight, Download, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { Button } from '@resumeai/ui/button';
 import { FaqAccordion } from '@/components/faq-accordion';
@@ -11,20 +13,30 @@ import { LandingNav } from '@/components/landing-nav';
 const steps = [
   {
     icon: Upload,
-    title: 'Upload',
-    description: 'Add your existing PDF or DOCX resume and paste the job description.',
+    get title() {
+      return translate('Page.upload');
+    },
+    get description() {
+      return translate('Page.addYourExistingPdfOrDocx');
+    },
     toneClass: 'bg-[var(--color-sage-soft)] text-[var(--color-primary)]',
   },
   {
     icon: Sparkles,
     title: 'Tailor',
-    description: 'Align every bullet point to the role requirements with clear, honest edits.',
+    get description() {
+      return translate('Page.alignEveryBulletPointToThe');
+    },
     toneClass: 'bg-[var(--color-warning-soft)] text-[var(--color-copper-text)]',
   },
   {
     icon: Download,
-    title: 'Download',
-    description: 'Export clean, ATS-friendly PDF and DOCX documents ready to submit.',
+    get title() {
+      return translate('Page.download');
+    },
+    get description() {
+      return translate('Page.exportCleanAtsFriendlyPdfAnd');
+    },
     toneClass: 'bg-[var(--color-success-soft)] text-[var(--color-success)]',
   },
 ];
@@ -32,25 +44,35 @@ const steps = [
 const faqs = [
   {
     id: 'security',
-    question: 'Is my data secure?',
-    answer:
-      'Yes. We design every layer with user-scoped access controls, avoid logging resume text or job descriptions, and redact personal details before sending content to third-party AI processing.',
+    get question() {
+      return translate('Page.isMyDataSecure');
+    },
+    get answer() {
+      return translate('Page.yesWeDesignEveryLayerWith');
+    },
   },
   {
     id: 'free',
-    question: 'Can I use Tailor for free?',
-    answer:
-      'Yes. Core upload, tailoring, and document export workflows are free to get started with no credit card required.',
+    get question() {
+      return translate('Page.canIUseTailorForFree');
+    },
+    get answer() {
+      return translate('Page.yesCoreUploadTailoringAndDocument');
+    },
   },
   {
     id: 'file-types',
-    question: 'What file types are supported?',
-    answer:
-      'Tailor supports PDF and Microsoft Word (.docx) resumes for upload, and exports polished documents in both PDF and DOCX formats.',
+    get question() {
+      return translate('Page.whatFileTypesAreSupported');
+    },
+    get answer() {
+      return translate('Page.tailorSupportsPdfAndMicrosoftWord');
+    },
   },
 ];
 
 export default function LandingPage(): React.ReactElement {
+  const t = useTranslations('Page');
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-bg)]">
       <LandingNav />
@@ -61,22 +83,21 @@ export default function LandingPage(): React.ReactElement {
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-8 lg:px-8">
             <div className="max-w-xl">
               <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-[var(--color-text)] sm:text-5xl lg:text-[3.35rem]">
-                Tailor Your Documents with{' '}
-                <span className="text-[var(--color-primary)]">Precision</span>
+                {t('tailorYourDocumentsWith')}{' '}
+                <span className="text-[var(--color-primary)]">{t('precision')}</span>
               </h1>
               <p className="mt-5 text-base leading-relaxed text-[var(--color-text-secondary)] sm:text-lg">
-                Transform your resume bullets for every target role with transparent, AI-assisted
-                workflows and clean exports.
+                {t('transformYourResumeBulletsForEvery')}
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Button asChild size="lg">
                   <Link href="/app">
-                    Start Working Free
+                    {t('startWorkingFree')}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="lg">
-                  <a href="#how-it-works">Learn More</a>
+                  <a href="#how-it-works">{t('learnMore')}</a>
                 </Button>
               </div>
             </div>
@@ -90,10 +111,10 @@ export default function LandingPage(): React.ReactElement {
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-xl text-center">
               <h2 className="text-3xl font-bold tracking-tight text-[var(--color-text)] sm:text-4xl">
-                How It Works
+                {t('howItWorks')}
               </h2>
               <p className="mt-2.5 text-base text-[var(--color-text-secondary)]">
-                Get started in three simple steps
+                {t('getStartedInThreeSimpleSteps')}
               </p>
             </div>
 
@@ -157,9 +178,9 @@ export default function LandingPage(): React.ReactElement {
                 <ShieldCheck className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold tracking-tight">Your Privacy, Our Priority</h2>
+                <h2 className="text-2xl font-bold tracking-tight">{t('yourPrivacyOurPriority')}</h2>
                 <p className="mt-1 text-sm text-[var(--color-forest-text-muted)] sm:text-base">
-                  Your data stays yours. We never share or sell your documents.
+                  {t('yourDataStaysYoursWeNever')}
                 </p>
               </div>
             </div>
@@ -170,7 +191,7 @@ export default function LandingPage(): React.ReactElement {
               className="border-white/30 bg-[#FFFEFA] text-[#164534] hover:bg-[#ECEFE5]"
             >
               <Link href="/privacy">
-                Learn More
+                {t('learnMore')}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </Button>
@@ -183,15 +204,15 @@ export default function LandingPage(): React.ReactElement {
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
                 <h2 className="text-3xl font-bold tracking-tight text-[var(--color-text)] sm:text-4xl">
-                  FAQ
+                  {t('faq')}
                 </h2>
                 <p className="mt-2 text-base text-[var(--color-text-secondary)]">
-                  Find answers to common questions
+                  {t('findAnswersToCommonQuestions')}
                 </p>
               </div>
               <Button asChild variant="outline" size="sm">
                 <Link href="/privacy">
-                  Read Privacy Draft
+                  {t('readPrivacyDraft')}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </Button>

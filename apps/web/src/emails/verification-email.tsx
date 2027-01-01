@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
 import { Text } from '@react-email/components';
 
 import { paragraphStyle, TailorEmailShell } from './tailor-email-shell';
@@ -24,15 +25,15 @@ const codeStyle = {
 export function VerificationEmail({ code }: VerificationEmailProps) {
   return (
     <TailorEmailShell
-      preview={`${code} is your Tailor verification code`}
-      heading="Verify your email address"
+      preview={translate('EmailsVerificationEmail.codeIsYourTailorVerificationCode', { code })}
+      heading={translate('EmailsVerificationEmail.verifyYourEmailAddress')}
     >
       <Text style={paragraphStyle}>
-        Welcome to Tailor. Enter this code on the verification page to activate your account:
+        {translate('EmailsVerificationEmail.welcomeToTailorEnterThisCode')}
       </Text>
       <Text style={codeStyle}>{code}</Text>
       <Text style={paragraphStyle}>
-        This code expires in 10 minutes. Never share it with anyone.
+        {translate('EmailsVerificationEmail.thisCodeExpiresIn10Minutes')}
       </Text>
     </TailorEmailShell>
   );

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Check, AlertCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { useUiLabels } from './ui-labels';
 
 export type StepStatus = 'complete' | 'current' | 'upcoming' | 'error';
 
@@ -22,9 +23,10 @@ export function Stepper({
   className,
   ...props
 }: StepperProps): React.ReactElement {
+  const labels = useUiLabels();
   return (
     <ol
-      aria-label="Progress steps"
+      aria-label={labels.progressSteps}
       className={cn(
         'flex gap-4',
         orientation === 'vertical' ? 'flex-col' : 'flex-col sm:flex-row sm:items-start',

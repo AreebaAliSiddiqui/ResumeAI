@@ -29,6 +29,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:3000',
     trace: 'on-first-retry',
+    // A service worker would hide requests from the mocks. offline.spec.ts allows it.
+    serviceWorkers: 'block',
     // The browser finds no address outside this computer.
     ...(usesRunningStack
       ? {}

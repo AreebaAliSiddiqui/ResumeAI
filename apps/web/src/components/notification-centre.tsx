@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
 import {
@@ -38,9 +39,10 @@ function Item({
   onOpen: () => void;
   onToggle: () => void;
 }): React.ReactElement {
+  const t = useTranslations('NotificationCentre');
   const title = (
     <>
-      {item.read ? null : <span className="sr-only">Unread: </span>}
+      {item.read ? null : <span className="sr-only">{t('unread')} </span>}
       {item.title}
     </>
   );
@@ -82,10 +84,13 @@ function Item({
             type="button"
             disabled={busy}
             onClick={onToggle}
-            aria-label={`Mark as ${item.read ? 'unread' : 'read'}: ${item.title}`}
+            aria-label={t('markAsReadTitle', {
+              read: String(item.read),
+              title: item.title,
+            })}
             className="rounded-[var(--radius-sm)] py-1 font-medium text-[var(--color-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-55"
           >
-            Mark as {item.read ? 'unread' : 'read'}
+            {t('markAsRead', { read: String(item.read) })}
           </button>
         </div>
       </div>
@@ -94,6 +99,7 @@ function Item({
 }
 
 export function NotificationCentre(): React.ReactElement {
+  const t = useTranslations('NotificationCentre');
   const client = useQueryClient();
   const [open, setOpen] = React.useState(false);
   const { data: session } = authClient.useSession();
@@ -123,7 +129,7 @@ export function NotificationCentre(): React.ReactElement {
       <SheetTrigger asChild>
         <button
           type="button"
-          aria-label={unread > 0 ? `Notifications, ${String(unread)} unread` : 'Notifications'}
+          aria-label={unread > 0 ? t('notificationsUnreadUnread', { unread }) : t('notifications')}
           className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-2)]"
         >
           <Bell className="h-4 w-4" aria-hidden="true" />
@@ -138,9 +144,9 @@ export function NotificationCentre(): React.ReactElement {
         </button>
       </SheetTrigger>
       <SheetContent side="right" className="overflow-y-auto sm:w-96">
-        <SheetTitle className="text-lg font-semibold">Notifications</SheetTitle>
+        <SheetTitle className="text-lg font-semibold">{t('notifications')}</SheetTitle>
         <SheetDescription className="text-sm text-[var(--color-text-secondary)]">
-          {unread > 0 ? `${String(unread)} unread` : 'Reminders for your applications.'}
+          {unread > 0 ? t('countUnread', { count: unread }) : t('remindersForYourApplications')}
         </SheetDescription>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button
@@ -152,7 +158,7 @@ export function NotificationCentre(): React.ReactElement {
               markAll.mutate();
             }}
           >
-            Mark all as read
+            {t('markAllAsRead')}
           </Button>
           <Button asChild size="sm" variant="ghost">
             <Link
@@ -161,35 +167,35 @@ export function NotificationCentre(): React.ReactElement {
                 setOpen(false);
               }}
             >
-              Settings
+              {t('settings')}
             </Link>
           </Button>
         </div>
         {mark.isError || markAll.isError ? (
           <div className="mt-3">
-            <FormMessage tone="error">Could not update your notifications.</FormMessage>
+            <FormMessage tone="error">{t('couldNotUpdateYourNotifications')}</FormMessage>
           </div>
         ) : null}
         {!session?.user ? (
           <p className="py-8 text-center text-sm text-[var(--color-text-secondary)]">
-            Sign in to see your notifications.
+            {t('signInToSeeYourNotifications')}
           </p>
         ) : isError && !data ? (
           <div className="mt-4 space-y-3">
-            <FormMessage tone="error">Could not load your notifications.</FormMessage>
+            <FormMessage tone="error">{t('couldNotLoadYourNotifications')}</FormMessage>
             <Button size="sm" variant="outline" loading={isFetching} onClick={() => void refetch()}>
-              Try again
+              {t('tryAgain')}
             </Button>
           </div>
         ) : isPending ? (
           <div role="status" className="mt-4 space-y-3">
-            <span className="sr-only">Loading notifications…</span>
+            <span className="sr-only">{t('loadingNotifications')}</span>
             <Skeleton className="h-14" />
             <Skeleton className="h-14" />
           </div>
         ) : data.items.length === 0 ? (
           <p className="py-8 text-center text-sm text-[var(--color-text-secondary)]">
-            Nothing here yet. Set a follow-up date on an application to get a reminder.
+            {t('nothingHereYetSetAFollow')}
           </p>
         ) : (
           <ul className="mt-2">

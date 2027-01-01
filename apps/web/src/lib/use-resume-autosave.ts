@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 
+import { useTranslations } from 'next-intl';
 import {
   clearOfflineDraft,
   readOfflineDraft,
@@ -59,6 +60,7 @@ export function useResumeAutosave(
   draft: ResumeDraft | null,
   onSaved: (record: ResumeRecord) => void,
 ): ResumeAutosave {
+  const t = useTranslations('LibUseResumeAutosave');
   const [status, setStatus] = React.useState<SaveStatus>('saved');
   const [error, setError] = React.useState<string | null>(null);
   const [conflict, setConflictState] = React.useState<ResumeConflictPayload | null>(null);
@@ -137,7 +139,7 @@ export function useResumeAutosave(
               title: sent.title.trim() || serverTitleRef.current,
               content: sent.content,
               confidence: sent.confidence,
-              change_summary: 'Saved resume edits',
+              change_summary: t('savedResumeEdits'),
             });
             accept(updated, sent);
           } catch (err: unknown) {
@@ -156,7 +158,10 @@ export function useResumeAutosave(
             setStatus(err instanceof ResumeApiError ? 'error' : 'offline');
             setError(
               err instanceof ResumeApiError
-                ? `${err.message} Your edits are kept on this device${temporary ? ' and will be retried' : ''}.`
+                ? t('messageYourEditsAreKeptOn', {
+                    message: err.message,
+                    temporary: String(temporary),
+                  })
                 : null,
             );
             if (temporary && mountedRef.current) {
@@ -261,8 +266,7 @@ export function useResumeAutosave(
         // Saved elsewhere since these edits were made, so the user has to choose.
         versionRef.current = local.version;
         setConflict({
-          detail:
-            'This resume was changed elsewhere, and this device has edits that were not saved.',
+          detail: t('thisResumeWasChangedElsewhereAnd'),
           current_version: server.version,
           expected_version: local.version,
           current_resume: server,

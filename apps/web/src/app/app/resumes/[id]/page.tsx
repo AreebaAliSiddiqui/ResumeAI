@@ -1,8 +1,12 @@
 import type { Metadata } from 'next';
 
+import { getTranslations } from 'next-intl/server';
 import { ResumeReview } from '@/components/resume-review';
 
-export const metadata: Metadata = { title: 'Review Resume' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('PageAppResumesId');
+  return { title: t('reviewResume') };
+}
 
 export default async function ResumeDetailPage({
   params,

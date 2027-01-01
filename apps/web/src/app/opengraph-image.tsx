@@ -1,11 +1,15 @@
 import { ImageResponse } from 'next/og';
 
+import { messages } from '@/i18n/server-messages';
+
+const text = messages.OpengraphImage;
+
 export const size = {
   width: 1200,
   height: 630,
 };
 export const contentType = 'image/png';
-export const alt = 'Tailor — Tailor Your Documents with Precision';
+export const alt = text.alt;
 
 export default function OpenGraphImage(): ImageResponse {
   return new ImageResponse(
@@ -60,11 +64,11 @@ export default function OpenGraphImage(): ImageResponse {
             lineHeight: 1.06,
           }}
         >
-          <span style={{ marginRight: '18px' }}>Tailor Your Documents with</span>
-          <span style={{ color: '#A9C7A9' }}>Precision</span>
+          <span style={{ marginRight: '18px' }}>{text.title}</span>
+          <span style={{ color: '#A9C7A9' }}>{text.titleEnd}</span>
         </div>
         <div style={{ display: 'flex', fontSize: '28px', color: '#B0B9AF', lineHeight: 1.4 }}>
-          Align every resume bullet to the target role and export clean PDF and DOCX documents.
+          {text.text}
         </div>
       </div>
 
@@ -79,7 +83,7 @@ export default function OpenGraphImage(): ImageResponse {
             fontWeight: 700,
           }}
         >
-          Start Working Free
+          {text.start}
         </div>
       </div>
     </div>,

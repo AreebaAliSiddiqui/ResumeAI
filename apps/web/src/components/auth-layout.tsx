@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { BrandLogo } from '@resumeai/ui';
 import { Moon, Sun } from 'lucide-react';
 import Link from 'next/link';
@@ -12,6 +13,7 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ children }: AuthLayoutProps) {
+  const t = useTranslations('AuthLayout');
   const { theme, toggleTheme } = useTheme();
 
   return (
@@ -31,7 +33,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? t('switchToLightMode') : t('switchToDarkMode')}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)] transition hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}

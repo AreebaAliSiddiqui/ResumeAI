@@ -86,8 +86,9 @@ class _App:
         body = {"title": title, "content": CONTENT}
         return str(self.client.post("/v1/resumes", json=body).json()["id"])
 
-    def write(self, kind: str = "cover_letter", code: int = 200) -> dict[str, Any]:
+    def write(self, kind: str = "cover_letter", code: int = 200, **more: Any) -> dict[str, Any]:
         body = {"kind": kind, "resume_id": self.resume_id, "tone": "friendly", "length": "short"}
+        body |= more
         resp = self.client.post(f"/v1/jobs/{self.job_id}/letters", json=body)
         assert resp.status_code == code, resp.text
         return dict(resp.json()["letter"] if code == 200 else resp.json())
@@ -130,6 +131,22 @@ def test_letters_are_saved_per_job_and_linked_to_the_resume(app: _App) -> None:
     assert app.write()["id"] == first["id"]
     assert {letter["kind"] for letter in app.listed()["letters"]} == {"cover_letter", "linkedin"}
     assert app.runs() == 3
+
+
+def test_a_letter_in_another_language_keeps_it(app: _App) -> None:
+    text = "Bei Northwind habe ich 3 Dienste nach Kubernetes umgezogen."
+    app.provider.replies["cover_letter"] = {"paragraphs": [text]}
+    letter = app.write(language="de")
+    assert (letter["language"], letter["status"]) == ("de", "passed")
+    assert letter["body"].startswith("Sehr geehrte Damen und Herren,")
+    pages = app.client.get(f"/v1/letters/{letter['id']}/preview").json()["pages"]
+    assert '<html lang="de">' in next(iter(pages.values()))
+    # The check of an edit follows the language too: 1.200 is a number with a thousand in it.
+    saved = app.save(letter, f"{text} Das spart 1.200 Euro.")
+    assert saved["status"] == "unverified"
+    checked = app.check(letter)
+    assert (checked["status"], checked["flags"][0]["value"]) == ("blocked", "1200")
+    app.write(language="xx", code=422)
 
 
 def test_tailored_resumes_come_first(app: _App) -> None:
