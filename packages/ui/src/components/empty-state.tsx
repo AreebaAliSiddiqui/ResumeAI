@@ -29,7 +29,7 @@ export function EmptyState({
           {icon}
         </div>
       ) : null}
-      <h3 className="text-lg font-semibold text-[var(--color-text)]">{title}</h3>
+      <h2 className="text-lg font-semibold text-[var(--color-text)]">{title}</h2>
       <p className="mt-1.5 max-w-md text-sm text-[var(--color-text-secondary)]">{description}</p>
       {action ? <div className="mt-6">{action}</div> : null}
     </div>

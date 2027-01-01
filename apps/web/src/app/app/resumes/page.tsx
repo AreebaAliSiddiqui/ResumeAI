@@ -273,13 +273,14 @@ export default function ResumesPage(): React.ReactElement {
             </h2>
             <div className="space-y-4">
               <Input
+                aria-label={t('optionalDocumentTitle')}
                 placeholder={t('optionalDocumentTitle')}
                 value={title}
                 onChange={(e) => {
                   setTitle(e.target.value);
                 }}
               />
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border-2 border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)] px-6 py-8 text-center transition-colors hover:border-[var(--color-primary)]">
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border-2 border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)] px-6 py-8 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)] hover:border-[var(--color-primary)]">
                 <UploadCloud
                   className="mb-2 h-7 w-7 text-[var(--color-primary)]"
                   aria-hidden="true"
@@ -316,6 +317,7 @@ export default function ResumesPage(): React.ReactElement {
             >
               <textarea
                 rows={5}
+                aria-label={t('pasteYourResumeTextHere')}
                 placeholder={t('pasteYourResumeTextHere')}
                 className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text)]"
                 value={pastedText}
