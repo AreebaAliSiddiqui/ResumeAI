@@ -21,6 +21,7 @@ import {
   Textarea,
 } from '@resumeai/ui';
 
+import { Tip } from '@/components/onboarding/tip';
 import { AiUsageNote, useAiUsage } from '@/components/ai-usage';
 import { PrivacyShield } from '@/components/privacy-shield';
 import {
@@ -297,6 +298,8 @@ export default function JobsPage(): React.ReactElement {
         </p>
         <AiUsageNote usage={usage} whenEmpty="Requirement extraction still works without AI." />
       </div>
+
+      <Tip id="jobs" />
 
       {/* Import Card */}
       <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">

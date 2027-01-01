@@ -34,6 +34,8 @@ import {
   ToastViewport,
 } from '@resumeai/ui';
 
+import { SampleResumeButton } from '@/components/onboarding/sample-resume-button';
+import { Tip } from '@/components/onboarding/tip';
 import { AiUsageNote, useAiUsage } from '@/components/ai-usage';
 import { ResumePageFrame } from '@/components/resume-page-frame';
 import { ShareDialog, type ShareTarget } from '@/components/versions/share-dialog';
@@ -252,6 +254,8 @@ export default function ResumesPage(): React.ReactElement {
           </div>
         </div>
 
+        <Tip id="resumes" />
+
         {error ? (
           <div
             role="alert"
@@ -364,6 +368,7 @@ export default function ResumesPage(): React.ReactElement {
                     <UploadCloud className="h-4 w-4" aria-hidden="true" />
                     Import Resume
                   </Button>
+                  <SampleResumeButton />
                   <Button
                     type="button"
                     disabled={busy}

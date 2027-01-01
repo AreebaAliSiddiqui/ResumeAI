@@ -23,6 +23,9 @@ export function LandingFooter(): React.ReactElement {
           <a href="#features" className="transition-colors hover:text-[var(--color-forest-text)]">
             Features
           </a>
+          <Link href="/help" className="transition-colors hover:text-[var(--color-forest-text)]">
+            Help
+          </Link>
           <Link href="/privacy" className="transition-colors hover:text-[var(--color-forest-text)]">
             Privacy
           </Link>

@@ -7,15 +7,18 @@ import {
   BarChart3,
   BookOpenCheck,
   Briefcase,
+  CircleHelp,
   ClipboardList,
   FileText,
   Home,
   LayoutTemplate,
   Menu,
+  MessageSquare,
   Moon,
   Plug,
   Search,
   Settings,
+  ShieldCheck,
   Sparkles,
   Sun,
 } from 'lucide-react';
@@ -30,10 +33,14 @@ import {
   cn,
 } from '@resumeai/ui';
 import { NotificationCentre } from './notification-centre';
+import { AnnouncementBanner } from './onboarding/announcement-banner';
+import { FeedbackDialog } from './onboarding/feedback-dialog';
+import { GuidedTour } from './onboarding/guided-tour';
+import { OnboardingProvider } from './onboarding/provider';
 import { useTheme } from './providers';
 import { ThemeToggle } from './theme-toggle';
 import { getInitial, UserMenu } from './user-menu';
-import { authClient } from '@/lib/auth-client';
+import { authClient, isAdmin } from '@/lib/auth-client';
 
 const sidebarItems = [
   { href: '/app', label: 'Dashboard', icon: Home },
@@ -47,7 +54,9 @@ const sidebarItems = [
   { href: '/app#stats', label: 'Analytics', icon: BarChart3 },
   { href: '/app/settings?tab=linked', label: 'Integrations', icon: Plug },
   { href: '/app/settings', label: 'Settings', icon: Settings },
+  { href: '/app/help', label: 'Help', icon: CircleHelp },
 ];
+const adminItem = { href: '/app/admin', label: 'Admin console', icon: ShieldCheck };
 
 /** Tracks which dashboard section is open, and points it out when it is chosen. */
 function useDashboardSection(pathname: string) {
@@ -74,7 +83,13 @@ function useDashboardSection(pathname: string) {
   return { hash, visitSection: setHash };
 }
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.ReactElement {
+function SidebarContent({
+  onNavigate,
+  onFeedback,
+}: {
+  onNavigate?: () => void;
+  onFeedback: () => void;
+}): React.ReactElement {
   const { theme, setTheme } = useTheme();
   const pathname = usePathname();
   const { data, isPending } = authClient.useSession();
@@ -96,8 +111,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
         </Link>
       </div>
 
-      <nav aria-label="Workspace navigation" className="mt-2 flex-1 space-y-1 px-3">
-        {sidebarItems.map((item) => {
+      <nav
+        aria-label="Workspace navigation"
+        className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-1"
+      >
+        {[...sidebarItems, ...(isAdmin(user) ? [adminItem] : [])].map((item) => {
           const Icon = item.icon;
           const [path, section = ''] = item.href.split('#');
           // Only the dashboard has sections. Elsewhere the hash points to something on the page.
@@ -108,6 +126,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
             <Link
               key={item.label}
               href={item.href}
+              data-tour={item.href}
               onClick={() => {
                 handleNavigate();
                 visitSection(section);
@@ -126,6 +145,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
             </Link>
           );
         })}
+        {user ? (
+          <button
+            type="button"
+            onClick={onFeedback}
+            className="flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-sidebar-text-muted)] transition-colors hover:bg-[var(--color-sidebar-surface)] hover:text-[var(--color-sidebar-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-gold)]"
+          >
+            <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Send feedback
+          </button>
+        ) : null}
       </nav>
 
       {/* Theme toggle inside sidebar */}
@@ -189,6 +218,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }): React.Reac
 
 export function AppShell({ children }: { children: React.ReactNode }): React.ReactElement {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [feedbackOpen, setFeedbackOpen] = React.useState(false);
+  const openFeedback = (): void => {
+    setDrawerOpen(false);
+    setFeedbackOpen(true);
+  };
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
@@ -206,77 +240,84 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
 
   return (
     <TooltipProvider>
-      <div className="flex min-h-screen bg-[var(--color-bg)]">
-        {/* Persistent dark green sidebar on desktop */}
-        <aside className="hidden w-64 shrink-0 border-r border-[var(--color-sidebar-border)] lg:block">
-          <div className="sticky top-0 h-screen">
-            <SidebarContent />
-          </div>
-        </aside>
+      <OnboardingProvider>
+        <div className="flex min-h-screen bg-[var(--color-bg)]">
+          {/* Persistent dark green sidebar on desktop */}
+          <aside className="hidden w-64 shrink-0 border-r border-[var(--color-sidebar-border)] lg:block">
+            <div className="sticky top-0 h-screen">
+              <SidebarContent onFeedback={openFeedback} />
+            </div>
+          </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* Top Bar */}
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg)]/90 px-4 backdrop-blur-md sm:px-6">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              {/* Mobile drawer trigger */}
-              <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-                <SheetTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label="Open sidebar navigation"
-                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] lg:hidden"
+          <div className="flex min-w-0 flex-1 flex-col">
+            <AnnouncementBanner />
+
+            {/* Top Bar */}
+            <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg)]/90 px-4 backdrop-blur-md sm:px-6">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                {/* Mobile drawer trigger */}
+                <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+                  <SheetTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="Open sidebar navigation"
+                      className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] lg:hidden"
+                    >
+                      <Menu className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </SheetTrigger>
+                  <SheetContent
+                    side="left"
+                    className="border-r-0 p-0 text-[var(--color-sidebar-text)]"
                   >
-                    <Menu className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </SheetTrigger>
-                <SheetContent
-                  side="left"
-                  className="border-r-0 p-0 text-[var(--color-sidebar-text)]"
-                >
-                  <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
-                  <SheetDescription className="sr-only">
-                    Navigate between dashboard sections
-                  </SheetDescription>
-                  <SidebarContent
-                    onNavigate={() => {
-                      setDrawerOpen(false);
-                    }}
+                    <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
+                    <SheetDescription className="sr-only">
+                      Navigate between dashboard sections
+                    </SheetDescription>
+                    <SidebarContent
+                      onFeedback={openFeedback}
+                      onNavigate={() => {
+                        setDrawerOpen(false);
+                      }}
+                    />
+                  </SheetContent>
+                </Sheet>
+
+                {/* Search bar */}
+                <div className="relative flex w-full max-w-md items-center">
+                  <Search
+                    className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--color-text-secondary)]"
+                    aria-hidden="true"
                   />
-                </SheetContent>
-              </Sheet>
-
-              {/* Search bar */}
-              <div className="relative flex w-full max-w-md items-center">
-                <Search
-                  className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--color-text-secondary)]"
-                  aria-hidden="true"
-                />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  aria-label="Search documents"
-                  placeholder="Search documents..."
-                  className="h-10 w-full rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-14 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-focus-ring)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]/20"
-                />
-                <kbd className="pointer-events-none absolute right-3 hidden rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-secondary)] sm:inline-block">
-                  ⌘K
-                </kbd>
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    aria-label="Search documents"
+                    placeholder="Search documents..."
+                    className="h-10 w-full rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-14 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-focus-ring)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]/20"
+                  />
+                  <kbd className="pointer-events-none absolute right-3 hidden rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-secondary)] sm:inline-block">
+                    ⌘K
+                  </kbd>
+                </div>
               </div>
-            </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <ThemeToggle />
-              <NotificationCentre />
+              <div className="flex shrink-0 items-center gap-2">
+                <ThemeToggle />
+                <NotificationCentre />
 
-              <UserMenu />
-            </div>
-          </header>
+                <UserMenu />
+              </div>
+            </header>
 
-          <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8">
-            {children}
-          </main>
+            <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8">
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
+        <GuidedTour />
+        <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
+      </OnboardingProvider>
     </TooltipProvider>
   );
 }

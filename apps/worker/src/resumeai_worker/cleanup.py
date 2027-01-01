@@ -12,6 +12,7 @@ import psycopg
 from botocore.config import Config  # type: ignore[import-untyped]
 from psycopg.rows import DictRow, dict_row
 
+from resumeai_worker.abuse import flag_unusual_accounts
 from resumeai_worker.settings import WorkerSettings
 
 logger = logging.getLogger("resumeai_worker.cleanup")
@@ -187,7 +188,7 @@ def purge_deleted_resumes(
 
 
 def run_cleanup_loop(settings: WorkerSettings, stop_event: threading.Event) -> None:
-    """Clean up expired uploads and deleted resumes every 15 minutes."""
+    """Clean up, and look for unusual accounts, every 15 minutes."""
     while not stop_event.is_set():
         try:
             removed = batch = cleanup_expired_uploads(settings)
@@ -205,4 +206,10 @@ def run_cleanup_loop(settings: WorkerSettings, stop_event: threading.Event) -> N
                 logger.info("Permanently deleted %d resume(s)", purged)
         except Exception:
             logger.exception("Deleted resume cleanup failed")
+        try:
+            flagged = flag_unusual_accounts(settings)
+            if flagged:
+                logger.info("Flagged %d account(s) for review", flagged)
+        except Exception:
+            logger.exception("Looking for unusual accounts failed")
         stop_event.wait(timeout=900.0)

@@ -15,6 +15,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 
 import { AiUsageNote, useAiUsage } from '@/components/ai-usage';
+import { Tip } from '@/components/onboarding/tip';
 import { PrivacyShield } from '@/components/privacy-shield';
 import { formatTime, getTailorPrivacyReport } from '@/lib/ai';
 import { authClient } from '@/lib/auth-client';
@@ -306,6 +307,8 @@ export function QuickTailor() {
           versions.
         </p>
       </div>
+
+      <Tip id="tailor" />
 
       {!sessionPending && !session ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] px-4 py-3 text-sm text-[var(--color-text)]">

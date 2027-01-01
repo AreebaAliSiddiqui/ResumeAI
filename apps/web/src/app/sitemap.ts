@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { HELP_GUIDES } from '@/lib/help';
 import { getSiteUrl } from '@/lib/siteUrl';
 
 const siteUrl = getSiteUrl();
@@ -24,5 +25,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.4,
     },
+    ...['', ...HELP_GUIDES.map((guide) => `/${guide.slug}`)].map((path) => ({
+      url: `${siteUrl}/help${path}`,
+      lastModified,
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    })),
   ];
 }

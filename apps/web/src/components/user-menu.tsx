@@ -53,6 +53,9 @@ export function UserMenu() {
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
+          <Link href="/app/help">Help centre</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link href={user ? '/app/privacy' : '/privacy'}>Privacy Policy</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

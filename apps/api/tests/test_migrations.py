@@ -40,6 +40,10 @@ EXPECTED_TABLES = {
     "reminder_deliveries",
     "share_links",
     "extension_tokens",
+    "feedback",
+    "abuse_flags",
+    "onboarding_states",
+    "announcements",
     "audit_events",
     "feature_flags",
     "two_factors",
@@ -47,6 +51,9 @@ EXPECTED_TABLES = {
 }
 
 USER_OWNED_TABLES = {
+    "feedback",
+    "abuse_flags",
+    "onboarding_states",
     "accounts",
     "ai_usage_days",
     "audit_events",

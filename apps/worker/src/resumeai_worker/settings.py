@@ -58,6 +58,8 @@ class WorkerSettings(LlmSettings):
     auth_secret: str | None = None
     # The public address of the app. Emails link to it, also for one-click unsubscribe.
     app_url: str = "http://localhost:3000"
+    # Must be the limit of the API. Accounts that keep reaching it are flagged for the admins.
+    ai_daily_run_limit: int = Field(default=10, ge=1)
     export_poll_seconds: float = 5.0
     reminder_poll_seconds: float = Field(default=60.0, gt=0)
     tailor_poll_seconds: float = 2.0

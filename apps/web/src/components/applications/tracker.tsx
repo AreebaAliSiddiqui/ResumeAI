@@ -20,6 +20,7 @@ import {
   TabsTrigger,
 } from '@resumeai/ui';
 
+import { Tip } from '@/components/onboarding/tip';
 import { FormMessage } from '@/components/form-message';
 import { useTimeZone } from '@/components/use-time-zone';
 import {
@@ -222,6 +223,8 @@ export function ApplicationTracker(): React.ReactElement {
           Add application
         </Button>
       </div>
+
+      <Tip id="applications" />
 
       {message ? <FormMessage tone={message.tone}>{message.text}</FormMessage> : null}
 
