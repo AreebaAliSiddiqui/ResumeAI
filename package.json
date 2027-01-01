@@ -37,7 +37,7 @@
       "next>postcss": "^8.5.23",
       "sharp": "^0.35.5",
       "@react-email/render": "^2.3.3",
-      "domutils": "^4.1.2"
+      "htmlparser2>domutils": "^4.1.2"
     }
   }
 }
