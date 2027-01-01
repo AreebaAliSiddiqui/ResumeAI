@@ -16,6 +16,7 @@
     "build": "pnpm --filter @resumeai/web build",
     "storybook": "pnpm --filter @resumeai/ui storybook",
     "build-storybook": "pnpm --filter @resumeai/ui build-storybook",
+    "licenses": "node tools/audit/licenses.mjs",
     "generate:api-client": "pnpm --filter @resumeai/api-client generate"
   },
   "devDependencies": {

@@ -79,8 +79,6 @@ export interface SaveTailorRunResponse {
 export type DecisionAction =
   'accept' | 'reject' | 'edit' | 'confirm_flags' | 'accept_all' | 'reject_all' | 'undo';
 
-
-
 async function requestJson<T>(
   path: string,
   init: { method?: string; body?: unknown } = {},

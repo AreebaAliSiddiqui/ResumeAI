@@ -13,6 +13,8 @@ RUN pnpm install --frozen-lockfile
 
 COPY apps/web ./apps/web
 COPY packages ./packages
+# A unit test of the web app covers the lint rule, so the type check needs it.
+COPY tools ./tools
 # Next.js inlines NEXT_PUBLIC_* at build time, so runtime values have no effect in the browser.
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
 ARG NEXT_PUBLIC_APP_URL=http://localhost:3000

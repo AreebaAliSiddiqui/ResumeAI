@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["firefox-webext-browser"] },
+  "compilerOptions": { "types": ["firefox-webext-browser", "node"] },
   "include": ["src/**/*.ts", "tests/**/*.ts"]
 }

@@ -32,7 +32,6 @@ export class TailorApiError extends Error {
   }
 }
 
-
 const networkError = (): string => translate('LibTailorApi.couldNotReachTheServerCheck');
 const signedOut = (): string => translate('LibTailorApi.pleaseSignInToUseQuick');
 

@@ -291,6 +291,61 @@ jobs:
           path: apps/extension/artifacts/
           if-no-files-found: error
 
+  audit:
+    name: Dependencies (vulnerabilities, licences)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          for app in apps/api apps/worker; do (cd "$app" && uv sync --frozen --no-dev); done
+
+      - name: Vulnerabilities in web packages
+        run: pnpm audit --prod --audit-level=high
+
+      - name: Vulnerabilities in Python packages
+        run: |
+          for app in api worker; do
+            (cd "apps/$app" && uv export --frozen --no-dev --no-emit-project --no-hashes -q) |
+              grep -vE '^-e|^\.|packages/llm|^en-core-web-sm' > "/tmp/$app.txt"
+            # Pillow 13.0.0 is the newest release. Remove the exception once there is a fixed one.
+            uvx pip-audit -r "/tmp/$app.txt" --no-deps --disable-pip --ignore-vuln CVE-2026-137940
+          done
+
+      - name: Licences
+        run: pnpm run licenses
+
+  images:
+    name: Container image (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, worker, web]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/${{ matrix.app }}.Dockerfile
+          push: false
+
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
