@@ -29,31 +29,42 @@ docker run --rm --network host -v /tmp/load:/data -v "$PWD/infra/load:/scripts:r
 20 seconds to reach 50 requests a second, then 60 seconds at that rate. Of every 10 requests, 2 open a page,
 7 read and 1 creates a resume.
 
-| p95          | Target | 1 API process | 2 API processes |
-| ------------ | ------ | ------------- | --------------- |
-| Pages        | 500 ms | 16 ms         | **12 ms**       |
-| Reads        | 500 ms | 2,260 ms      | **29 ms**       |
-| Writes       | 800 ms | 2,650 ms      | **32 ms**       |
-| Errors       | 0      | 0 of 3,500    | **0 of 3,509**  |
-| Not sent     | 0      | 9             | **0**           |
+| p95      | Target | 1 API process | 2 API processes |
+| -------- | ------ | ------------- | --------------- |
+| Pages    | 500 ms | 16 ms         | **12 ms**       |
+| Reads    | 500 ms | 2,260 ms      | **29 ms**       |
+| Writes   | 800 ms | 2,650 ms      | **32 ms**       |
+| Errors   | 0      | 0 of 3,500    | **0 of 3,509**  |
+| Not sent | 0      | 9             | **0**           |
 
 One process used a whole CPU core, so `API_PROCESSES` is now 2. The first run also had only 3 users, with
 longer lists of resumes, and the second had 6. So not all of the difference comes from the second process.
 
 Not covered: AI calls, imports and PDF exports, and the distance to Neon and Supabase.
 
-@@ZAP@@
+## Security scan
+
+OWASP ZAP 2.17.1 scanned the web app (`zap-full-scan.py`) and the signed-in API (`zap-api-scan.py`, from its
+OpenAPI file) through a local proxy. The attack part was limited to 4 minutes each, so run it without a limit
+before the launch. ZAP cannot open `https://localhost` directly and then reports no findings at all.
+
+No high findings, and no injection or cross-site scripting. Still open:
+
+- **Medium:** the `Content-Security-Policy` in `infra/caddy/Caddyfile` allows `unsafe-inline` for scripts and
+  styles and images from any `https:` address, and has no `form-action` and `base-uri`.
+- **Low:** 8 API requests with invalid input answered with a server error, such as
+  `PATCH /v1/applications/{id}` and `POST /v1/jobs/{id}/letters`. Cross-origin headers are missing.
 
 ## Recovery
 
 A backup of a 586 MB database (37 tables, 5,000 users, 20,000 resumes) was restored with the scripts in
 `infra/scripts`, from a local restic repository.
 
-| Step                                                    | Time  |
-| ------------------------------------------------------- | ----- |
-| `backup-db.sh`                                          | 68 s  |
-| `restore-db.sh latest` into an empty database           | 105 s |
-| Delete the accounts again that were deleted since then  | 3 s   |
+| Step                                                   | Time  |
+| ------------------------------------------------------ | ----- |
+| `backup-db.sh`                                         | 68 s  |
+| `restore-db.sh latest` into an empty database          | 105 s |
+| Delete the accounts again that were deleted since then | 3 s   |
 
 All 37 tables had the same rows and checksums afterwards. Old backups are pruned to 7 daily, 4 weekly and 6
 monthly ones.

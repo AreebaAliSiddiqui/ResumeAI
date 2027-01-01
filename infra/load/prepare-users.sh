@@ -9,12 +9,14 @@ OUT="${1:?Usage: prepare-users.sh <folder for users.json>}"
 DB=(docker compose --env-file infra/rehearsal.env -f infra/compose.prod.yml
   -f infra/compose.rehearsal.yml exec -T db psql -qtA -U postgres -d resumeai)
 PASSWORD="rehearsal-$(date +%s)-Aa1"
+# Cloudflare's public test token, not a secret.
+TURNSTILE=XXXX.DUMMY.TOKEN.XXXX
 JAR="$(mktemp)"
 trap 'rm -f "${JAR}"' EXIT
 
 post() {
   curl -ksS --fail-with-body -o /dev/null -b "${JAR}" -c "${JAR}" "${BASE_URL}/api/auth/$1" \
-    -H "Origin: ${BASE_URL}" -H 'x-turnstile-token: XXXX.DUMMY.TOKEN.XXXX' \
+    -H "Origin: ${BASE_URL}" -H "x-turnstile-token: ${TURNSTILE}" \
     -H 'Content-Type: application/json' -d "$2"
 }
 
