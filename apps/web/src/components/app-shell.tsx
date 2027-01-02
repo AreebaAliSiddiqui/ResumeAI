@@ -6,14 +6,12 @@ import { usePathname } from 'next/navigation';
 import { translate } from '@/i18n/translate';
 import { useTranslations } from 'next-intl';
 import {
-  BarChart3,
   BookOpenCheck,
   Briefcase,
   CircleHelp,
   ClipboardList,
   FileText,
   Home,
-  LayoutTemplate,
   Menu,
   MessageSquare,
   Moon,
@@ -89,27 +87,6 @@ const sidebarItems = [
     icon: Sparkles,
   },
   {
-    href: '/app#recent',
-    get label() {
-      return translate('AppShell.documents');
-    },
-    icon: FileText,
-  },
-  {
-    href: '/app#activity',
-    get label() {
-      return translate('AppShell.templates');
-    },
-    icon: LayoutTemplate,
-  },
-  {
-    href: '/app#stats',
-    get label() {
-      return translate('AppShell.analytics');
-    },
-    icon: BarChart3,
-  },
-  {
     href: '/app/settings?tab=linked',
     get label() {
       return translate('AppShell.integrations');
@@ -139,31 +116,6 @@ const adminItem = {
   icon: ShieldCheck,
 };
 
-/** Tracks which dashboard section is open, and points it out when it is chosen. */
-function useDashboardSection(pathname: string) {
-  const [hash, setHash] = React.useState('');
-
-  React.useEffect(() => {
-    const sync = (): void => {
-      setHash(window.location.hash.slice(1));
-    };
-    sync();
-    window.addEventListener('popstate', sync);
-    return () => {
-      window.removeEventListener('popstate', sync);
-    };
-  }, [pathname]);
-
-  React.useEffect(() => {
-    const section = hash ? document.getElementById(hash) : null;
-    if (!section || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const ring = '0 0 0 3px var(--color-gold)';
-    section.animate([{ boxShadow: ring }, { boxShadow: ring, offset: 0.6 }, {}], 1200);
-  }, [hash]);
-
-  return { hash, visitSection: setHash };
-}
-
 function SidebarContent({
   onNavigate,
   onFeedback,
@@ -176,7 +128,6 @@ function SidebarContent({
   const pathname = usePathname();
   const { data, isPending } = authClient.useSession();
   const user = data?.user;
-  const { hash, visitSection } = useDashboardSection(pathname);
   const handleNavigate = (): void => {
     onNavigate?.();
   };
@@ -199,20 +150,14 @@ function SidebarContent({
       >
         {[...sidebarItems, ...(isAdmin(user) ? [adminItem] : [])].map((item) => {
           const Icon = item.icon;
-          const [path, section = ''] = item.href.split('#');
-          // Only the dashboard has sections. Elsewhere the hash points to something on the page.
-          const isPage =
-            path === '/app' ? pathname === path && hash === section : pathname === path;
-          const isActive = isPage || (path !== '/app' && pathname.startsWith(`${path ?? ''}/`));
+          const isPage = pathname === item.href;
+          const isActive = isPage || (item.href !== '/app' && pathname.startsWith(`${item.href}/`));
           return (
             <Link
               key={item.label}
               href={item.href}
               data-tour={item.href}
-              onClick={() => {
-                handleNavigate();
-                visitSection(section);
-              }}
+              onClick={handleNavigate}
               aria-current={isPage ? 'page' : isActive ? 'true' : undefined}
               className={cn(
                 'flex items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-sm font-medium transition-colors',

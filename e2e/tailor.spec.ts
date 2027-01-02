@@ -53,13 +53,33 @@ test('hero shows static After state under prefers-reduced-motion', async ({ page
   await expect(page.getByText(/Cut checkout API p95 latency 38%/i)).toBeVisible();
 });
 
-test('app shell renders dashboard with sample data badge and responsive drawer', async ({
+test('dashboard shows the data of the account, and the drawer opens on a phone', async ({
   page,
 }) => {
+  const now = new Date().toISOString();
+  const lists = {
+    resumes: [{ id: 'r1', title: 'Platform engineer', created_at: now, updated_at: now }],
+    jobs: [{ id: 'j1', created_at: now }],
+    applications: [
+      { id: 'a1', status: 'interview', created_at: now },
+      { id: 'a2', status: 'saved', created_at: '2020-01-01T12:00:00Z' },
+    ],
+  };
+  for (const [name, json] of Object.entries(lists)) {
+    await page.route(`**/v1/${name}`, (route) => route.fulfill({ json }));
+  }
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: /Welcome back!/i })).toBeVisible();
-  await expect(page.getByText('Sample data', { exact: true })).toBeVisible();
+  const figures = page.getByRole('region', { name: 'Your figures' });
+  await expect(figures.getByRole('link', { name: 'Resumes 1' })).toBeVisible();
+  await expect(figures.getByRole('link', { name: 'Applications 2' })).toBeVisible();
+  await expect(figures.getByRole('link', { name: 'Interviews and offers 1' })).toBeVisible();
+  await expect(page.getByText('3 resumes, jobs and applications added')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Platform engineer/ })).toHaveAttribute(
+    'href',
+    '/app/resumes/r1',
+  );
 
   await page.getByRole('button', { name: /Open sidebar navigation/i }).click();
   await expect(page.getByRole('navigation', { name: /Workspace navigation/i })).toBeVisible();
