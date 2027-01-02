@@ -4,9 +4,13 @@ title = "ResumeAI Gitleaks Configuration"
 useDefault = true
 
 [allowlist]
-description = "Ignore example env templates and generated OpenAPI schema"
+description = "Ignore example env templates, generated OpenAPI schema and public test tokens"
 paths = [
   '''\.env\.example$''',
   '''apps/api/openapi\.json$''',
   '''packages/api-client/src/schema\.d\.ts$''',
+]
+# Cloudflare's public Turnstile test token, not a secret.
+regexes = [
+  '''^XXXX\.DUMMY\.TOKEN\.XXXX$''',
 ]

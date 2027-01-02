@@ -1,2 +1,0 @@
-# Cloudflare's public test token (XXXX.DUMMY.TOKEN.XXXX), not a secret.
-7ab2477bde61f0a9f34e080e60c0af6d5bafe21a:infra/load/prepare-users.sh:curl-auth-header:16
