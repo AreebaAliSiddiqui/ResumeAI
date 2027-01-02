@@ -51,7 +51,8 @@ install_new() {
   mkdir -p backups && chmod 700 backups || return 1
   local dump
   dump="backups/$(date -u +%Y%m%dT%H%M%SZ)-before-${NEW_TAG}.dump"
-  DB="$(setting DATABASE_URL | sed 's#+psycopg://#://#')" \
+  # Neon's pooler (the host with -pooler) refuses pg_dump.
+  DB="$(setting DATABASE_URL | sed -E 's#\+psycopg://#://#; s#-pooler\.#.#')" \
     docker run --rm -e DB postgres:18-alpine \
     sh -c 'pg_dump --format=custom --no-owner --no-acl "$DB"' > "${dump}" || return 1
   [[ -s "${dump}" ]] || return 1

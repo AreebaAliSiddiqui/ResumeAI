@@ -12,7 +12,7 @@ cat > "${T}/bin/docker" <<'D'
 echo "${IMAGE_TAG:-} $*" >> "$T/calls"
 case "$*" in
   pull*) [[ ! -e "$T/not-built" ]] ;;
-  *pg_dump*) [[ "$DB" == postgresql://x ]] && echo dump ;;
+  *pg_dump*) [[ "$DB" == postgresql://db.example.com ]] && echo dump ;;
   *alembic*) [[ ! -e "$T/bad-migration" ]] ;;
   *"up -d"*) echo "${IMAGE_TAG}" > "$T/running" ;;
 esac
@@ -29,7 +29,7 @@ git init -q -b master "${T}/origin"
 commit() { git -C "${T}/origin" commit -q --allow-empty -m "$1"; }
 commit one
 git clone -q "${T}/origin" "${APP_DIR}"
-printf "APP_DOMAIN='example.com'\nDATABASE_URL='postgresql+psycopg://x'\r\nIMAGE_TAG=demo\r\n" > "${APP_DIR}/.env"
+printf "APP_DOMAIN='example.com'\nDATABASE_URL='postgresql+psycopg://db-pooler.example.com'\r\nIMAGE_TAG=demo\r\n" > "${APP_DIR}/.env"
 echo demo > "${T}/running"
 tag() { echo "sha-$(git -C "${T}/origin" rev-parse HEAD | cut -c1-7)"; }
 expect() { [[ "$2" == "$3" ]] && echo "ok: $1" || { echo "FAILED: $1 (got '$2', wanted '$3')"; exit 1; }; }
