@@ -11,7 +11,8 @@ cd "${APP_DIR}"
 exec 9> .update.lock
 flock -n 9 || exit 0
 
-setting() { (set +u; set -a; . ./.env; printf '%s' "${!1}"); }
+# Without carriage returns, as the file may have been written on Windows.
+setting() { (set +u; . <(tr -d '\r' < .env); printf '%s' "${!1}"); }
 dc() { docker compose --env-file .env -f infra/compose.prod.yml "$@"; }
 log() { echo "[update] $*"; }
 
