@@ -3,6 +3,7 @@
 import os
 import uuid
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,17 +16,18 @@ from resumeai_api.models.user import User
 from test_resumes_api import _build_app
 
 
-def test_a_refused_value_is_a_client_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_a_refused_value_is_a_client_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     client, _, _ = _build_app(tmp_path)
 
     def refuse(*_: object, **__: object) -> None:
         raise DataError("INSERT", {"message": "private text"}, ValueError("private text"))
 
     monkeypatch.setattr("resumeai_api.services.onboarding.send_feedback", refuse)
+    # Alembic turns existing loggers off in the migration tests, so the call is checked instead.
+    logger = MagicMock()
+    monkeypatch.setattr("resumeai_api.core.errors.logger", logger)
     response = client.post("/v1/feedback", json={"category": "bug", "message": "Hello"})
-    log = capsys.readouterr().err
+    log = str(logger.warning.call_args)
     assert response.status_code == 422
     assert "cannot be saved" in response.json()["detail"]
     assert "private text" not in response.text + log
