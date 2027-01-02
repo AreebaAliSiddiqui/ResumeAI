@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from resumeai_api.core.config import Settings, load_settings
 from resumeai_api.core.csrf import CsrfMiddleware
+from resumeai_api.core.errors import add_error_handlers
 from resumeai_api.core.logging import RequestIdMiddleware, configure_logging
 from resumeai_api.core.observability import init_sentry
 from resumeai_api.core.rate_limit import (
@@ -109,6 +110,8 @@ def create_app(
     )
     app.add_middleware(MetricsMiddleware, collector=metrics_collector)
     app.add_middleware(RequestIdMiddleware)
+
+    add_error_handlers(app)
 
     app.include_router(health_router)
     app.include_router(metrics_router)
