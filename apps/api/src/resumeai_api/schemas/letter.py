@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from resumeai_llm.languages import Language
 
 from resumeai_api.schemas.ai import PrivacyReport
 from resumeai_api.schemas.tailor_run import TruthFlagSchema
@@ -21,6 +22,7 @@ class WriteLetterRequest(BaseModel):
     resume_id: uuid.UUID
     tone: LetterTone = "professional"
     length: LetterLength = Field(default="medium", description="Only used for cover letters.")
+    language: Language = "en"
 
 
 class UpdateLetterRequest(BaseModel):
@@ -44,6 +46,7 @@ class LetterResponse(BaseModel):
     resume_id: uuid.UUID | None = Field(..., description="Empty once the resume is deleted.")
     tone: LetterTone
     length: LetterLength
+    language: Language
     subject: str
     body: str
     status: Literal["passed", "blocked", "unverified"] = Field(

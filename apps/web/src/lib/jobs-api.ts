@@ -1,5 +1,6 @@
 'use client';
 
+import { translate } from '@/i18n/translate';
 import type { PrivacyReport } from '@/lib/ai';
 
 export type RequirementPriority = 'must_have' | 'nice_to_have';
@@ -119,11 +120,11 @@ const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').re
 async function getBearerToken(): Promise<string> {
   const res = await fetch('/api/auth/token', { credentials: 'include' });
   if (!res.ok) {
-    throw new JobApiError('Please sign in to manage jobs and Match Radar.', res.status);
+    throw new JobApiError(translate('LibJobsApi.pleaseSignInToManageJobs'), res.status);
   }
   const data = (await res.json()) as { token?: string };
   if (!data.token) {
-    throw new JobApiError('Authentication token unavailable. Please sign in again.', 401);
+    throw new JobApiError(translate('LibJobsApi.authenticationTokenUnavailablePleaseSignIn'), 401);
   }
   return data.token;
 }
@@ -138,7 +139,7 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
   if (!res.ok) {
-    let detail = `Request failed (${String(res.status)}).`;
+    let detail = translate('LibJobsApi.requestFailedStatus', { status: res.status });
     try {
       const body = (await res.json()) as { detail?: unknown };
       if (typeof body.detail === 'string') {

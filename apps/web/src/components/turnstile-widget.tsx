@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { useTranslations } from 'next-intl';
 import { useTheme } from '@/components/providers';
 
 interface TurnstileOptions {
@@ -46,6 +47,7 @@ function loadTurnstile(): Promise<void> {
     script.onerror = () => {
       script.remove();
       scriptPromise = null;
+      // eslint-disable-next-line local/no-hardcoded-ui-text -- never shown
       reject(new Error('Turnstile failed to load.'));
     };
     document.head.append(script);
@@ -54,6 +56,7 @@ function loadTurnstile(): Promise<void> {
 }
 
 export function TurnstileWidget({ onTokenChange, attempt = 0 }: TurnstileWidgetProps) {
+  const t = useTranslations('TurnstileWidget');
   const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [ready, setReady] = useState(false);
@@ -106,7 +109,7 @@ export function TurnstileWidget({ onTokenChange, attempt = 0 }: TurnstileWidgetP
       <div ref={containerRef} className="min-h-[65px]" />
       {failed ? (
         <p role="alert" className="text-xs text-[var(--color-danger)]">
-          The security check could not load. Turn off any content blocker and reload the page.
+          {t('theSecurityCheckCouldNotLoad')}
         </p>
       ) : null}
     </div>

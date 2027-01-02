@@ -1,3 +1,5 @@
+import '@/i18n/server-messages';
+import { translate } from '@/i18n/translate';
 import { callShareApi, isShareSlug, SHARE_COOKIE } from '@/lib/shared-resume';
 
 function openPage(slug: string, error?: string, cookie?: string): Response {
@@ -18,7 +20,8 @@ export async function POST(
   { params }: { params: Promise<{ slug: string }> },
 ): Promise<Response> {
   const { slug } = await params;
-  if (!isShareSlug(slug)) return new Response('Not found', { status: 404 });
+  if (!isShareSlug(slug))
+    return new Response(translate('PageRSlugUnlockRoute.notFound'), { status: 404 });
   const form = await request.formData().catch(() => null);
   const password = form?.get('password');
   if (typeof password !== 'string' || password.length > 1000) return openPage(slug, 'wrong');
@@ -39,6 +42,7 @@ export async function POST(
       `Max-Age=${String(expires_in)}`,
       'HttpOnly',
       'SameSite=Lax',
+      // A cookie attribute, not a text to translate.
       ...(isHttps ? ['Secure'] : []),
     ];
     return openPage(slug, undefined, attributes.join('; '));

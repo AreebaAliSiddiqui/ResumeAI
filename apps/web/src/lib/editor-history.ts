@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/translate';
 import type { ResumeDocument } from './resumes-api';
 
 export const DEFAULT_SECTION_ORDER = [
@@ -14,14 +15,30 @@ export const DEFAULT_SECTION_ORDER = [
 export type SectionKey = (typeof DEFAULT_SECTION_ORDER)[number];
 
 export const SECTION_LABELS: Record<SectionKey, string> = {
-  basics: 'Basics & Summary',
-  work: 'Experience',
-  education: 'Education',
-  skills: 'Skills',
-  projects: 'Projects',
-  certificates: 'Certifications',
-  languages: 'Languages',
-  volunteer: 'Volunteering',
+  get basics() {
+    return translate('LibEditorHistory.basicsSummary');
+  },
+  get work() {
+    return translate('LibEditorHistory.experience');
+  },
+  get education() {
+    return translate('LibEditorHistory.education');
+  },
+  get skills() {
+    return translate('LibEditorHistory.skills');
+  },
+  get projects() {
+    return translate('LibEditorHistory.projects');
+  },
+  get certificates() {
+    return translate('LibEditorHistory.certifications');
+  },
+  get languages() {
+    return translate('LibEditorHistory.languages');
+  },
+  get volunteer() {
+    return translate('LibEditorHistory.volunteering');
+  },
 };
 
 export function normalizeSectionOrder(order: string[] | undefined): SectionKey[] {

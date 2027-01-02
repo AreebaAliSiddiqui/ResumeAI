@@ -1,6 +1,9 @@
 import { notFound } from 'next/navigation';
+import { getLocale } from 'next-intl/server';
 
 import { AdminConsole } from '@/components/admin/console';
+import { clientMessages } from '@/i18n/client-messages';
+import { I18nProvider } from '@/i18n/provider';
 import { findAdminSection } from '@/lib/admin';
 import { requireAdmin } from '@/lib/require-admin';
 
@@ -9,5 +12,9 @@ export default async function AdminPage({ params }: { params: Promise<{ section?
   await requireAdmin();
   const section = findAdminSection((await params).section);
   if (!section) notFound();
-  return <AdminConsole section={section} />;
+  return (
+    <I18nProvider locale={await getLocale()} messages={clientMessages.admin}>
+      <AdminConsole section={section} />
+    </I18nProvider>
+  );
 }

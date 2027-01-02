@@ -1,5 +1,7 @@
 'use client';
 
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import {
   Badge,
   Button,
@@ -19,6 +21,7 @@ import { Tip } from '@/components/onboarding/tip';
 import { PrivacyShield } from '@/components/privacy-shield';
 import { formatTime, getTailorPrivacyReport } from '@/lib/ai';
 import { authClient } from '@/lib/auth-client';
+import { useLanguageOptions, type TailorLanguage } from '@/lib/languages';
 import {
   callTailorApi,
   isFinished,
@@ -42,24 +45,32 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 const STAGE_TEXT: Record<string, string> = {
-  reading: 'Reading your resume...',
-  tailoring: 'Tailoring it to the job description. This can take a minute...',
-  rendering: 'Creating your PDF and DOCX files...',
+  get reading() {
+    return translate('QuickTailor.readingYourResume');
+  },
+  get tailoring() {
+    return translate('QuickTailor.tailoringItToTheJobDescription');
+  },
+  get rendering() {
+    return translate('QuickTailor.creatingYourPdfAndDocxFiles');
+  },
 };
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+  return error instanceof Error
+    ? error.message
+    : translate('QuickTailor.somethingWentWrongPleaseTryAgain');
 }
 
 function getFileError(file: File): string | null {
   const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
   if (!(extension in CONTENT_TYPES)) {
-    return 'Unsupported file type. Please upload a PDF or DOCX file.';
+    return translate('QuickTailor.unsupportedFileTypePleaseUploadA');
   }
   if (file.size === 0) {
-    return 'This file is empty. Please choose another one.';
+    return translate('QuickTailor.thisFileIsEmptyPleaseChoose');
   }
-  return file.size > MAX_UPLOAD_BYTES ? 'File exceeds the 10 MB upload limit.' : null;
+  return file.size > MAX_UPLOAD_BYTES ? translate('QuickTailor.fileExceedsThe10MbUpload') : null;
 }
 
 function getSteps(job: TailorJob | null, upload: StepItem['status']): StepItem[] {
@@ -74,10 +85,14 @@ function getSteps(job: TailorJob | null, upload: StepItem['status']): StepItem[]
     return job.status === 'failed' ? 'error' : 'current';
   };
   return [
-    { id: 'uploading', label: 'Uploading', status: job ? 'complete' : upload },
-    { id: 'reading', label: 'Reading', status: statusOf(0) },
-    { id: 'tailoring', label: 'Tailoring', status: statusOf(1) },
-    { id: 'done', label: 'Done', status: statusOf(2) },
+    {
+      id: 'uploading',
+      label: translate('QuickTailor.uploading'),
+      status: job ? 'complete' : upload,
+    },
+    { id: 'reading', label: translate('QuickTailor.reading'), status: statusOf(0) },
+    { id: 'tailoring', label: translate('QuickTailor.tailoring'), status: statusOf(1) },
+    { id: 'done', label: translate('QuickTailor.done'), status: statusOf(2) },
   ];
 }
 
@@ -87,6 +102,7 @@ function showJobInAddress(jobId: string | null) {
 }
 
 export function QuickTailor() {
+  const t = useTranslations('QuickTailor');
   const jobParam = useSearchParams().get('job');
   const { data: session, isPending: sessionPending } = authClient.useSession();
 
@@ -96,6 +112,8 @@ export function QuickTailor() {
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [jobDescription, setJobDescription] = useState('');
+  const [language, setLanguage] = useState<TailorLanguage>('auto');
+  const languages = useLanguageOptions();
   const [jobId, setJobId] = useState<string | null>(null);
   const [job, setJob] = useState<TailorJob | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -144,7 +162,7 @@ export function QuickTailor() {
             setJob(null);
             if (status !== 401) showJobInAddress(null);
             setActionError(
-              status === 401 ? getErrorMessage(error) : 'That tailoring job could not be found.',
+              status === 401 ? getErrorMessage(error) : t('thatTailoringJobCouldNotBe'),
             );
             return;
           }
@@ -168,7 +186,7 @@ export function QuickTailor() {
   const uploading = uploadPercent !== null && !fileId;
   const failed = job?.status === 'failed';
   const errorMessage =
-    actionError ?? (failed ? (job.error_message ?? 'Tailoring failed. Please retry.') : null);
+    actionError ?? (failed ? (job.error_message ?? t('tailoringFailedPleaseRetry')) : null);
   const noRunsLeft = usage?.remaining === 0;
   const jdLength = jobDescription.trim().length;
 
@@ -235,7 +253,7 @@ export function QuickTailor() {
     try {
       const response = await callTailorApi('/tailor/jobs', {
         method: 'POST',
-        body: { file_id: fileId, job_description: jobDescription.trim() },
+        body: { file_id: fileId, job_description: jobDescription.trim(), language },
       });
       openJob((await response.json()) as TailorJob);
     } catch (error) {
@@ -284,27 +302,26 @@ export function QuickTailor() {
         : 'upcoming';
 
   const statusText = reconnecting
-    ? 'Connection lost. Reconnecting...'
+    ? t('connectionLostReconnecting')
     : !job
-      ? 'Loading your job...'
+      ? t('loadingYourJob')
       : job.status === 'queued'
         ? job.run_after
-          ? `All AI providers are busy. Your job stays in the queue and tries again at ${formatTime(job.run_after)}.`
-          : 'Waiting to start...'
-        : (STAGE_TEXT[job.stage] ?? 'Working on your resume...');
+          ? t('allAiProvidersAreBusyYour', { runAfter: formatTime(job.run_after) })
+          : t('waitingToStart')
+        : (STAGE_TEXT[job.stage] ?? t('workingOnYourResume'));
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text)] sm:text-3xl">
-            Quick Tailor
+            {t('quickTailor')}
           </h1>
-          <Badge variant="gold">PDF &amp; DOCX</Badge>
+          <Badge variant="gold">{t('pdfDocx')}</Badge>
         </div>
         <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-          Upload your resume, paste the target job description, and download tailored PDF and DOCX
-          versions.
+          {t('uploadYourResumePasteTheTarget')}
         </p>
       </div>
 
@@ -312,15 +329,15 @@ export function QuickTailor() {
 
       {!sessionPending && !session ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] px-4 py-3 text-sm text-[var(--color-text)]">
-          <span>Sign in to upload and tailor your resume.</span>
+          <span>{t('signInToUploadAndTailor')}</span>
           <Button asChild size="sm">
-            <Link href="/sign-in">Sign In</Link>
+            <Link href="/sign-in">{t('signIn')}</Link>
           </Button>
         </div>
       ) : null}
 
       <section
-        aria-label="Progress"
+        aria-label={t('progress')}
         className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-xs)]"
       >
         <Stepper steps={getSteps(job, uploadStatus)} />
@@ -352,7 +369,7 @@ export function QuickTailor() {
               className="gap-1.5"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
+              {t('retry')}
             </Button>
           ) : null}
         </div>
@@ -360,16 +377,16 @@ export function QuickTailor() {
 
       {job?.status === 'done' ? (
         <section
-          aria-label="Tailored result"
+          aria-label={t('tailoredResult')}
           className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xs)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-[var(--color-text)]">
-                Your Tailored Resume is Ready
+                {t('yourTailoredResumeIsReady')}
               </h2>
               <p className="text-xs text-[var(--color-text-secondary)]">
-                Check it before you send it. AI can make mistakes.
+                {t('checkItBeforeYouSendIt')}
               </p>
               {job.redactions ? (
                 <div className="mt-2">
@@ -392,7 +409,7 @@ export function QuickTailor() {
                     }}
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />
-                    Download {output.format.toUpperCase()}
+                    {t('downloadFormat', { format: output.format.toUpperCase() })}
                   </a>
                 </Button>
               ))}
@@ -402,7 +419,7 @@ export function QuickTailor() {
           {job.tailored_preview ? (
             <div
               role="region"
-              aria-label="Resume preview"
+              aria-label={t('resumePreview')}
               tabIndex={0}
               className="max-h-[32rem] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-sm leading-relaxed break-words whitespace-pre-wrap text-[var(--color-text)]"
             >
@@ -412,11 +429,8 @@ export function QuickTailor() {
 
           {job.gaps.length > 0 ? (
             <div className="rounded-[var(--radius-md)] border border-[var(--color-gold)] bg-[var(--color-gold)]/15 px-4 py-3 text-sm text-[var(--color-text)]">
-              <h3 className="font-medium">Not found in your resume</h3>
-              <p className="mt-1">
-                The job asks for these, and we did not make them up. Add them yourself if they are
-                true.
-              </p>
+              <h3 className="font-medium">{t('notFoundInYourResume')}</h3>
+              <p className="mt-1">{t('theJobAsksForTheseAnd')}</p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 {job.gaps.map((gap) => (
                   <li key={gap}>{gap}</li>
@@ -427,7 +441,7 @@ export function QuickTailor() {
 
           <Button type="button" onClick={clearJob} className="gap-2">
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Tailor for Another Job
+            {t('tailorForAnotherJob')}
           </Button>
         </section>
       ) : (
@@ -439,7 +453,7 @@ export function QuickTailor() {
         >
           <div className="space-y-2">
             <p className="text-sm font-medium text-[var(--color-text)]">
-              1. Upload Resume (PDF or DOCX, max 10 MB)
+              {t('n1UploadResumePdfOrDocx')}
             </p>
             <FileDropzone
               accept=".pdf,.docx"
@@ -457,14 +471,14 @@ export function QuickTailor() {
                 <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
                   <span>
                     {fileId
-                      ? 'Upload confirmed'
+                      ? t('uploadConfirmed')
                       : uploadPercent === 100
-                        ? 'Checking your file...'
-                        : 'Uploading...'}
+                        ? t('checkingYourFile')
+                        : t('uploading2')}
                   </span>
                   <span>{uploadPercent}%</span>
                 </div>
-                <Progress value={uploadPercent} aria-label="Upload progress" />
+                <Progress value={uploadPercent} aria-label={t('uploadProgress')} />
               </div>
             ) : null}
           </div>
@@ -475,11 +489,13 @@ export function QuickTailor() {
                 htmlFor="tailor-jd"
                 className="block text-sm font-medium text-[var(--color-text)]"
               >
-                2. Target Job Description
+                {t('n2TargetJobDescription')}
               </label>
               <span className="text-xs text-[var(--color-text-secondary)]">
-                {jobDescription.length.toLocaleString('en-US')} /{' '}
-                {MAX_JD_CHARS.toLocaleString('en-US')} characters
+                {t('countMaxjdcharsCharacters', {
+                  count: jobDescription.length.toLocaleString('en-US'),
+                  maxJdChars: MAX_JD_CHARS.toLocaleString('en-US'),
+                })}
               </span>
             </div>
             <Textarea
@@ -488,12 +504,37 @@ export function QuickTailor() {
               maxLength={MAX_JD_CHARS}
               disabled={running}
               aria-describedby="tailor-hint"
-              placeholder="Paste the job description, required skills, and responsibilities..."
+              placeholder={t('pasteTheJobDescriptionRequiredSkills')}
               value={jobDescription}
               onChange={(event) => {
                 setJobDescription(event.target.value);
               }}
             />
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="tailor-language"
+              className="block text-sm font-medium text-[var(--color-text)]"
+            >
+              {t('n3Language')}
+            </label>
+            <select
+              id="tailor-language"
+              value={language}
+              disabled={running}
+              onChange={(event) => {
+                setLanguage(event.target.value as TailorLanguage);
+              }}
+              className="h-10 w-full max-w-xs rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)]"
+            >
+              <option value="auto">{t('sameAsResume')}</option>
+              {languages.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -503,15 +544,15 @@ export function QuickTailor() {
               className="gap-2"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              {submitting ? 'Starting...' : running ? 'Tailoring...' : 'Tailor Resume'}
+              {submitting ? t('starting') : running ? t('tailoring2') : t('tailorResume')}
             </Button>
             <p id="tailor-hint" className="text-xs text-[var(--color-text-secondary)]">
               {running
-                ? 'You can leave this page. Your job keeps running.'
+                ? t('youCanLeaveThisPageYour')
                 : !fileId
-                  ? 'Upload a resume to continue.'
+                  ? t('uploadAResumeToContinue')
                   : jdLength < MIN_JD_CHARS
-                    ? `Add a job description of at least ${String(MIN_JD_CHARS)} characters.`
+                    ? t('addAJobDescriptionOfAt', { minJdChars: MIN_JD_CHARS })
                     : ''}
             </p>
           </div>

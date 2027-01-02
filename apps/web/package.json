@@ -36,6 +36,7 @@
     "framer-motion": "^12.9.2",
     "lucide-react": "^0.510.0",
     "next": "15.3.1",
+    "next-intl": "^4.17.5",
     "nodemailer": "^11.1.0",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",

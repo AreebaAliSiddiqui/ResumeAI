@@ -2082,6 +2082,22 @@
             "minLength": 20,
             "title": "Job Description",
             "type": "string"
+          },
+          "language": {
+            "default": "auto",
+            "description": "Keeps the language of the resume by default.",
+            "enum": [
+              "auto",
+              "en",
+              "de",
+              "es",
+              "fr",
+              "it",
+              "nl",
+              "pt"
+            ],
+            "title": "Language",
+            "type": "string"
           }
         },
         "required": [
@@ -2096,6 +2112,22 @@
           "job_posting_id": {
             "format": "uuid",
             "title": "Job Posting Id",
+            "type": "string"
+          },
+          "language": {
+            "default": "auto",
+            "description": "Keeps the language of the resume by default.",
+            "enum": [
+              "auto",
+              "en",
+              "de",
+              "es",
+              "fr",
+              "it",
+              "nl",
+              "pt"
+            ],
+            "title": "Language",
             "type": "string"
           },
           "length": {
@@ -3411,6 +3443,19 @@
             "title": "Kind",
             "type": "string"
           },
+          "language": {
+            "enum": [
+              "en",
+              "de",
+              "es",
+              "fr",
+              "it",
+              "nl",
+              "pt"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
           "length": {
             "enum": [
               "short",
@@ -3468,6 +3513,7 @@
           "resume_id",
           "tone",
           "length",
+          "language",
           "subject",
           "body",
           "status",
@@ -6344,6 +6390,20 @@
             "title": "Job Posting Id",
             "type": "string"
           },
+          "language": {
+            "enum": [
+              "auto",
+              "en",
+              "de",
+              "es",
+              "fr",
+              "it",
+              "nl",
+              "pt"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
           "length": {
             "enum": [
               "shorter",
@@ -6455,6 +6515,7 @@
           "job_posting_id",
           "tone",
           "length",
+          "language",
           "status",
           "source_resume_version",
           "revision",
@@ -7554,6 +7615,20 @@
               "email"
             ],
             "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "de",
+              "es",
+              "fr",
+              "it",
+              "nl",
+              "pt"
+            ],
+            "title": "Language",
             "type": "string"
           },
           "length": {

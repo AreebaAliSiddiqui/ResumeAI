@@ -1,8 +1,12 @@
 import type { Metadata } from 'next';
 
+import { getTranslations } from 'next-intl/server';
 import { InterviewPrep } from '@/components/interview-prep';
 
-export const metadata: Metadata = { title: 'Interview Prep' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('PageAppJobsJobIdInterview');
+  return { title: t('interviewPrep') };
+}
 
 export default async function InterviewPrepPage({
   params,

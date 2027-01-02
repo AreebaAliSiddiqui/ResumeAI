@@ -121,7 +121,13 @@ test('a cover letter is written, corrected, and only then exported', async ({ pa
   await page.getByRole('button', { name: 'Write cover letter' }).click();
   await expect(page.getByRole('heading', { name: 'Your cover letter' })).toBeFocused();
   expect(state.written).toEqual([
-    { kind: 'cover_letter', resume_id: 'tailored', tone: 'friendly', length: 'short' },
+    {
+      kind: 'cover_letter',
+      resume_id: 'tailored',
+      tone: 'friendly',
+      length: 'short',
+      language: 'en',
+    },
   ]);
 
   // The seeded fabrication is flagged, and nothing can be exported.

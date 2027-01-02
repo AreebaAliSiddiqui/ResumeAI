@@ -3,6 +3,8 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import {
   BarChart3,
   BookOpenCheck,
@@ -33,6 +35,7 @@ import {
   cn,
 } from '@resumeai/ui';
 import { NotificationCentre } from './notification-centre';
+import { OfflineSync } from './offline/offline-sync';
 import { AnnouncementBanner } from './onboarding/announcement-banner';
 import { FeedbackDialog } from './onboarding/feedback-dialog';
 import { GuidedTour } from './onboarding/guided-tour';
@@ -43,20 +46,98 @@ import { getInitial, UserMenu } from './user-menu';
 import { authClient, isAdmin } from '@/lib/auth-client';
 
 const sidebarItems = [
-  { href: '/app', label: 'Dashboard', icon: Home },
-  { href: '/app/resumes', label: 'Resumes', icon: FileText },
-  { href: '/app/jobs', label: 'Jobs', icon: Briefcase },
-  { href: '/app/applications', label: 'Applications', icon: ClipboardList },
-  { href: '/app/facts', label: 'Fact Bank', icon: BookOpenCheck },
-  { href: '/app/tailor', label: 'Quick Tailor', icon: Sparkles },
-  { href: '/app#recent', label: 'Documents', icon: FileText },
-  { href: '/app#activity', label: 'Templates', icon: LayoutTemplate },
-  { href: '/app#stats', label: 'Analytics', icon: BarChart3 },
-  { href: '/app/settings?tab=linked', label: 'Integrations', icon: Plug },
-  { href: '/app/settings', label: 'Settings', icon: Settings },
-  { href: '/app/help', label: 'Help', icon: CircleHelp },
+  {
+    href: '/app',
+    get label() {
+      return translate('AppShell.dashboard');
+    },
+    icon: Home,
+  },
+  {
+    href: '/app/resumes',
+    get label() {
+      return translate('AppShell.resumes');
+    },
+    icon: FileText,
+  },
+  {
+    href: '/app/jobs',
+    get label() {
+      return translate('AppShell.jobs');
+    },
+    icon: Briefcase,
+  },
+  {
+    href: '/app/applications',
+    get label() {
+      return translate('AppShell.applications');
+    },
+    icon: ClipboardList,
+  },
+  {
+    href: '/app/facts',
+    get label() {
+      return translate('AppShell.factBank');
+    },
+    icon: BookOpenCheck,
+  },
+  {
+    href: '/app/tailor',
+    get label() {
+      return translate('AppShell.quickTailor');
+    },
+    icon: Sparkles,
+  },
+  {
+    href: '/app#recent',
+    get label() {
+      return translate('AppShell.documents');
+    },
+    icon: FileText,
+  },
+  {
+    href: '/app#activity',
+    get label() {
+      return translate('AppShell.templates');
+    },
+    icon: LayoutTemplate,
+  },
+  {
+    href: '/app#stats',
+    get label() {
+      return translate('AppShell.analytics');
+    },
+    icon: BarChart3,
+  },
+  {
+    href: '/app/settings?tab=linked',
+    get label() {
+      return translate('AppShell.integrations');
+    },
+    icon: Plug,
+  },
+  {
+    href: '/app/settings',
+    get label() {
+      return translate('AppShell.settings');
+    },
+    icon: Settings,
+  },
+  {
+    href: '/app/help',
+    get label() {
+      return translate('AppShell.help');
+    },
+    icon: CircleHelp,
+  },
 ];
-const adminItem = { href: '/app/admin', label: 'Admin console', icon: ShieldCheck };
+const adminItem = {
+  href: '/app/admin',
+  get label() {
+    return translate('AppShell.adminConsole');
+  },
+  icon: ShieldCheck,
+};
 
 /** Tracks which dashboard section is open, and points it out when it is chosen. */
 function useDashboardSection(pathname: string) {
@@ -90,6 +171,7 @@ function SidebarContent({
   onNavigate?: () => void;
   onFeedback: () => void;
 }): React.ReactElement {
+  const t = useTranslations('AppShell');
   const { theme, setTheme } = useTheme();
   const pathname = usePathname();
   const { data, isPending } = authClient.useSession();
@@ -112,7 +194,7 @@ function SidebarContent({
       </div>
 
       <nav
-        aria-label="Workspace navigation"
+        aria-label={t('workspaceNavigation')}
         className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-1"
       >
         {[...sidebarItems, ...(isAdmin(user) ? [adminItem] : [])].map((item) => {
@@ -152,7 +234,7 @@ function SidebarContent({
             className="flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-sm font-medium text-[var(--color-sidebar-text-muted)] transition-colors hover:bg-[var(--color-sidebar-surface)] hover:text-[var(--color-sidebar-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-gold)]"
           >
             <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Send feedback
+            {t('sendFeedback')}
           </button>
         ) : null}
       </nav>
@@ -161,7 +243,7 @@ function SidebarContent({
       <div className="border-t border-[var(--color-sidebar-border)] p-4">
         <div
           role="group"
-          aria-label="Theme switcher"
+          aria-label={t('themeSwitcher')}
           className="grid grid-cols-2 gap-1 rounded-[var(--radius-full)] bg-[var(--color-sidebar-surface)] p-1"
         >
           <button
@@ -178,7 +260,7 @@ function SidebarContent({
             )}
           >
             <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-            Light
+            {t('light')}
           </button>
           <button
             type="button"
@@ -194,7 +276,7 @@ function SidebarContent({
             )}
           >
             <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-            Dark
+            {t('dark')}
           </button>
         </div>
 
@@ -204,10 +286,10 @@ function SidebarContent({
           </div>
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-[var(--color-sidebar-text)]">
-              {user?.name ?? (isPending ? 'Loading...' : 'Guest')}
+              {user?.name ?? (isPending ? t('loading') : t('guest'))}
             </p>
             <p className="truncate text-[11px] text-[var(--color-sidebar-text-muted)]">
-              {user?.email ?? (isPending ? '' : 'Workspace preview')}
+              {user?.email ?? (isPending ? '' : t('workspacePreview'))}
             </p>
           </div>
         </div>
@@ -217,6 +299,7 @@ function SidebarContent({
 }
 
 export function AppShell({ children }: { children: React.ReactNode }): React.ReactElement {
+  const t = useTranslations('AppShell');
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [feedbackOpen, setFeedbackOpen] = React.useState(false);
   const openFeedback = (): void => {
@@ -251,6 +334,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
 
           <div className="flex min-w-0 flex-1 flex-col">
             <AnnouncementBanner />
+            <OfflineSync />
 
             {/* Top Bar */}
             <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg)]/90 px-4 backdrop-blur-md sm:px-6">
@@ -260,7 +344,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
                   <SheetTrigger asChild>
                     <button
                       type="button"
-                      aria-label="Open sidebar navigation"
+                      aria-label={t('openSidebarNavigation')}
                       className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] lg:hidden"
                     >
                       <Menu className="h-4 w-4" aria-hidden="true" />
@@ -270,9 +354,9 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
                     side="left"
                     className="border-r-0 p-0 text-[var(--color-sidebar-text)]"
                   >
-                    <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
+                    <SheetTitle className="sr-only">{t('workspaceNavigation')}</SheetTitle>
                     <SheetDescription className="sr-only">
-                      Navigate between dashboard sections
+                      {t('navigateBetweenDashboardSections')}
                     </SheetDescription>
                     <SidebarContent
                       onFeedback={openFeedback}
@@ -292,8 +376,8 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
                   <input
                     ref={searchInputRef}
                     type="search"
-                    aria-label="Search documents"
-                    placeholder="Search documents..."
+                    aria-label={t('searchDocuments')}
+                    placeholder={t('searchDocuments2')}
                     className="h-10 w-full rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-14 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-focus-ring)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]/20"
                   />
                   <kbd className="pointer-events-none absolute right-3 hidden rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-secondary)] sm:inline-block">

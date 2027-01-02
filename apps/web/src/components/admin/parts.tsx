@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import type { UseQueryResult } from '@tanstack/react-query';
 import {
   Button,
@@ -41,11 +42,12 @@ export function Loaded<T>({
   query: UseQueryResult<T>;
   children: (data: T) => React.ReactNode;
 }): React.ReactElement {
+  const t = useTranslations('AdminParts');
   if (query.data !== undefined) {
     return (
       <>
         {query.isError ? (
-          <FormMessage tone="error">Could not refresh. This may be out of date.</FormMessage>
+          <FormMessage tone="error">{t('couldNotRefreshThisMayBe')}</FormMessage>
         ) : null}
         {children(query.data)}
       </>
@@ -61,14 +63,14 @@ export function Loaded<T>({
           loading={query.isFetching}
           onClick={() => void query.refetch()}
         >
-          Try again
+          {t('tryAgain')}
         </Button>
       </div>
     );
   }
   return (
     <div role="status" className="space-y-3">
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">{t('loading')}</span>
       <Skeleton className="h-10" />
       <Skeleton className="h-32" />
     </div>
@@ -123,12 +125,13 @@ export function Pager({
   total: number;
   onChange: (page: number) => void;
 }): React.ReactElement | null {
+  const t = useTranslations('AdminParts');
   const pages = Math.ceil(total / PAGE_SIZE);
   if (pages <= 1 && page === 0) return null;
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-3 text-sm">
+    <nav aria-label={t('pages')} className="flex items-center justify-between gap-3 text-sm">
       <p className="text-[var(--color-text-secondary)]">
-        Page {page + 1} of {Math.max(pages, 1)}, {total} in total
+        {t('pagePageOfPagesTotalIn', { page: page + 1, pages: Math.max(pages, 1), total })}
       </p>
       <div className="flex gap-2">
         <Button
@@ -139,7 +142,7 @@ export function Pager({
             onChange(page - 1);
           }}
         >
-          Previous
+          {t('previous')}
         </Button>
         <Button
           size="sm"
@@ -149,7 +152,7 @@ export function Pager({
             onChange(page + 1);
           }}
         >
-          Next
+          {t('next')}
         </Button>
       </div>
     </nav>

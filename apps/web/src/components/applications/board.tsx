@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import {
   DndContext,
   DragOverlay,
@@ -75,6 +76,7 @@ const jumpToColumn: KeyboardCoordinateGetter = (event, { active, currentCoordina
 };
 
 function CardText({ item, today }: Pick<CardProps, 'item' | 'today'>): React.ReactElement {
+  const t = useTranslations('ApplicationsBoard');
   const salary = formatSalary(item);
   const due = isFollowUpDue(item, today);
   return (
@@ -88,7 +90,7 @@ function CardText({ item, today }: Pick<CardProps, 'item' | 'today'>): React.Rea
       {item.follow_up_on ? (
         <Badge variant={due ? 'warning' : 'outline'}>
           <CalendarClock className="h-3 w-3 shrink-0" aria-hidden="true" />
-          {due ? 'Follow up now' : 'Follow up'}: {formatShortDay(item.follow_up_on)}
+          {due ? t('followUpNow') : t('followUp')}: {formatShortDay(item.follow_up_on)}
         </Badge>
       ) : null}
     </>
@@ -96,6 +98,7 @@ function CardText({ item, today }: Pick<CardProps, 'item' | 'today'>): React.Rea
 }
 
 function BoardCard({ item, today, busy, onOpen, onMove }: CardProps): React.ReactElement {
+  const t = useTranslations('ApplicationsBoard');
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
     id: item.id,
     data: { status: item.status },
@@ -123,7 +126,7 @@ function BoardCard({ item, today, busy, onOpen, onMove }: CardProps): React.Reac
               <button
                 type="button"
                 disabled={busy}
-                aria-label={`Move ${item.job_title} to another column`}
+                aria-label={t('moveJobtitleToAnotherColumn', { jobTitle: item.job_title })}
                 className={ICON_BUTTON}
               >
                 <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
@@ -140,7 +143,7 @@ function BoardCard({ item, today, busy, onOpen, onMove }: CardProps): React.Reac
                 moved.current = false;
               }}
             >
-              <DropdownMenuLabel>Move to</DropdownMenuLabel>
+              <DropdownMenuLabel>{t('moveTo')}</DropdownMenuLabel>
               {APPLICATION_STATUSES.filter((status) => status !== item.status).map((status) => (
                 <DropdownMenuItem
                   key={status}
@@ -159,7 +162,7 @@ function BoardCard({ item, today, busy, onOpen, onMove }: CardProps): React.Reac
             ref={setActivatorNodeRef}
             {...attributes}
             data-drag-handle={item.id}
-            aria-label={`Drag ${item.job_title}`}
+            aria-label={t('dragJobtitle', { jobTitle: item.job_title })}
             className={cn(ICON_BUTTON, 'cursor-grab')}
           >
             <GripVertical className="h-4 w-4" aria-hidden="true" />
@@ -215,6 +218,7 @@ export function ApplicationBoard({
   onOpen: (id: string) => void;
   onMove: (item: ApplicationSummary, status: ApplicationStatus) => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsBoard');
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const focusCard = React.useRef<string | null>(null);
   const sensors = useSensors(
@@ -224,7 +228,7 @@ export function ApplicationBoard({
     useSensor(KeyboardSensor, { coordinateGetter: jumpToColumn }),
   );
   const title = (id: string | number): string =>
-    items.find((item) => item.id === id)?.job_title ?? 'Application';
+    items.find((item) => item.id === id)?.job_title ?? t('application');
 
   // A moved card is created again in its new column, which would lose the focus.
   React.useEffect(() => {
@@ -258,20 +262,25 @@ export function ApplicationBoard({
       onDragEnd={handleDragEnd}
       accessibility={{
         screenReaderInstructions: {
-          draggable:
-            'Press space to pick up the application, the left and right arrows to choose a column, space to drop it, and escape to cancel.',
+          draggable: t('pressSpaceToPickUpThe'),
         },
         announcements: {
-          onDragStart: ({ active }) => `Picked up ${title(active.id)}.`,
+          onDragStart: ({ active }) => t('pickedUpId', { id: title(active.id) }),
           onDragOver: ({ active, over }) =>
             over
-              ? `${title(active.id)} is over ${STATUS_LABELS[over.id as ApplicationStatus]}.`
-              : `${title(active.id)} is not over a column.`,
+              ? t('idIsOverValue', {
+                  id: title(active.id),
+                  value: STATUS_LABELS[over.id as ApplicationStatus],
+                })
+              : t('idIsNotOverAColumn', { id: title(active.id) }),
           onDragEnd: ({ active, over }) =>
             over
-              ? `Dropped ${title(active.id)} in ${STATUS_LABELS[over.id as ApplicationStatus]}.`
-              : `${title(active.id)} was not moved.`,
-          onDragCancel: ({ active }) => `Cancelled. ${title(active.id)} was not moved.`,
+              ? t('droppedIdInValue', {
+                  id: title(active.id),
+                  value: STATUS_LABELS[over.id as ApplicationStatus],
+                })
+              : t('idWasNotMoved', { id: title(active.id) }),
+          onDragCancel: ({ active }) => t('cancelledIdWasNotMoved', { id: title(active.id) }),
         },
       }}
     >

@@ -1,8 +1,12 @@
 import type { Metadata } from 'next';
 
+import { getTranslations } from 'next-intl/server';
 import { OpenMatchRadar } from '@/components/open-match-radar';
 
-export const metadata: Metadata = { title: 'Match Radar' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('PageAppJobsJobIdMatch');
+  return { title: t('matchRadar') };
+}
 
 export default async function JobMatchPage({
   params,

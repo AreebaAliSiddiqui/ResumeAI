@@ -1,15 +1,15 @@
 {
   "bullet_rewrite": "v1",
-  "cover_letter": "v1",
+  "cover_letter": "v2",
   "fact_bullets": "v1",
   "interview_questions": "v1",
   "job_requirements": "v1",
   "match_radar": "v1",
-  "quick_tailor": "v1",
-  "recruiter_message": "v1",
+  "quick_tailor": "v2",
+  "recruiter_message": "v2",
   "resume_import": "v1",
   "star_answer": "v1",
-  "tailor_run": "v1",
-  "truth_guard_letter": "v1",
-  "truth_guard_semantic": "v1"
+  "tailor_run": "v2",
+  "truth_guard_letter": "v2",
+  "truth_guard_semantic": "v2"
 }

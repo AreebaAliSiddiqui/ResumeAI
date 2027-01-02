@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/translate';
 import { API_BASE, requestJson, type ResumeRecord } from './resumes-api';
 
 export type TourStatus = 'not_started' | 'in_progress' | 'paused' | 'completed' | 'skipped';
@@ -64,6 +65,6 @@ export function sendFeedback(feedback: {
 /** Works without signing in. */
 export async function getAnnouncement(): Promise<Announcement | null> {
   const response = await fetch(`${API_BASE}/v1/announcement`, { credentials: 'omit' });
-  if (!response.ok) throw new Error('Could not load the announcement.');
+  if (!response.ok) throw new Error(translate('LibOnboardingApi.couldNotLoadTheAnnouncement'));
   return (await response.json()) as Announcement | null;
 }

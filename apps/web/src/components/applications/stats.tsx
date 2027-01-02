@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Skeleton } from '@resumeai/ui';
 
@@ -11,6 +12,7 @@ const CARD =
   'rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-xs)]';
 
 function Weeks({ weeks }: { weeks: ApplicationStats['weeks'] }): React.ReactElement {
+  const t = useTranslations('ApplicationsStats');
   const [active, setActive] = React.useState<number | null>(null);
   const top = axisTop(Math.max(...weeks.map((week) => week.applied)));
   const shown = active === null ? undefined : weeks[active];
@@ -20,22 +22,26 @@ function Weeks({ weeks }: { weeks: ApplicationStats['weeks'] }): React.ReactElem
     <section aria-labelledby="weeks-heading" className={CARD}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 id="weeks-heading" className="text-sm font-semibold text-[var(--color-text)]">
-          Applications sent per week
+          {t('applicationsSentPerWeek')}
         </h2>
         <p className="min-h-4 text-xs text-[var(--color-text-secondary)]" aria-hidden="true">
           {shown ? (
             <>
-              <strong className="text-[var(--color-text)]">{shown.applied} sent</strong>,{' '}
-              {shown.responded} with a response, week of {formatShortDay(shown.week_start)}
+              {t.rich('appliedSentRespondedWithAResponse', {
+                strong: (chunks) => <strong className="text-[var(--color-text)]">{chunks}</strong>,
+                applied: shown.applied,
+                responded: shown.responded,
+                weekStart: formatShortDay(shown.week_start),
+              })}
             </>
           ) : (
-            'Last 12 weeks'
+            t('last12Weeks')
           )}
         </p>
       </div>
       <div
         role="img"
-        aria-label={`Bar chart: ${String(total)} applications sent in the last 12 weeks. The table below has every week.`}
+        aria-label={t('barChartTotalApplicationsSentIn', { total })}
         className="mt-4 flex gap-2"
       >
         <div className="flex h-32 w-6 shrink-0 flex-col justify-between text-right text-[11px] leading-none text-[var(--color-text-secondary)]">
@@ -79,20 +85,20 @@ function Weeks({ weeks }: { weeks: ApplicationStats['weeks'] }): React.ReactElem
           </div>
           <div className="mt-1.5 flex justify-between text-[11px] text-[var(--color-text-secondary)]">
             <span>{formatShortDay(weeks[0]?.week_start ?? '')}</span>
-            <span>This week</span>
+            <span>{t('thisWeek')}</span>
           </div>
         </div>
       </div>
       <details className="mt-3 text-xs text-[var(--color-text-secondary)]">
         <summary className="w-fit cursor-pointer rounded-[var(--radius-sm)] font-medium text-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]">
-          Show as table
+          {t('showAsTable')}
         </summary>
         <table className="mt-2 w-full text-left">
           <thead>
             <tr>
-              <th scope="col">Week of</th>
-              <th scope="col">Sent</th>
-              <th scope="col">With a response</th>
+              <th scope="col">{t('weekOf')}</th>
+              <th scope="col">{t('sent')}</th>
+              <th scope="col">{t('withAResponse')}</th>
             </tr>
           </thead>
           <tbody>
@@ -113,6 +119,7 @@ function Weeks({ weeks }: { weeks: ApplicationStats['weeks'] }): React.ReactElem
 }
 
 export function ApplicationStatsPanel({ timeZone }: { timeZone: string }): React.ReactElement {
+  const t = useTranslations('ApplicationsStats');
   const { data, isError, isFetching, refetch } = useQuery({
     queryKey: ['application-stats', timeZone],
     queryFn: () => getApplicationStats(timeZone),
@@ -122,10 +129,10 @@ export function ApplicationStatsPanel({ timeZone }: { timeZone: string }): React
     return isError ? (
       <div className={`${CARD} flex flex-wrap items-center justify-between gap-3`}>
         <p role="alert" className="text-sm text-[var(--color-danger)]">
-          Could not load your statistics.
+          {t('couldNotLoadYourStatistics')}
         </p>
         <Button size="sm" variant="outline" loading={isFetching} onClick={() => void refetch()}>
-          Try again
+          {t('tryAgain')}
         </Button>
       </div>
     ) : (
@@ -142,7 +149,7 @@ export function ApplicationStatsPanel({ timeZone }: { timeZone: string }): React
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         <section aria-labelledby="sent-heading" className={CARD}>
           <h2 id="sent-heading" className="text-xs font-medium text-[var(--color-text-secondary)]">
-            Applications sent
+            {t('applicationsSent')}
           </h2>
           <p className="mt-1 text-3xl font-bold tracking-tight text-[var(--color-text)]">
             {data.applied.toLocaleString()}
@@ -150,10 +157,10 @@ export function ApplicationStatsPanel({ timeZone }: { timeZone: string }): React
         </section>
         <section aria-labelledby="rate-heading" className={CARD}>
           <h2 id="rate-heading" className="text-xs font-medium text-[var(--color-text-secondary)]">
-            Response rate
+            {t('responseRate')}
           </h2>
           <p className="mt-1 text-3xl font-bold tracking-tight text-[var(--color-text)]">
-            {percent === null ? 'No data yet' : `${String(percent)}%`}
+            {percent === null ? t('noDataYet') : `${String(percent)}%`}
           </p>
           <div
             aria-hidden="true"
@@ -166,8 +173,11 @@ export function ApplicationStatsPanel({ timeZone }: { timeZone: string }): React
           </div>
           <p className="mt-2 text-xs text-[var(--color-text-secondary)]">
             {percent === null
-              ? 'Move an application to Applied to start.'
-              : `${String(data.responded)} of ${String(data.applied)} reached an interview, an offer or a rejection.`}
+              ? t('moveAnApplicationToAppliedTo')
+              : t('respondedOfAppliedReachedAnInterview', {
+                  responded: data.responded,
+                  applied: data.applied,
+                })}
           </p>
         </section>
       </div>

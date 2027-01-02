@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { ArrowLeft, GraduationCap, Sparkles, Trash2 } from 'lucide-react';
 import {
   Badge,
@@ -37,19 +39,54 @@ import { practiceOrder } from '@/lib/gap-coach';
 import { ResumeApiError } from '@/lib/resumes-api';
 
 const PARTS = [
-  ['situation', 'Situation'],
-  ['task', 'Task'],
-  ['action', 'Action'],
-  ['result', 'Result'],
+  {
+    part: 'situation',
+    get label() {
+      return translate('InterviewPrep.situation');
+    },
+  },
+  {
+    part: 'task',
+    get label() {
+      return translate('InterviewPrep.task');
+    },
+  },
+  {
+    part: 'action',
+    get label() {
+      return translate('InterviewPrep.action');
+    },
+  },
+  {
+    part: 'result',
+    get label() {
+      return translate('InterviewPrep.result');
+    },
+  },
 ] as const;
 
 const RATINGS: Record<
   PracticeRating,
   { label: string; variant: 'danger' | 'warning' | 'success' }
 > = {
-  again: { label: 'Again', variant: 'danger' },
-  almost: { label: 'Almost', variant: 'warning' },
-  got_it: { label: 'Got it', variant: 'success' },
+  again: {
+    get label() {
+      return translate('InterviewPrep.again');
+    },
+    variant: 'danger',
+  },
+  almost: {
+    get label() {
+      return translate('InterviewPrep.almost');
+    },
+    variant: 'warning',
+  },
+  got_it: {
+    get label() {
+      return translate('InterviewPrep.gotIt');
+    },
+    variant: 'success',
+  },
 };
 
 function messageOf(err: unknown, fallback: string): string {
@@ -57,15 +94,16 @@ function messageOf(err: unknown, fallback: string): string {
 }
 
 function StarParts({ answer }: { answer: StarAnswer }): React.ReactElement {
+  const t = useTranslations('InterviewPrep');
   return (
     <dl className="space-y-2 text-sm">
-      {PARTS.map(([key, label]) => (
+      {PARTS.map(({ part: key, label }) => (
         <div key={key}>
           <dt className="text-xs font-semibold text-[var(--color-text-secondary)]">{label}</dt>
           <dd className="[overflow-wrap:anywhere]">
             {answer[key] || (
               <span className="text-[var(--color-text-secondary)]">
-                Not in your facts yet. Add one to fill this in.
+                {t('notInYourFactsYetAdd')}
               </span>
             )}
           </dd>
@@ -84,6 +122,7 @@ function Flashcards({
   onRated: (question: InterviewQuestion) => void;
   onExit: () => void;
 }): React.ReactElement {
+  const t = useTranslations('InterviewPrep');
   // Fixed for the round, so that rating a card does not move the others.
   const [cards] = React.useState(() => practiceOrder(questions));
   const [index, setIndex] = React.useState(0);
@@ -108,7 +147,7 @@ function Flashcards({
       setShown(false);
       setIndex((prev) => prev + 1);
     } catch (err: unknown) {
-      setError(messageOf(err, 'Could not save your rating. Please try again.'));
+      setError(messageOf(err, t('couldNotSaveYourRatingPlease')));
     } finally {
       setSaving(false);
     }
@@ -116,15 +155,17 @@ function Flashcards({
 
   return (
     <section
-      aria-label="Flashcards"
+      aria-label={t('flashcards')}
       className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6"
     >
       <div className="space-y-1.5">
         <p className="text-xs text-[var(--color-text-secondary)]">
-          {card ? `Card ${String(index + 1)} of ${String(cards.length)}` : 'Round finished'}
+          {card
+            ? t('cardIndexOfCount', { index: index + 1, count: cards.length })
+            : t('roundFinished')}
         </p>
         <Progress
-          aria-label="Cards done"
+          aria-label={t('cardsDone')}
           className="h-1.5 bg-[var(--color-border)]"
           value={(index / Math.max(cards.length, 1)) * 100}
         />
@@ -150,10 +191,10 @@ function Flashcards({
                 <StarParts answer={card.answer} />
               ) : (
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  There is no draft for this one yet. Rate the answer you gave.
+                  {t('thereIsNoDraftForThis')}
                 </p>
               )}
-              <div role="group" aria-label="How did it go?" className="flex flex-wrap gap-2">
+              <div role="group" aria-label={t('howDidItGo')} className="flex flex-wrap gap-2">
                 {(['again', 'almost', 'got_it'] as const).map((rating) => (
                   <Button
                     key={rating}
@@ -172,7 +213,7 @@ function Flashcards({
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-[var(--color-text-secondary)]">
-                Say your answer out loud, then compare.
+                {t('sayYourAnswerOutLoudThen')}
               </p>
               <Button
                 type="button"
@@ -180,7 +221,7 @@ function Flashcards({
                   setShown(true);
                 }}
               >
-                Show answer
+                {t('showAnswer')}
               </Button>
             </div>
           )}
@@ -188,12 +229,15 @@ function Flashcards({
         </>
       ) : (
         <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold focus:outline-none">
-          You got {ratings.filter((rating) => rating === 'got_it').length} of {cards.length}
+          {t('youGotCountOfCount2', {
+            count: ratings.filter((rating) => rating === 'got_it').length,
+            count2: cards.length,
+          })}
         </h2>
       )}
       <Button type="button" size="sm" variant="ghost" className="-ml-3" onClick={onExit}>
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Back to questions
+        {t('backToQuestions')}
       </Button>
     </section>
   );
@@ -212,6 +256,7 @@ function QuestionCard({
   onDeleted: () => void;
   onUsed: () => void;
 }): React.ReactElement {
+  const t = useTranslations('InterviewPrep');
   const [busy, setBusy] = React.useState<'draft' | 'delete' | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [attempt, setAttempt] = React.useState<DraftAnswer | null>(null);
@@ -229,7 +274,7 @@ function QuestionCard({
       setAttempt(result);
       onChanged(result.question);
     } catch (err: unknown) {
-      setError(messageOf(err, 'Could not draft an answer. Please try again.'));
+      setError(messageOf(err, t('couldNotDraftAnAnswerPlease')));
     } finally {
       setBusy(null);
       onUsed();
@@ -249,7 +294,7 @@ function QuestionCard({
         return;
       }
       setConfirming(false);
-      setError(messageOf(err, 'Could not delete this question. Please try again.'));
+      setError(messageOf(err, t('couldNotDeleteThisQuestionPlease')));
       setBusy(null);
     }
   }
@@ -269,7 +314,7 @@ function QuestionCard({
       {question.answer ? <StarParts answer={question.answer} /> : null}
       {question.answer && question.answer_outdated ? (
         <p role="note" className="text-xs text-[var(--color-warning)]">
-          A fact behind this answer has changed or was deleted. Draft it again to stay accurate.
+          {t('aFactBehindThisAnswerHas')}
         </p>
       ) : null}
       {question.answer && question.fact_ids.length > 0 ? (
@@ -280,7 +325,7 @@ function QuestionCard({
               href={`/app/facts#fact-${id}`}
               className="text-[var(--color-primary)] underline"
             >
-              Source fact {i + 1}
+              {t('sourceFactI', { i: i + 1 })}
             </Link>
           ))}
         </p>
@@ -293,21 +338,23 @@ function QuestionCard({
         >
           <TruthBadge status={attempt.status} />
           <p className="text-sm text-[var(--color-text-secondary)] line-through [overflow-wrap:anywhere]">
-            {PARTS.map(([key]) => attempt.draft[key])
+            {PARTS.map(({ part: key }) => attempt.draft[key])
               .filter(Boolean)
               .join(' ')}
           </p>
           <TruthReasons status={attempt.status} flags={attempt.flags} />
-          <p className="text-xs text-[var(--color-text-secondary)]">This draft was not saved.</p>
+          <p className="text-xs text-[var(--color-text-secondary)]">{t('thisDraftWasNotSaved')}</p>
         </div>
       ) : null}
       {attempt?.status === 'empty' ? (
         <p role="status" className="text-sm text-[var(--color-text-secondary)]">
-          None of your facts answer this question yet.{' '}
-          <Link href="/app/facts" className="text-[var(--color-primary)] underline">
-            Add a fact
-          </Link>{' '}
-          and try again.
+          {t.rich('noneOfYourFactsAnswerThis', {
+            link: (chunks) => (
+              <Link href="/app/facts" className="text-[var(--color-primary)] underline">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       ) : null}
       {attempt ? (
@@ -325,17 +372,17 @@ function QuestionCard({
           variant="outline"
           disabled={!canDraft}
           aria-disabled={busy !== null}
-          aria-label={`${question.answer ? 'Draft again' : 'Draft answer'}: ${question.question}`}
+          aria-label={`${question.answer ? t('draftAgain') : t('draftAnswer')}: ${question.question}`}
           onClick={() => {
             void handleDraft();
           }}
         >
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           {busy === 'draft'
-            ? 'Drafting and checking…'
+            ? t('draftingAndChecking')
             : question.answer
-              ? 'Draft again'
-              : 'Draft answer'}
+              ? t('draftAgain')
+              : t('draftAnswer')}
         </Button>
         <Button
           ref={deleteButtonRef}
@@ -343,7 +390,7 @@ function QuestionCard({
           size="sm"
           variant="ghost"
           aria-disabled={busy !== null}
-          aria-label={`Delete question: ${question.question}`}
+          aria-label={t('deleteQuestionQuestion', { question: question.question })}
           onClick={() => {
             if (!busy) setConfirming(true);
           }}
@@ -363,10 +410,9 @@ function QuestionCard({
             }}
           >
             <DialogHeader className="pr-8 [overflow-wrap:anywhere]">
-              <DialogTitle>Delete this question?</DialogTitle>
+              <DialogTitle>{t('deleteThisQuestion')}</DialogTitle>
               <DialogDescription>
-                &ldquo;{question.question}&rdquo; will be deleted with its answer and practice
-                progress. This cannot be undone.
+                {t('questionWillBeDeletedWithIts', { question: question.question })}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -376,7 +422,7 @@ function QuestionCard({
                   if (!busy) setConfirming(false);
                 }}
               >
-                Cancel
+                {t('cancel')}
               </Button>
               <Button
                 variant="destructive"
@@ -385,7 +431,7 @@ function QuestionCard({
                   void handleDelete();
                 }}
               >
-                {busy === 'delete' ? 'Deleting…' : 'Delete question'}
+                {busy === 'delete' ? t('deleting') : t('deleteQuestion')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -396,6 +442,7 @@ function QuestionCard({
 }
 
 export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement {
+  const t = useTranslations('InterviewPrep');
   const [prep, setPrep] = React.useState<Prep | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [writing, setWriting] = React.useState(false);
@@ -409,7 +456,7 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
     try {
       setPrep(await getInterviewPrep(jobId));
     } catch (err: unknown) {
-      setLoadError(messageOf(err, 'Could not load interview prep.'));
+      setLoadError(messageOf(err, t('couldNotLoadInterviewPrep')));
     }
   }, [jobId]);
 
@@ -424,7 +471,7 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
     try {
       setPrep(await addInterviewQuestions(jobId));
     } catch (err: unknown) {
-      setError(messageOf(err, 'Could not write questions. Please try again.'));
+      setError(messageOf(err, t('couldNotWriteQuestionsPleaseTry')));
     } finally {
       setWriting(false);
       refreshUsage();
@@ -456,7 +503,7 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
       }}
     >
       <Sparkles className="h-4 w-4" aria-hidden="true" />
-      {writing ? 'Writing questions…' : label}
+      {writing ? t('writingQuestions') : label}
     </Button>
   );
 
@@ -468,14 +515,14 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
           className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to Jobs
+          {t('backToJobs')}
         </Link>
         <h1
           ref={headingRef}
           tabIndex={-1}
           className="text-2xl font-semibold tracking-tight focus:outline-none"
         >
-          Interview Prep
+          {t('interviewPrep')}
         </h1>
         {prep ? (
           <p className="mt-1 text-sm text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
@@ -494,11 +541,11 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
               void load();
             }}
           >
-            Try again
+            {t('tryAgain')}
           </Button>
         </div>
       ) : !prep ? (
-        <p className="text-sm text-[var(--color-text-secondary)]">Loading interview prep…</p>
+        <p className="text-sm text-[var(--color-text-secondary)]">{t('loadingInterviewPrep')}</p>
       ) : practising ? (
         <Flashcards
           questions={questions}
@@ -514,14 +561,14 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
         <>
           <EmptyState
             icon={<GraduationCap className="h-8 w-8" aria-hidden="true" />}
-            title="No questions yet"
+            title={t('noQuestionsYet')}
             description={
               prep.requirements_without_questions > 0
-                ? 'Get likely questions for each requirement of this job, then draft answers from your facts.'
-                : 'No requirements were found in this job description, so there is nothing to ask about.'
+                ? t('getLikelyQuestionsForEachRequirement')
+                : t('noRequirementsWereFoundInThis')
             }
             {...(prep.requirements_without_questions > 0
-              ? { action: writeButton('Write questions') }
+              ? { action: writeButton(t('writeQuestions')) }
               : {})}
           />
           <AiUsageNote usage={usage} />
@@ -529,12 +576,12 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
       ) : (
         <>
           <section
-            aria-label="Progress"
+            aria-label={t('progress')}
             className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm font-medium" data-testid="practice-progress">
-                {known} of {questions.length} questions known
+                {t('knownOfCountQuestionsKnown', { known, count: questions.length })}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -545,29 +592,33 @@ export function InterviewPrep({ jobId }: { jobId: string }): React.ReactElement 
                   }}
                 >
                   <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                  Practise
+                  {t('practise')}
                 </Button>
                 {prep.requirements_without_questions > 0
                   ? writeButton(
-                      `Add questions for ${String(prep.requirements_without_questions)} more`,
+                      t('addQuestionsForRequirementswithoutquestionsMore', {
+                        requirementsWithoutQuestions: prep.requirements_without_questions,
+                      }),
                       'outline',
                     )
                   : null}
               </div>
             </div>
             <Progress
-              aria-label="Questions known"
+              aria-label={t('questionsKnown')}
               value={(known / questions.length) * 100}
               variant="success"
               className="bg-[var(--color-border)]"
             />
             <AiUsageNote usage={usage} />
             <p className="text-xs text-[var(--color-text-secondary)]">
-              Answers are drafted only from your{' '}
-              <Link href="/app/facts" className="text-[var(--color-primary)] underline">
-                fact bank
-              </Link>
-              . Each draft uses one AI run.
+              {t.rich('answersAreDraftedOnlyFromYour', {
+                link: (chunks) => (
+                  <Link href="/app/facts" className="text-[var(--color-primary)] underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
           </section>
           {requirements.map((requirement) => (

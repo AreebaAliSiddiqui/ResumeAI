@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface OtpInputProps {
   /** Digits by position; a space marks an empty box before a filled one. */
@@ -14,12 +15,8 @@ export function isCompleteOtp(value: string, length = 6): boolean {
   return value.length === length && /^\d+$/.test(value);
 }
 
-export function OtpInput({
-  value,
-  onChange,
-  length = 6,
-  label = '6-digit verification code',
-}: OtpInputProps) {
+export function OtpInput({ value, onChange, length = 6, label }: OtpInputProps) {
+  const t = useTranslations('OtpInput');
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = Array.from({ length }, (_, idx) => (value[idx] ?? '').trim());
 
@@ -86,7 +83,11 @@ export function OtpInput({
   }
 
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-6 gap-2">
+    <div
+      role="group"
+      aria-label={label ?? t('n6DigitVerificationCode')}
+      className="grid grid-cols-6 gap-2"
+    >
       {digits.map((digit, idx) => (
         <input
           key={idx}
@@ -96,7 +97,7 @@ export function OtpInput({
           type="text"
           inputMode="numeric"
           autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-          aria-label={`Digit ${String(idx + 1)} of ${String(length)}`}
+          aria-label={t('digitIdxOfLength', { idx: idx + 1, length })}
           value={digit}
           onChange={(e) => {
             handleChange(idx, e.target.value);

@@ -1,16 +1,43 @@
+import { translate } from '@/i18n/translate';
+
 /** The content of the help centre, which is shown in the workspace and on the public site. */
 
 export const HELP_GROUPS = [
-  'Resumes',
-  'Jobs and matching',
-  'Tailoring',
-  'Applying',
-  'Account and privacy',
+  {
+    id: 'resumes',
+    get label() {
+      return translate('LibHelp.resumes');
+    },
+  },
+  {
+    id: 'jobs',
+    get label() {
+      return translate('LibHelp.jobsAndMatching');
+    },
+  },
+  {
+    id: 'tailoring',
+    get label() {
+      return translate('LibHelp.tailoring');
+    },
+  },
+  {
+    id: 'applying',
+    get label() {
+      return translate('LibHelp.applying');
+    },
+  },
+  {
+    id: 'account',
+    get label() {
+      return translate('LibHelp.accountAndPrivacy');
+    },
+  },
 ] as const;
 
 export interface HelpGuide {
   slug: string;
-  group: (typeof HELP_GROUPS)[number];
+  group: (typeof HELP_GROUPS)[number]['id'];
   title: string;
   summary: string;
   /** Where to start in the workspace. */
@@ -22,362 +49,590 @@ export interface HelpGuide {
 export const HELP_GUIDES: HelpGuide[] = [
   {
     slug: 'add-a-resume',
-    group: 'Resumes',
-    title: 'Add a resume',
-    summary: 'Import a file, paste text, start blank or try the sample.',
+    group: 'resumes',
+    get title() {
+      return translate('LibHelp.addAResume');
+    },
+    get summary() {
+      return translate('LibHelp.importAFilePasteTextStart');
+    },
     href: '/app/resumes',
-    steps: [
-      'Open Resumes.',
-      'Choose a PDF, DOCX, LinkedIn export ZIP or text file. Scanned PDFs work too. You can also paste the text and choose Parse & Review Text.',
-      'Check the fields that are marked as uncertain next to your original text, and correct them.',
-      'To begin from nothing, choose Start Blank.',
-    ],
-    notes: [
-      'Files can be up to 10 MB.',
-      'The sample resume belongs to a made-up person. Delete it whenever you like.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.openResumes'),
+        translate('LibHelp.chooseAPdfDocxLinkedinExport'),
+        translate('LibHelp.checkTheFieldsThatAreMarked'),
+        translate('LibHelp.toBeginFromNothingChooseStart'),
+      ];
+    },
+    get notes() {
+      return [
+        translate('LibHelp.filesCanBeUpTo10'),
+        translate('LibHelp.theSampleResumeBelongsToA'),
+      ];
+    },
   },
   {
     slug: 'edit-a-resume',
-    group: 'Resumes',
-    title: 'Edit a resume',
-    summary: 'Change, reorder and hide sections without losing earlier versions.',
+    group: 'resumes',
+    get title() {
+      return translate('LibHelp.editAResume');
+    },
+    get summary() {
+      return translate('LibHelp.changeReorderAndHideSectionsWithout');
+    },
     href: '/app/resumes',
-    steps: [
-      'Open a resume from the list.',
-      'Edit any section. Use Add role, Add education and similar buttons for new entries.',
-      'Drag entries to reorder them, or use the keyboard: space to lift, arrows to move, space to drop.',
-      'Changes are saved as you work. Undo and Redo go back and forth within your session.',
-    ],
-    notes: [
-      'If the same resume was changed in another tab, you are asked which version to keep.',
-      'A deleted resume can be restored right away with Undo.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.openAResumeFromTheList'),
+        translate('LibHelp.editAnySectionUseAddRole'),
+        translate('LibHelp.dragEntriesToReorderThemOr'),
+        translate('LibHelp.changesAreSavedAsYouWork'),
+      ];
+    },
+    get notes() {
+      return [
+        translate('LibHelp.ifTheSameResumeWasChanged'),
+        translate('LibHelp.aDeletedResumeCanBeRestored'),
+      ];
+    },
   },
   {
     slug: 'bullet-strength',
-    group: 'Resumes',
-    title: 'Improve your bullets with Bullet Strength',
-    summary: 'See which bullets are weak, why, and how to fix them.',
+    group: 'resumes',
+    get title() {
+      return translate('LibHelp.improveYourBulletsWithBulletStrength');
+    },
+    get summary() {
+      return translate('LibHelp.seeWhichBulletsAreWeakWhy');
+    },
     href: '/app/resumes',
-    steps: [
-      'Open a resume and choose Bullet Strength.',
-      'Sort by Weakest first. Each score looks at the verb, the measurable result, the length and, with a job selected, the relevance.',
-      'Ask for a rewrite, compare it with your text and choose Use this rewrite if it is right.',
-    ],
-    notes: [
-      'Scores use fixed rules for English and no AI. A rewrite counts as one AI run.',
-      'A rewrite can only be used when Truth Guard finds nothing in it that you did not write.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.openAResumeAndChooseBullet'),
+        translate('LibHelp.sortByWeakestFirstEachScore'),
+        translate('LibHelp.askForARewriteCompareIt'),
+      ];
+    },
+    get notes() {
+      return [
+        translate('LibHelp.scoresUseFixedRulesForEnglish'),
+        translate('LibHelp.aRewriteCanOnlyBeUsed'),
+      ];
+    },
   },
   {
     slug: 'design-and-export',
-    group: 'Resumes',
-    title: 'Design and export a resume',
-    summary: 'Choose a template and download a PDF, DOCX, plain text or JSON file.',
+    group: 'resumes',
+    get title() {
+      return translate('LibHelp.designAndExportAResume');
+    },
+    get summary() {
+      return translate('LibHelp.chooseATemplateAndDownloadA');
+    },
     href: '/app/resumes',
-    steps: [
-      'Open Design & Export from a resume.',
-      'Choose a template, accent colour, fonts, spacing and page size. The preview follows along.',
-      'Save the design, then choose a format under Export.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.openDesignExportFromAResume'),
+        translate('LibHelp.chooseATemplateAccentColourFonts'),
+        translate('LibHelp.saveTheDesignThenChooseA'),
+      ];
+    },
   },
   {
     slug: 'ats-lens',
-    group: 'Resumes',
-    title: 'See what software reads with ATS Lens',
-    summary: 'Check that applicant tracking systems can read your PDF.',
+    group: 'resumes',
+    get title() {
+      return translate('LibHelp.seeWhatSoftwareReadsWithAts');
+    },
+    get summary() {
+      return translate('LibHelp.checkThatApplicantTrackingSystemsCan');
+    },
     href: '/app/resumes',
-    steps: [
-      'Open Design & Export from a resume and choose Check with ATS Lens.',
-      'Compare what is on your resume with what was read from the PDF.',
-      'Fix the formatting problems it lists, or try another template, and check again.',
-    ],
-    notes: [
-      'Every system reads files in its own way, so a good result is a strong sign, not a promise.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.openDesignExportFromAResume2'),
+        translate('LibHelp.compareWhatIsOnYourResume'),
+        translate('LibHelp.fixTheFormattingProblemsItLists'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.everySystemReadsFilesInIts')];
+    },
   },
   {
     slug: 'versions',
-    group: 'Resumes',
-    title: 'Compare versions and use the version tree',
-    summary: 'See which resumes came from which, and what changed.',
+    group: 'resumes',
+    get title() {
+      return translate('LibHelp.compareVersionsAndUseTheVersion');
+    },
+    get summary() {
+      return translate('LibHelp.seeWhichResumesCameFromWhich');
+    },
     href: '/app/resumes/tree',
-    steps: [
-      'Choose Version tree on the Resumes page. Tailored resumes are listed under the master they came from.',
-      'Choose Compare to see the differences between any two saved versions.',
-      'Choose Promote to master on a bullet that is worth keeping for every job.',
-    ],
-    notes: ['Promoting saves a new version of the master and changes nothing else.'],
+    get steps() {
+      return [
+        translate('LibHelp.chooseVersionTreeOnTheResumes'),
+        translate('LibHelp.chooseCompareToSeeTheDifferences'),
+        translate('LibHelp.choosePromoteToMasterOnA'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.promotingSavesANewVersionOf')];
+    },
   },
   {
     slug: 'share-a-resume',
-    group: 'Resumes',
-    title: 'Share a resume with a link',
-    summary: 'Publish a page that always shows the latest saved version.',
+    group: 'resumes',
+    get title() {
+      return translate('LibHelp.shareAResumeWithALink');
+    },
+    get summary() {
+      return translate('LibHelp.publishAPageThatAlwaysShows');
+    },
     href: '/app/resumes/tree',
-    steps: [
-      'Open the version tree and choose Share next to a resume.',
-      'Set an end date or a password if you want one, and choose Create link.',
-      'Copy the link and send it. The same window shows how often it was viewed.',
-      'Choose Revoke link to take the page offline at once.',
-    ],
-    notes: ['Search engines are kept away unless you allow them for that link.'],
+    get steps() {
+      return [
+        translate('LibHelp.openTheVersionTreeAndChoose'),
+        translate('LibHelp.setAnEndDateOrA'),
+        translate('LibHelp.copyTheLinkAndSendIt'),
+        translate('LibHelp.chooseRevokeLinkToTakeThe'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.searchEnginesAreKeptAwayUnless')];
+    },
   },
   {
     slug: 'save-a-job',
-    group: 'Jobs and matching',
-    title: 'Save a job posting',
-    summary: 'Paste the text or fetch it from a public address.',
+    group: 'jobs',
+    get title() {
+      return translate('LibHelp.saveAJobPosting');
+    },
+    get summary() {
+      return translate('LibHelp.pasteTheTextOrFetchIt');
+    },
     href: '/app/jobs',
-    steps: [
-      'Open Jobs and choose Paste text or Import from URL.',
-      'Check the title, company, location and description, and choose Save Job.',
-      'Tailor lists the must-have and nice-to-have requirements it found.',
-    ],
-    notes: ['Sites that need a sign-in cannot be fetched. Paste the text, or use the extension.'],
+    get steps() {
+      return [
+        translate('LibHelp.openJobsAndChoosePasteText'),
+        translate('LibHelp.checkTheTitleCompanyLocationAnd'),
+        translate('LibHelp.tailorListsTheMustHaveAnd'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.sitesThatNeedASignIn')];
+    },
   },
   {
     slug: 'firefox-extension',
-    group: 'Jobs and matching',
-    title: 'Save jobs with the Firefox extension',
-    summary: 'Send the posting in your open tab to your job library.',
+    group: 'jobs',
+    get title() {
+      return translate('LibHelp.saveJobsWithTheFirefoxExtension');
+    },
+    get summary() {
+      return translate('LibHelp.sendThePostingInYourOpen');
+    },
     href: '/app/settings?tab=sessions',
-    steps: [
-      'Open a job posting in Firefox and choose the Tailor icon in the toolbar.',
-      'Sign in from there and confirm the connection.',
-      'Save the job. It opens in Match Radar.',
-    ],
-    notes: [
-      'A connection lasts 7 days and can only save jobs. End it under Settings > Active Sessions.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.openAJobPostingInFirefox'),
+        translate('LibHelp.signInFromThereAndConfirm'),
+        translate('LibHelp.saveTheJobItOpensIn'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.aConnectionLasts7DaysAnd')];
+    },
   },
   {
     slug: 'match-radar',
-    group: 'Jobs and matching',
-    title: 'Compare a resume with a job in Match Radar',
-    summary: 'See which requirements your resume covers, and where.',
+    group: 'jobs',
+    get title() {
+      return translate('LibHelp.compareAResumeWithAJob');
+    },
+    get summary() {
+      return translate('LibHelp.seeWhichRequirementsYourResumeCovers');
+    },
     href: '/app/resumes',
-    steps: [
-      'Open a resume and choose Match Radar.',
-      'Choose a saved job and run the match.',
-      'Filter by status or priority. Each covered requirement links to the lines that prove it.',
-    ],
-    notes: ['The score measures coverage of this one posting. It does not predict an interview.'],
+    get steps() {
+      return [
+        translate('LibHelp.openAResumeAndChooseMatch'),
+        translate('LibHelp.chooseASavedJobAndRun'),
+        translate('LibHelp.filterByStatusOrPriorityEach'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.theScoreMeasuresCoverageOfThis')];
+    },
   },
   {
     slug: 'gap-coach',
-    group: 'Jobs and matching',
-    title: 'Close gaps with Gap Coach',
-    summary: 'Turn experience you left out into honest bullets.',
+    group: 'jobs',
+    get title() {
+      return translate('LibHelp.closeGapsWithGapCoach');
+    },
+    get summary() {
+      return translate('LibHelp.turnExperienceYouLeftOutInto');
+    },
     href: '/app/resumes',
-    steps: [
-      'In Match Radar, choose I have done this on a missing requirement.',
-      'Answer the three questions. Skip what does not apply.',
-      'Choose Write bullets, pick where you did it and add the bullets you agree with.',
-      'Run Match Radar again to see the difference.',
-    ],
-    notes: ['Every answer is kept in your fact bank, also when you stop halfway.'],
+    get steps() {
+      return [
+        translate('LibHelp.inMatchRadarChooseIHave'),
+        translate('LibHelp.answerTheThreeQuestionsSkipWhat'),
+        translate('LibHelp.chooseWriteBulletsPickWhereYou'),
+        translate('LibHelp.runMatchRadarAgainToSee'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.everyAnswerIsKeptInYour')];
+    },
   },
   {
     slug: 'fact-bank',
-    group: 'Jobs and matching',
-    title: 'Keep your experience in the Fact Bank',
-    summary: 'Store true statements about your work and reuse them.',
+    group: 'jobs',
+    get title() {
+      return translate('LibHelp.keepYourExperienceInTheFact');
+    },
+    get summary() {
+      return translate('LibHelp.storeTrueStatementsAboutYourWork');
+    },
     href: '/app/facts',
-    steps: [
-      'Open Fact Bank and choose Add a fact.',
-      'Write one thing you did, with numbers, names and dates where you can.',
-      'Gap Coach and interview prep use these facts as their evidence.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.openFactBankAndChooseAdd'),
+        translate('LibHelp.writeOneThingYouDidWith'),
+        translate('LibHelp.gapCoachAndInterviewPrepUse'),
+      ];
+    },
   },
   {
     slug: 'quick-tailor',
-    group: 'Tailoring',
-    title: 'Tailor a resume in one go with Quick Tailor',
-    summary: 'Upload a resume, paste a job description, download the result.',
+    group: 'tailoring',
+    get title() {
+      return translate('LibHelp.tailorAResumeInOneGo');
+    },
+    get summary() {
+      return translate('LibHelp.uploadAResumePasteAJob');
+    },
     href: '/app/tailor',
-    steps: [
-      'Open Quick Tailor and upload a PDF or DOCX file.',
-      'Paste the job description and choose Tailor Resume.',
-      'You can leave the page while it works. Then read the result and download the PDF or DOCX file.',
-    ],
-    notes: ['Keywords listed as not found were left out, because your resume does not show them.'],
+    get steps() {
+      return [
+        translate('LibHelp.openQuickTailorAndUploadA'),
+        translate('LibHelp.pasteTheJobDescriptionAndChoose'),
+        translate('LibHelp.youCanLeaveThePageWhile'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.keywordsListedAsNotFoundWere')];
+    },
   },
   {
     slug: 'review-changes',
-    group: 'Tailoring',
-    title: 'Tailor with a review of every change',
-    summary: 'Accept, edit or reject each suggestion before you save.',
+    group: 'tailoring',
+    get title() {
+      return translate('LibHelp.tailorWithAReviewOfEvery');
+    },
+    get summary() {
+      return translate('LibHelp.acceptEditOrRejectEachSuggestion');
+    },
     href: '/app/tailor/runs',
-    steps: [
-      'Open Tailor runs, choose a resume, a saved job, a tone and a length, and start the run.',
-      'Compare each proposal with your original bullet, then choose Accept, Edit or Reject.',
-      'Look closely at flagged proposals. Truth Guard found something your resume does not support.',
-      'Choose Save tailored resume. It is stored under its master in the version tree.',
-    ],
-    notes: ['Your original resume is never changed.'],
+    get steps() {
+      return [
+        translate('LibHelp.openTailorRunsChooseAResume'),
+        translate('LibHelp.compareEachProposalWithYourOriginal'),
+        translate('LibHelp.lookCloselyAtFlaggedProposalsTruth'),
+        translate('LibHelp.chooseSaveTailoredResumeItIs'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.yourOriginalResumeIsNeverChanged')];
+    },
   },
   {
     slug: 'cover-letters',
-    group: 'Applying',
-    title: 'Write cover letters and recruiter messages',
-    summary: 'One cover letter, LinkedIn note and email for each saved job.',
+    group: 'applying',
+    get title() {
+      return translate('LibHelp.writeCoverLettersAndRecruiterMessages');
+    },
+    get summary() {
+      return translate('LibHelp.oneCoverLetterLinkedinNoteAnd');
+    },
     href: '/app/jobs',
-    steps: [
-      'Open Jobs, select a job and choose Letters.',
-      'Choose the resume to write from, the tone and the length, and let Tailor write.',
-      'Edit the text, then choose Save and check.',
-      'Export the letter as PDF or DOCX, or copy the message.',
-    ],
-    notes: ['A text can only be exported or copied after Truth Guard has passed it.'],
+    get steps() {
+      return [
+        translate('LibHelp.openJobsSelectAJobAnd'),
+        translate('LibHelp.chooseTheResumeToWriteFrom'),
+        translate('LibHelp.editTheTextThenChooseSave'),
+        translate('LibHelp.exportTheLetterAsPdfOr'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.aTextCanOnlyBeExported')];
+    },
   },
   {
     slug: 'interview-prep',
-    group: 'Applying',
-    title: 'Prepare for an interview',
-    summary: 'Practise likely questions with answers from your own facts.',
+    group: 'applying',
+    get title() {
+      return translate('LibHelp.prepareForAnInterview');
+    },
+    get summary() {
+      return translate('LibHelp.practiseLikelyQuestionsWithAnswersFrom');
+    },
     href: '/app/jobs',
-    steps: [
-      'Open Jobs, select a job and choose Interview prep.',
-      'Choose Write questions to get likely questions for its requirements.',
-      'Draft an answer from your facts. Parts that no fact covers stay empty for you to fill in.',
-      'Choose Practise, and rate each card. Questions that went badly come back first.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.openJobsSelectAJobAnd2'),
+        translate('LibHelp.chooseWriteQuestionsToGetLikely'),
+        translate('LibHelp.draftAnAnswerFromYourFacts'),
+        translate('LibHelp.choosePractiseAndRateEachCard'),
+      ];
+    },
   },
   {
     slug: 'track-applications',
-    group: 'Applying',
-    title: 'Track your applications',
-    summary: 'Keep every application on one board, from saved to offer.',
+    group: 'applying',
+    get title() {
+      return translate('LibHelp.trackYourApplications');
+    },
+    get summary() {
+      return translate('LibHelp.keepEveryApplicationOnOneBoard');
+    },
     href: '/app/applications',
-    steps: [
-      'Open Applications and choose Add application.',
-      'Move a card when something happens: drag it, use the keyboard, or choose a status from its menu.',
-      'Open a card to add dates, salary, contacts and notes.',
-      'Switch to List to sort. Your response rate is shown above.',
-    ],
-    notes: ['The first move past Saved stores the date and a copy of your cover letter.'],
+    get steps() {
+      return [
+        translate('LibHelp.openApplicationsAndChooseAddApplication'),
+        translate('LibHelp.moveACardWhenSomethingHappens'),
+        translate('LibHelp.openACardToAddDates'),
+        translate('LibHelp.switchToListToSortYour'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.theFirstMovePastSavedStores')];
+    },
   },
   {
     slug: 'reminders',
-    group: 'Applying',
-    title: 'Get follow-up reminders',
-    summary: 'Be reminded by email and under the bell when it is time to follow up.',
+    group: 'applying',
+    get title() {
+      return translate('LibHelp.getFollowUpReminders');
+    },
+    get summary() {
+      return translate('LibHelp.beRemindedByEmailAndUnder');
+    },
     href: '/app/settings?tab=notifications',
-    steps: [
-      'Open an application and set Follow up on.',
-      'The reminder arrives at 09:00 in your time zone, by email and under the bell.',
-      'Change the time zone or turn either one off under Settings > Notifications.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.openAnApplicationAndSetFollow'),
+        translate('LibHelp.theReminderArrivesAt0900'),
+        translate('LibHelp.changeTheTimeZoneOrTurn'),
+      ];
+    },
   },
   {
     slug: 'ai-and-privacy',
-    group: 'Account and privacy',
-    title: 'What AI sees, and the daily limit',
-    summary: 'How Privacy Shield and Truth Guard work, and what counts as a run.',
+    group: 'account',
+    get title() {
+      return translate('LibHelp.whatAiSeesAndTheDaily');
+    },
+    get summary() {
+      return translate('LibHelp.howPrivacyShieldAndTruthGuard');
+    },
     href: '/app/privacy',
-    steps: [
-      'Privacy Shield replaces names, email addresses, phone numbers, addresses and links with placeholders before text is sent to an AI provider.',
-      'The reply comes back with placeholders, and Tailor puts your details back in.',
-      'Truth Guard then compares the text with your resume or facts, and flags what they do not support.',
-      'Pages that use AI show how many runs you have left today.',
-    ],
-    notes: [
-      'The limit starts again at midnight UTC. Runs that fail are not counted.',
-      'An unusual name in the middle of a sentence can be missed. Leave out what nobody should see.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.privacyShieldReplacesNamesEmailAddresses'),
+        translate('LibHelp.theReplyComesBackWithPlaceholders'),
+        translate('LibHelp.truthGuardThenComparesTheText'),
+        translate('LibHelp.pagesThatUseAiShowHow'),
+      ];
+    },
+    get notes() {
+      return [
+        translate('LibHelp.theLimitStartsAgainAtMidnight'),
+        translate('LibHelp.anUnusualNameInTheMiddle'),
+      ];
+    },
   },
   {
     slug: 'secure-your-account',
-    group: 'Account and privacy',
-    title: 'Secure your account',
-    summary: 'Passwords, two-factor authentication, linked sign-ins and sessions.',
+    group: 'account',
+    get title() {
+      return translate('LibHelp.secureYourAccount');
+    },
+    get summary() {
+      return translate('LibHelp.passwordsTwoFactorAuthenticationLinkedSign');
+    },
     href: '/app/settings',
-    steps: [
-      'Open Settings > 2FA, turn it on and keep the backup codes somewhere safe.',
-      'Change your password under Change Password.',
-      'Connect or disconnect Google and GitHub under Linked Sign-Ins.',
-      'Sign out devices you do not know under Active Sessions.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.openSettings2faTurnItOn'),
+        translate('LibHelp.changeYourPasswordUnderChangePassword'),
+        translate('LibHelp.connectOrDisconnectGoogleAndGithub'),
+        translate('LibHelp.signOutDevicesYouDoNot'),
+      ];
+    },
   },
   {
     slug: 'export-or-delete-data',
-    group: 'Account and privacy',
-    title: 'Export your data or delete your account',
-    summary: 'Take everything with you, or remove it for good.',
+    group: 'account',
+    get title() {
+      return translate('LibHelp.exportYourDataOrDeleteYour');
+    },
+    get summary() {
+      return translate('LibHelp.takeEverythingWithYouOrRemove');
+    },
     href: '/app/settings?tab=export',
-    steps: [
-      'Open Settings > Export My Data and choose Request Data Export ZIP. You get an email with the download.',
-      'To leave, open Settings > Profile, choose Delete Account and confirm.',
-    ],
-    notes: ['Deleting an account removes its resumes, files and history, and cannot be undone.'],
+    get steps() {
+      return [
+        translate('LibHelp.openSettingsExportMyDataAnd'),
+        translate('LibHelp.toLeaveOpenSettingsProfileChoose'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.deletingAnAccountRemovesItsResumes')];
+    },
   },
   {
     slug: 'tour-and-feedback',
-    group: 'Account and privacy',
-    title: 'Tour, tips and feedback',
-    summary: 'Replay the tour, bring back the tips or tell us what is missing.',
+    group: 'account',
+    get title() {
+      return translate('LibHelp.tourTipsAndFeedback');
+    },
+    get summary() {
+      return translate('LibHelp.replayTheTourBringBackThe');
+    },
     href: '/app/help',
-    steps: [
-      'Choose Help in the sidebar, then Replay the tour or Show tips again.',
-      'In the tour, Later keeps your place and Skip tour ends it.',
-      'Choose Send feedback in the sidebar to report a problem or share an idea.',
-    ],
-    notes: [
-      'Feedback is sent with your email address and the page you are on, but nothing from your resume.',
-    ],
+    get steps() {
+      return [
+        translate('LibHelp.chooseHelpInTheSidebarThen'),
+        translate('LibHelp.inTheTourLaterKeepsYour'),
+        translate('LibHelp.chooseSendFeedbackInTheSidebar'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.feedbackIsSentWithYourEmail')];
+    },
+  },
+  {
+    slug: 'write-in-another-language',
+    group: 'tailoring',
+    get title() {
+      return translate('LibHelp.languagesTitle');
+    },
+    get summary() {
+      return translate('LibHelp.languagesSummary');
+    },
+    href: '/app/tailor',
+    get steps() {
+      return [
+        translate('LibHelp.languagesStep1'),
+        translate('LibHelp.languagesStep2'),
+        translate('LibHelp.languagesStep3'),
+        translate('LibHelp.languagesStep4'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.languagesNote')];
+    },
+  },
+  {
+    slug: 'install-and-offline',
+    group: 'account',
+    get title() {
+      return translate('LibHelp.offlineTitle');
+    },
+    get summary() {
+      return translate('LibHelp.offlineSummary');
+    },
+    href: '/app/resumes',
+    get steps() {
+      return [
+        translate('LibHelp.offlineStep1'),
+        translate('LibHelp.offlineStep2'),
+        translate('LibHelp.offlineStep3'),
+        translate('LibHelp.offlineStep4'),
+      ];
+    },
+    get notes() {
+      return [translate('LibHelp.offlineNote')];
+    },
   },
 ];
 
 export const HELP_FAQ = [
   {
     id: 'invent',
-    question: 'Will Tailor invent experience for me?',
-    answer:
-      'No. Truth Guard compares generated text with your resume or fact bank and flags what they do not support. You still decide what to keep, so read every change before you send it.',
+    get question() {
+      return translate('LibHelp.willTailorInventExperienceForMe');
+    },
+    get answer() {
+      return translate('LibHelp.noTruthGuardComparesGeneratedText');
+    },
   },
   {
     id: 'original',
-    question: 'Is my original resume changed when I tailor it?',
-    answer:
-      'No. Tailoring creates a separate resume under your original. Each save keeps the earlier version, and you can compare any two.',
+    get question() {
+      return translate('LibHelp.isMyOriginalResumeChangedWhen');
+    },
+    get answer() {
+      return translate('LibHelp.noTailoringCreatesASeparateResume');
+    },
   },
   {
     id: 'limit',
-    question: 'Why can I not start another AI run?',
-    answer:
-      'You have used your AI runs for today. The limit starts again at midnight UTC. Editing, Match Radar, Bullet Strength scores and exports keep working.',
+    get question() {
+      return translate('LibHelp.whyCanINotStartAnother');
+    },
+    get answer() {
+      return translate('LibHelp.youHaveUsedYourAiRuns');
+    },
   },
   {
     id: 'import',
-    question: 'My resume was not imported correctly. What can I do?',
-    answer:
-      'Uncertain fields are marked, with your original text next to them, so you can correct them. Layouts with several columns or text boxes are the hardest to read. Pasting the plain text often works better.',
+    get question() {
+      return translate('LibHelp.myResumeWasNotImportedCorrectly');
+    },
+    get answer() {
+      return translate('LibHelp.uncertainFieldsAreMarkedWithYour');
+    },
   },
   {
     id: 'score',
-    question: 'What is a good match score?',
-    answer:
-      'There is no magic number. Look at the must-have requirements that are missing. If you have done them, add them with Gap Coach. If not, leave them out.',
+    get question() {
+      return translate('LibHelp.whatIsAGoodMatchScore');
+    },
+    get answer() {
+      return translate('LibHelp.thereIsNoMagicNumberLook');
+    },
   },
   {
     id: 'url',
-    question: 'Why can a job address not be fetched?',
-    answer:
-      'Some sites need a sign-in or block automatic visitors. Copy the description and paste it, or save the job with the Firefox extension.',
+    get question() {
+      return translate('LibHelp.whyCanAJobAddressNot');
+    },
+    get answer() {
+      return translate('LibHelp.someSitesNeedASignIn');
+    },
   },
   {
     id: 'who-sees',
-    question: 'Who can see my resume?',
-    answer:
-      'Only you, unless you create a share link. You can protect a link with a password, let it expire or revoke it at any time.',
+    get question() {
+      return translate('LibHelp.whoCanSeeMyResume');
+    },
+    get answer() {
+      return translate('LibHelp.onlyYouUnlessYouCreateA');
+    },
   },
   {
     id: 'leave',
-    question: 'Can I take my data with me?',
-    answer:
-      'Yes. Request an export under Settings > Export My Data, or delete the account with everything in it under Settings > Profile.',
+    get question() {
+      return translate('LibHelp.canITakeMyDataWith');
+    },
+    get answer() {
+      return translate('LibHelp.yesRequestAnExportUnderSettings');
+    },
   },
 ];
 

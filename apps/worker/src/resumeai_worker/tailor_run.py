@@ -46,7 +46,8 @@ WHERE id = (
     FOR UPDATE SKIP LOCKED
     LIMIT 1
 )
-RETURNING id, user_id, resume_id, job_posting_id, tone, length, resume_snapshot, created_at,
+RETURNING id, user_id, resume_id, job_posting_id, tone, length, language, resume_snapshot,
+    created_at,
     (SELECT name FROM users WHERE users.id = tailor_runs.user_id) AS user_name,
     (SELECT description FROM job_postings WHERE job_postings.id = tailor_runs.job_posting_id)
         AS job_description,
@@ -169,6 +170,7 @@ def execute_tailor_run(
     resume_skills = _collect_skills(snapshot)
     known_names = [str(row["user_name"])] if row.get("user_name") else []
 
+    language = str(row.get("language") or "auto")
     targets, meta = _extract_targets(snapshot)
     calls: list[CallRecord] = []
     calls_lock = threading.Lock()
@@ -186,6 +188,7 @@ def execute_tailor_run(
         job_description,
         tone=str(row.get("tone") or "balanced"),
         length=str(row.get("length") or "same"),
+        language=language,
         known_names=known_names,
         on_call=_record_call,
     )
@@ -201,7 +204,7 @@ def execute_tailor_run(
             resume_skills=resume_skills,
             job_terms=job_terms,
         )
-        rule_flags = validate_proposal(item.proposed_text, ev)
+        rule_flags = validate_proposal(item.proposed_text, ev, language=language)
         sem = run_semantic_check(
             gateway,
             item.proposed_text,

@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button, Input, Textarea } from '@resumeai/ui';
 
@@ -21,11 +23,46 @@ const FIELDS: {
   type: string;
   max: number;
 }[] = [
-  { key: 'name', label: 'Name', type: 'text', max: APPLICATION_LIMITS.shortText },
-  { key: 'role', label: 'Role', type: 'text', max: APPLICATION_LIMITS.shortText },
-  { key: 'email', label: 'Email', type: 'email', max: APPLICATION_LIMITS.email },
-  { key: 'phone', label: 'Phone', type: 'tel', max: APPLICATION_LIMITS.phone },
-  { key: 'url', label: 'Link', type: 'url', max: APPLICATION_LIMITS.url },
+  {
+    key: 'name',
+    get label() {
+      return translate('ApplicationsPeopleAndNotes.name');
+    },
+    type: 'text',
+    max: APPLICATION_LIMITS.shortText,
+  },
+  {
+    key: 'role',
+    get label() {
+      return translate('ApplicationsPeopleAndNotes.role');
+    },
+    type: 'text',
+    max: APPLICATION_LIMITS.shortText,
+  },
+  {
+    key: 'email',
+    get label() {
+      return translate('ApplicationsPeopleAndNotes.email');
+    },
+    type: 'email',
+    max: APPLICATION_LIMITS.email,
+  },
+  {
+    key: 'phone',
+    get label() {
+      return translate('ApplicationsPeopleAndNotes.phone');
+    },
+    type: 'tel',
+    max: APPLICATION_LIMITS.phone,
+  },
+  {
+    key: 'url',
+    get label() {
+      return translate('ApplicationsPeopleAndNotes.link');
+    },
+    type: 'url',
+    max: APPLICATION_LIMITS.url,
+  },
 ];
 
 /** Runs a save, and shows why it failed. */
@@ -35,6 +72,7 @@ function useSave(): {
   setError: (error: string | null) => void;
   save: (run: () => Promise<void>) => Promise<void>;
 } {
+  const t = useTranslations('ApplicationsPeopleAndNotes');
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   async function save(run: () => Promise<void>): Promise<void> {
@@ -43,7 +81,7 @@ function useSave(): {
     try {
       await run();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not save. Please try again.');
+      setError(err instanceof Error ? err.message : t('couldNotSavePleaseTryAgain'));
     } finally {
       setSaving(false);
     }
@@ -60,6 +98,7 @@ function ContactForm({
   onSave: (input: ContactInput) => Promise<void>;
   onCancel: () => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsPeopleAndNotes');
   const [values, setValues] = React.useState<Record<keyof ContactInput, string>>({
     name: contact?.name ?? '',
     role: contact?.role ?? '',
@@ -74,11 +113,11 @@ function ContactForm({
     event.preventDefault();
     const text = (key: keyof ContactInput): string => values[key].trim();
     if (!text('name')) {
-      setError('Enter a name.');
+      setError(t('enterAName'));
     } else if (text('email') && !/^[^\s@]+@[^\s@]+$/.test(text('email'))) {
-      setError('Enter a valid email address.');
+      setError(t('enterAValidEmailAddress'));
     } else if (text('url') && !/^https?:\/\/[^\s/]/i.test(text('url'))) {
-      setError('Enter a link that starts with http:// or https://.');
+      setError(t('enterALinkThatStartsWith'));
     } else {
       void save(() =>
         onSave({
@@ -119,10 +158,10 @@ function ContactForm({
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={saving}>
-          Save contact
+          {t('saveContact')}
         </Button>
         <Button size="sm" variant="ghost" disabled={saving} onClick={onCancel}>
-          Cancel
+          {t('cancel')}
         </Button>
       </div>
     </form>
@@ -138,12 +177,13 @@ function RowActions({
   onEdit: () => void;
   onDelete: () => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsPeopleAndNotes');
   return (
     <div className="flex shrink-0">
-      <Button size="icon" variant="ghost" aria-label={`Edit ${name}`} onClick={onEdit}>
+      <Button size="icon" variant="ghost" aria-label={t('editName', { name })} onClick={onEdit}>
         <Pencil className="h-4 w-4" aria-hidden="true" />
       </Button>
-      <Button size="icon" variant="ghost" aria-label={`Delete ${name}`} onClick={onDelete}>
+      <Button size="icon" variant="ghost" aria-label={t('deleteName', { name })} onClick={onDelete}>
         <Trash2 className="h-4 w-4" aria-hidden="true" />
       </Button>
     </div>
@@ -159,6 +199,7 @@ export function Contacts({
   onSave: (input: ContactInput, id?: string) => Promise<void>;
   onDelete: (contact: Contact) => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsPeopleAndNotes');
   const [editing, setEditing] = React.useState<string | null>(null);
   const addButton = React.useRef<HTMLButtonElement>(null);
 
@@ -172,7 +213,7 @@ export function Contacts({
     <div className="space-y-3">
       {contacts.length === 0 && editing === null ? (
         <p className="text-sm text-[var(--color-text-secondary)]">
-          No contacts yet. Add a recruiter or a hiring manager.
+          {t('noContactsYetAddARecruiter')}
         </p>
       ) : null}
       <ul className="space-y-3">
@@ -243,7 +284,7 @@ export function Contacts({
           }}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Add contact
+          {t('addContact')}
         </Button>
       )}
     </div>
@@ -259,6 +300,7 @@ function NoteForm({
   onSave: (body: string) => Promise<void>;
   onCancel?: () => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsPeopleAndNotes');
   const [body, setBody] = React.useState(note?.body ?? '');
   const { saving, error, save } = useSave();
   return (
@@ -273,8 +315,8 @@ function NoteForm({
       }}
     >
       <Textarea
-        aria-label={note ? 'Edit note' : 'New note'}
-        placeholder="Add a note…"
+        aria-label={note ? t('editNote') : t('newNote')}
+        placeholder={t('addANote')}
         maxLength={APPLICATION_LIMITS.note}
         rows={3}
         autoFocus={note !== null}
@@ -293,11 +335,11 @@ function NoteForm({
           loading={saving}
           disabled={!body.trim()}
         >
-          {note ? 'Save note' : 'Add note'}
+          {note ? t('saveNote') : t('addNote')}
         </Button>
         {onCancel ? (
           <Button size="sm" variant="ghost" disabled={saving} onClick={onCancel}>
-            Cancel
+            {t('cancel')}
           </Button>
         ) : null}
       </div>

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { NavigationProgress } from './navigation-progress';
+import { ServiceWorker } from './offline/service-worker';
 
 type Theme = 'light' | 'dark';
 
@@ -95,6 +96,7 @@ export function AppProviders({ children }: { children: React.ReactNode }): React
       <React.Suspense>
         <NavigationProgress />
       </React.Suspense>
+      <ServiceWorker />
       {children}
     </ThemeProvider>
   );

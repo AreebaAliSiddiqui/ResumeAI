@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftRight, FileText } from 'lucide-react';
 import {
@@ -52,6 +53,7 @@ function VersionPicker({
   /** Null chooses the latest version, also after it changes. */
   onChange: (id: string, version: number | null) => void;
 }): React.ReactElement {
+  const t = useTranslations('VersionsVersionCompare');
   const latest = nodes.find((node) => node.id === value.id)?.version ?? value.version;
   const versions = useQuery({
     queryKey: ['resume-versions', value.id, latest],
@@ -68,7 +70,7 @@ function VersionPicker({
           onChange(id, null);
         }}
       >
-        <SelectTrigger aria-label={`${label}: resume`} className="[&>span]:truncate">
+        <SelectTrigger aria-label={t('labelResume', { label })} className="[&>span]:truncate">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -85,7 +87,7 @@ function VersionPicker({
           onChange(value.id, Number(version) === latest ? null : Number(version));
         }}
       >
-        <SelectTrigger aria-label={`${label}: version`}>
+        <SelectTrigger aria-label={t('labelVersion', { label })}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -93,7 +95,7 @@ function VersionPicker({
           {known.map((item) => (
             <SelectItem key={item.id} value={String(item.version)}>
               v{item.version}
-              {item.version === latest ? ' (latest)' : ''} ·{' '}
+              {item.version === latest ? t('latest') : ''} ·{' '}
               {new Date(item.created_at).toLocaleString(undefined, {
                 dateStyle: 'medium',
                 timeStyle: 'short',
@@ -119,6 +121,7 @@ function PromoteDialog({
   onPromoted: (version: number) => Promise<void>;
   onConflict: () => Promise<void>;
 }): React.ReactElement {
+  const t = useTranslations('VersionsVersionCompare');
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const master = comparison.master;
@@ -147,7 +150,7 @@ function PromoteDialog({
         await onConflict();
         close();
       } else {
-        setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+        setError(err instanceof Error ? err.message : t('somethingWentWrongPleaseTryAgain'));
       }
     } finally {
       setPending(false);
@@ -164,24 +167,23 @@ function PromoteDialog({
     >
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader className="pr-8 [overflow-wrap:anywhere]">
-          <DialogTitle>Promote this bullet?</DialogTitle>
+          <DialogTitle>{t('promoteThisBullet')}</DialogTitle>
           <DialogDescription>
-            This saves a new version of {master?.title}. Your other tailored resumes stay as they
-            are.
+            {t('thisSavesANewVersionOf', { title: master?.title ?? '' })}
           </DialogDescription>
         </DialogHeader>
         <dl className="mt-4 space-y-3 text-sm [overflow-wrap:anywhere]">
           {replaced === null ? null : (
             <div>
               <dt className="text-xs font-medium text-[var(--color-text-secondary)]">
-                In the master now
+                {t('inTheMasterNow')}
               </dt>
               <dd dir="auto">{replaced}</dd>
             </div>
           )}
           <div>
             <dt className="text-xs font-medium text-[var(--color-text-secondary)]">
-              {replaced === null ? 'New bullet in the master' : 'Replaced with'}
+              {replaced === null ? t('newBulletInTheMaster') : t('replacedWith')}
             </dt>
             <dd dir="auto">{line?.after}</dd>
           </div>
@@ -193,10 +195,10 @@ function PromoteDialog({
         ) : null}
         <DialogFooter>
           <Button variant="outline" disabled={pending} onClick={close}>
-            Cancel
+            {t('cancel')}
           </Button>
           <Button loading={pending} onClick={() => void handlePromote()}>
-            Promote
+            {t('promote')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -213,6 +215,7 @@ function setChoice(side: 'base' | 'target', id: string, version: number | null):
 }
 
 export function VersionCompare(): React.ReactElement {
+  const t = useTranslations('VersionsVersionCompare');
   const client = useQueryClient();
   const params = useSearchParams();
   const tree = useQuery({ queryKey: TREE_KEY, queryFn: getVersionTree, staleTime: 0 });
@@ -261,20 +264,20 @@ export function VersionCompare(): React.ReactElement {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Compare versions</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('compareVersions')}</h1>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-            See what changed, and promote strong bullets to your master resume.
+            {t('seeWhatChangedAndPromoteStrong')}
           </p>
         </div>
         <Button asChild variant="outline">
-          <Link href="/app/resumes/tree">Version tree</Link>
+          <Link href="/app/resumes/tree">{t('versionTree')}</Link>
         </Button>
       </div>
 
       {choice ? (
         <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6 md:flex-row md:items-end">
           <VersionPicker
-            label="From"
+            label={t('from')}
             nodes={nodes}
             value={choice.base}
             onChange={(id, version) => {
@@ -284,13 +287,13 @@ export function VersionCompare(): React.ReactElement {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Swap the two versions"
+            aria-label={t('swapTheTwoVersions')}
             onClick={handleSwap}
           >
             <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
           </Button>
           <VersionPicker
-            label="To"
+            label={t('to')}
             nodes={nodes}
             value={choice.target}
             onChange={(id, version) => {
@@ -312,22 +315,22 @@ export function VersionCompare(): React.ReactElement {
             loading={tree.isFetching || comparison.isFetching}
             onClick={() => void reload()}
           >
-            Try again
+            {t('tryAgain')}
           </Button>
         </div>
       ) : tree.data?.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-8 w-8" aria-hidden="true" />}
-          title="Nothing to compare yet"
-          description="Add a resume first. Every save becomes a version that you can compare."
+          title={t('nothingToCompareYet')}
+          description={t('addAResumeFirstEverySave')}
           action={
             <Button asChild>
-              <Link href="/app/resumes">Add a resume</Link>
+              <Link href="/app/resumes">{t('addAResume')}</Link>
             </Button>
           }
         />
       ) : result === undefined ? (
-        <div role="status" aria-label="Loading the comparison" className="space-y-4">
+        <div role="status" aria-label={t('loadingTheComparison')} className="space-y-4">
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-48 w-full" />
         </div>
@@ -336,10 +339,8 @@ export function VersionCompare(): React.ReactElement {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p role="status" className="text-sm font-medium">
               {result.change_count === 0
-                ? 'These versions are the same.'
-                : result.change_count === 1
-                  ? '1 change'
-                  : `${String(result.change_count)} changes`}
+                ? t('theseVersionsAreTheSame')
+                : t('changes', { count: result.change_count })}
             </p>
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -350,7 +351,7 @@ export function VersionCompare(): React.ReactElement {
                   setShowUnchanged(event.target.checked);
                 }}
               />
-              Show unchanged text
+              {t('showUnchangedText')}
             </label>
           </div>
           <DiffView
@@ -368,7 +369,10 @@ export function VersionCompare(): React.ReactElement {
               await reload();
               setMessage({
                 tone: 'success',
-                text: `Promoted. ${result.master?.title ?? 'The master'} is now at v${String(version)}.`,
+                text: t('promotedTitleIsNowAtV', {
+                  title: result.master?.title ?? t('theMaster'),
+                  version,
+                }),
               });
               messageRef.current?.focus();
             }}
@@ -376,7 +380,7 @@ export function VersionCompare(): React.ReactElement {
               await reload();
               setMessage({
                 tone: 'error',
-                text: 'The master resume changed in the meantime, so nothing was promoted. Check the bullet and try again.',
+                text: t('theMasterResumeChangedInThe'),
               });
             }}
           />

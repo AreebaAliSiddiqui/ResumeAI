@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   Copy,
   FilePlus2,
@@ -46,6 +47,7 @@ import {
   importResumeFile,
   importResumeText,
   listResumes,
+  THUMBNAIL_GEOMETRY,
   renameResume,
   restoreResume,
   ResumeApiError,
@@ -54,8 +56,6 @@ import {
   type ResumeSummary,
 } from '@/lib/resumes-api';
 import { listShareLinks } from '@/lib/share-links-api';
-
-const THUMBNAIL_GEOMETRY = { page_width_mm: 210, page_height_mm: 297, margin_mm: 16 };
 
 function formatUpdatedAt(iso: string): string {
   const date = new Date(iso);
@@ -69,6 +69,7 @@ function formatUpdatedAt(iso: string): string {
 }
 
 export default function ResumesPage(): React.ReactElement {
+  const t = useTranslations('PageAppResumes');
   const router = useRouter();
   const [resumes, setResumes] = React.useState<ResumeSummary[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -93,7 +94,7 @@ export default function ResumesPage(): React.ReactElement {
       const items = await listResumes();
       setResumes(items);
     } catch (err: unknown) {
-      setError(err instanceof ResumeApiError ? err.message : 'Unable to load resumes.');
+      setError(err instanceof ResumeApiError ? err.message : t('unableToLoadResumes'));
     } finally {
       setLoading(false);
     }
@@ -107,10 +108,10 @@ export default function ResumesPage(): React.ReactElement {
     setBusy(true);
     setError(null);
     try {
-      const created = await createBlankResume(title.trim() || 'Untitled Resume');
+      const created = await createBlankResume(title.trim() || t('untitledResume'));
       router.push(`/app/resumes/${created.id}`);
     } catch (err: unknown) {
-      setError(err instanceof ResumeApiError ? err.message : 'Could not create blank resume.');
+      setError(err instanceof ResumeApiError ? err.message : t('couldNotCreateBlankResume'));
       setBusy(false);
     }
   }
@@ -128,7 +129,7 @@ export default function ResumesPage(): React.ReactElement {
         router.push(`/app/resumes/${result.resume.id}`);
       }
     } catch (err: unknown) {
-      setError(err instanceof ResumeApiError ? err.message : 'Import failed. Please try again.');
+      setError(err instanceof ResumeApiError ? err.message : t('importFailedPleaseTryAgain'));
     } finally {
       setBusy(false);
       event.target.value = '';
@@ -148,7 +149,7 @@ export default function ResumesPage(): React.ReactElement {
         router.push(`/app/resumes/${result.resume.id}`);
       }
     } catch (err: unknown) {
-      setError(err instanceof ResumeApiError ? err.message : 'Import failed. Please try again.');
+      setError(err instanceof ResumeApiError ? err.message : t('importFailedPleaseTryAgain'));
     } finally {
       setBusy(false);
     }
@@ -161,7 +162,7 @@ export default function ResumesPage(): React.ReactElement {
       setResumes((prev) => prev.filter((r) => r.id !== item.id));
       setDeletedToast(item);
     } catch (err: unknown) {
-      setError(err instanceof ResumeApiError ? err.message : 'Could not delete resume.');
+      setError(err instanceof ResumeApiError ? err.message : t('couldNotDeleteResume'));
     }
   }
 
@@ -173,7 +174,7 @@ export default function ResumesPage(): React.ReactElement {
       await restoreResume(target.id);
       await refresh();
     } catch (err: unknown) {
-      setError(err instanceof ResumeApiError ? err.message : 'Could not restore resume.');
+      setError(err instanceof ResumeApiError ? err.message : t('couldNotRestoreResume'));
       return;
     }
     // Restoring also makes the public links of the resume work again, which its owner must know.
@@ -188,7 +189,7 @@ export default function ResumesPage(): React.ReactElement {
       await duplicateResume(id);
       await refresh();
     } catch (err: unknown) {
-      setError(err instanceof ResumeApiError ? err.message : 'Could not duplicate resume.');
+      setError(err instanceof ResumeApiError ? err.message : t('couldNotDuplicateResume'));
     }
   }
 
@@ -212,7 +213,7 @@ export default function ResumesPage(): React.ReactElement {
       );
       setRenameTarget(null);
     } catch (err: unknown) {
-      setError(err instanceof ResumeApiError ? err.message : 'Could not rename resume.');
+      setError(err instanceof ResumeApiError ? err.message : t('couldNotRenameResume'));
     }
   }
 
@@ -226,18 +227,18 @@ export default function ResumesPage(): React.ReactElement {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-              Resumes
+              {t('resumes')}
             </h1>
             <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-              Import a PDF, scanned PDF, DOCX, LinkedIn export ZIP, or paste text—or start blank.
+              {t('importAPdfScannedPdfDocx')}
             </p>
-            <AiUsageNote usage={usage} whenEmpty="Imports still work, but without AI." />
+            <AiUsageNote usage={usage} whenEmpty={t('importsStillWorkButWithoutAi')} />
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
               <Link href="/app/resumes/tree">
                 <GitBranch className="h-4 w-4" aria-hidden="true" />
-                Version tree
+                {t('versionTree')}
               </Link>
             </Button>
             <Button
@@ -249,7 +250,7 @@ export default function ResumesPage(): React.ReactElement {
               className="gap-2"
             >
               <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-              Start Blank
+              {t('startBlank')}
             </Button>
           </div>
         </div>
@@ -268,26 +269,27 @@ export default function ResumesPage(): React.ReactElement {
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
             <h2 className="mb-4 text-base font-semibold text-[var(--color-text)]">
-              Upload Resume File
+              {t('uploadResumeFile')}
             </h2>
             <div className="space-y-4">
               <Input
-                placeholder="Optional document title"
+                aria-label={t('optionalDocumentTitle')}
+                placeholder={t('optionalDocumentTitle')}
                 value={title}
                 onChange={(e) => {
                   setTitle(e.target.value);
                 }}
               />
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border-2 border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)] px-6 py-8 text-center transition-colors hover:border-[var(--color-primary)]">
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border-2 border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)] px-6 py-8 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)] hover:border-[var(--color-primary)]">
                 <UploadCloud
                   className="mb-2 h-7 w-7 text-[var(--color-primary)]"
                   aria-hidden="true"
                 />
                 <span className="text-sm font-medium text-[var(--color-text)]">
-                  {busy ? 'Importing…' : 'Choose PDF, DOCX, LinkedIn ZIP, or TXT'}
+                  {busy ? t('importing') : t('choosePdfDocxLinkedinZipOr')}
                 </span>
                 <span className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                  Parsed fields open side-by-side with source text for review.
+                  {t('parsedFieldsOpenSideBySide')}
                 </span>
                 <input
                   ref={fileInputRef}
@@ -305,7 +307,7 @@ export default function ResumesPage(): React.ReactElement {
 
           <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
             <h2 className="mb-4 text-base font-semibold text-[var(--color-text)]">
-              Paste Resume Text
+              {t('pasteResumeText')}
             </h2>
             <form
               className="space-y-3"
@@ -315,7 +317,8 @@ export default function ResumesPage(): React.ReactElement {
             >
               <textarea
                 rows={5}
-                placeholder="Paste your resume text here…"
+                aria-label={t('pasteYourResumeTextHere')}
+                placeholder={t('pasteYourResumeTextHere')}
                 className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text)]"
                 value={pastedText}
                 onChange={(e) => {
@@ -323,7 +326,7 @@ export default function ResumesPage(): React.ReactElement {
                 }}
               />
               <Button type="submit" variant="outline" disabled={busy || !pastedText.trim()}>
-                {busy ? 'Structuring…' : 'Parse & Review Text'}
+                {busy ? t('structuring') : t('parseReviewText')}
               </Button>
             </form>
           </section>
@@ -331,7 +334,7 @@ export default function ResumesPage(): React.ReactElement {
 
         <section className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-[var(--color-text)]">Your Resumes</h2>
+            <h2 className="text-base font-semibold text-[var(--color-text)]">{t('yourResumes')}</h2>
             {resumes.length > 0 ? (
               <div className="relative w-full sm:w-64">
                 <Search
@@ -339,8 +342,8 @@ export default function ResumesPage(): React.ReactElement {
                   aria-hidden="true"
                 />
                 <Input
-                  aria-label="Search resumes"
-                  placeholder="Search resumes…"
+                  aria-label={t('searchResumes')}
+                  placeholder={t('searchResumes2')}
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
@@ -352,12 +355,12 @@ export default function ResumesPage(): React.ReactElement {
           </div>
 
           {loading ? (
-            <p className="text-sm text-[var(--color-text-secondary)]">Loading…</p>
+            <p className="text-sm text-[var(--color-text-secondary)]">{t('loading')}</p>
           ) : resumes.length === 0 ? (
             <EmptyState
               icon={<FileText className="h-8 w-8" aria-hidden="true" />}
-              title="No resumes yet"
-              description="Import an existing resume or start from a blank structured outline."
+              title={t('noResumesYet')}
+              description={t('importAnExistingResumeOrStart')}
               action={
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button
@@ -366,7 +369,7 @@ export default function ResumesPage(): React.ReactElement {
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                    Import Resume
+                    {t('importResume')}
                   </Button>
                   <SampleResumeButton />
                   <Button
@@ -377,14 +380,14 @@ export default function ResumesPage(): React.ReactElement {
                     }}
                   >
                     <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-                    Start Blank
+                    {t('startBlank')}
                   </Button>
                 </div>
               }
             />
           ) : filtered.length === 0 ? (
             <p className="py-6 text-center text-sm text-[var(--color-text-secondary)]">
-              No resumes match &ldquo;{query}&rdquo;.
+              {t('noResumesMatchQuery', { query })}
             </p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -403,7 +406,7 @@ export default function ResumesPage(): React.ReactElement {
                     {item.preview_html ? (
                       <ResumePageFrame
                         thumbnail
-                        title={`${item.title} thumbnail`}
+                        title={t('thumbnail', { title: item.title })}
                         html={item.preview_html}
                         geometry={THUMBNAIL_GEOMETRY}
                       />
@@ -424,7 +427,9 @@ export default function ResumesPage(): React.ReactElement {
                       </Link>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-secondary)]">
                         <Badge variant="outline">v{item.version}</Badge>
-                        <span>Edited {formatUpdatedAt(item.updated_at)}</span>
+                        <span>
+                          {t('editedUpdatedat', { updatedAt: formatUpdatedAt(item.updated_at) })}
+                        </span>
                       </div>
                     </div>
 
@@ -433,7 +438,7 @@ export default function ResumesPage(): React.ReactElement {
                         <Button asChild size="sm" variant="ghost">
                           <Link
                             href={`/app/resumes/${item.id}/design`}
-                            aria-label={`Design ${item.title}`}
+                            aria-label={t('designTitle', { title: item.title })}
                           >
                             <Palette className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
@@ -442,7 +447,7 @@ export default function ResumesPage(): React.ReactElement {
                           type="button"
                           size="sm"
                           variant="ghost"
-                          aria-label={`Rename ${item.title}`}
+                          aria-label={t('renameTitle', { title: item.title })}
                           onClick={() => {
                             setRenameTarget(item);
                             setRenameValue(item.title);
@@ -454,7 +459,7 @@ export default function ResumesPage(): React.ReactElement {
                           type="button"
                           size="sm"
                           variant="ghost"
-                          aria-label={`Duplicate ${item.title}`}
+                          aria-label={t('duplicateTitle', { title: item.title })}
                           onClick={() => {
                             void handleDuplicate(item.id);
                           }}
@@ -465,7 +470,7 @@ export default function ResumesPage(): React.ReactElement {
                           type="button"
                           size="sm"
                           variant="ghost"
-                          aria-label={`Share ${item.title}`}
+                          aria-label={t('shareTitle', { title: item.title })}
                           onClick={() => {
                             setShareTarget(item);
                           }}
@@ -477,7 +482,7 @@ export default function ResumesPage(): React.ReactElement {
                         type="button"
                         size="sm"
                         variant="ghost"
-                        aria-label={`Delete ${item.title}`}
+                        aria-label={t('deleteTitle', { title: item.title })}
                         className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                         onClick={() => {
                           void handleDelete(item);
@@ -509,8 +514,8 @@ export default function ResumesPage(): React.ReactElement {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Rename Resume</DialogTitle>
-              <DialogDescription>Enter a new title for this resume.</DialogDescription>
+              <DialogTitle>{t('renameResume')}</DialogTitle>
+              <DialogDescription>{t('enterANewTitleForThis')}</DialogDescription>
             </DialogHeader>
             <form
               onSubmit={(e) => {
@@ -519,7 +524,7 @@ export default function ResumesPage(): React.ReactElement {
               className="space-y-4"
             >
               <Input
-                aria-label="New resume title"
+                aria-label={t('newResumeTitle')}
                 value={renameValue}
                 onChange={(e) => {
                   setRenameValue(e.target.value);
@@ -534,10 +539,10 @@ export default function ResumesPage(): React.ReactElement {
                     setRenameTarget(null);
                   }}
                 >
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button type="submit" disabled={!renameValue.trim()}>
-                  Save Title
+                  {t('saveTitle')}
                 </Button>
               </DialogFooter>
             </form>
@@ -554,9 +559,11 @@ export default function ResumesPage(): React.ReactElement {
         >
           <div className="flex flex-1 items-center justify-between gap-3">
             <div>
-              <ToastTitle>Resume deleted</ToastTitle>
+              <ToastTitle>{t('resumeDeleted')}</ToastTitle>
               <ToastDescription>
-                {deletedToast ? `"${deletedToast.title}" was removed from your library.` : ''}
+                {deletedToast
+                  ? t('titleWasRemovedFromYourLibrary', { title: deletedToast.title })
+                  : ''}
               </ToastDescription>
             </div>
             <Button
@@ -568,7 +575,7 @@ export default function ResumesPage(): React.ReactElement {
               }}
             >
               <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Undo
+              {t('undo')}
             </Button>
           </div>
         </Toast>
@@ -581,11 +588,11 @@ export default function ResumesPage(): React.ReactElement {
         >
           <div className="flex flex-1 items-center justify-between gap-3">
             <div>
-              <ToastTitle>Resume restored</ToastTitle>
+              <ToastTitle>{t('resumeRestored')}</ToastTitle>
               <ToastDescription>
                 {relinked?.count === 1
-                  ? 'Its public link works again.'
-                  : `Its ${String(relinked?.count ?? 0)} public links work again.`}
+                  ? t('itsPublicLinkWorksAgain')
+                  : t('itsCountPublicLinksWorkAgain', { count: relinked?.count ?? 0 })}
               </ToastDescription>
             </div>
             <Button
@@ -597,7 +604,7 @@ export default function ResumesPage(): React.ReactElement {
                 setRelinked(null);
               }}
             >
-              Manage links
+              {t('manageLinks')}
             </Button>
           </div>
         </Toast>

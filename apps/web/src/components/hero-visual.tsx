@@ -1,19 +1,18 @@
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 import { SparkleIcon } from './illustrations';
-
-const PLAIN_BULLET = 'Worked on API performance for checkout.';
-const TAILORED_BULLET = 'Cut checkout API p95 latency 38% via Redis caching & SQL indexing.';
 
 /**
  * Pure CSS-animated Hero Before/After visual (Server Component — zero JS hydration).
  * Under prefers-reduced-motion, tokens.css collapses animations so the static After state shows immediately.
  */
 export function HeroVisual(): React.ReactElement {
+  const t = useTranslations('HeroVisual');
   return (
     <div
       className="relative mx-auto flex min-h-[340px] w-full max-w-[540px] items-center justify-center sm:min-h-[400px]"
-      aria-label="Illustration showing a resume bullet transforming from a plain draft into a tailored version with checkmarks"
+      aria-label={t('illustrationShowingAResumeBulletTransforming')}
     >
       {/* Soft organic botanical wave backdrops */}
       <svg
@@ -74,7 +73,7 @@ export function HeroVisual(): React.ReactElement {
         <div className="hero-card-before rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-md)] sm:-mr-2">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
-              Before
+              {t('before')}
             </span>
             <span className="h-2 w-10 rounded-full bg-[var(--color-border)]" aria-hidden="true" />
           </div>
@@ -82,7 +81,7 @@ export function HeroVisual(): React.ReactElement {
             <div className="h-2.5 w-3/4 rounded-full bg-[var(--color-surface-2)]" />
             <div className="h-2.5 w-1/2 rounded-full bg-[var(--color-surface-2)]" />
             <div className="mt-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-xs leading-relaxed text-[var(--color-text-secondary)]">
-              {PLAIN_BULLET}
+              {t('workedOnApiPerformanceForCheckout')}
             </div>
             <div className="h-2.5 w-5/6 rounded-full bg-[var(--color-surface-2)]" />
             <div className="h-2.5 w-2/3 rounded-full bg-[var(--color-surface-2)]" />
@@ -93,22 +92,22 @@ export function HeroVisual(): React.ReactElement {
         <div className="hero-card-after rounded-[var(--radius-xl)] border border-[var(--color-sage)]/60 bg-[var(--color-surface)] p-5 shadow-[var(--shadow-lg)] sm:-ml-1">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
-              After
+              {t('after')}
             </span>
             <span className="rounded-full bg-[var(--color-success-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-success)]">
-              Tailored
+              {t('tailored')}
             </span>
           </div>
 
           <div className="space-y-3">
             <div className="hero-bullet-reveal rounded-[var(--radius-sm)] border border-[var(--color-success)]/30 bg-[var(--color-success-soft)]/50 p-3 text-xs font-medium leading-relaxed text-[var(--color-text)]">
-              {TAILORED_BULLET}
+              {t('cutCheckoutApiP95Latency38')}
             </div>
 
             {[
-              'Aligned to target role skills',
-              'Clear measurable impact',
-              'ATS-friendly structure',
+              t('alignedToTargetRoleSkills'),
+              t('clearMeasurableImpact'),
+              t('atsFriendlyStructure'),
             ].map((item, idx) => (
               <div
                 key={item}

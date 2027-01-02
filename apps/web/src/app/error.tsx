@@ -2,12 +2,14 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { RefreshCw } from 'lucide-react';
 import { BrandLogo, Button } from '@resumeai/ui';
 import { RobotIllustration } from '@/components/illustrations';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 export default function ErrorPage({ reset }: { reset: () => void }): React.ReactElement {
+  const t = useTranslations('PageError');
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-[var(--color-bg)]">
       <header className="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -25,17 +27,17 @@ export default function ErrorPage({ reset }: { reset: () => void }): React.React
           <p className="text-7xl font-extrabold tracking-tight text-[var(--color-text)] sm:text-8xl">
             500
           </p>
-          <h1 className="mt-2 text-3xl font-bold text-[var(--color-text)]">Server Error</h1>
+          <h1 className="mt-2 text-3xl font-bold text-[var(--color-text)]">{t('serverError')}</h1>
           <p className="mt-2 text-sm text-[var(--color-text-secondary)] sm:text-base">
-            Something went wrong on our end. Please try again later.
+            {t('somethingWentWrongOnOurEnd')}
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3 md:justify-start">
             <Button onClick={reset}>
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Try Again
+              {t('tryAgain')}
             </Button>
             <Button asChild variant="outline">
-              <Link href="/">Go Home</Link>
+              <Link href="/">{t('goHome')}</Link>
             </Button>
           </div>
         </div>

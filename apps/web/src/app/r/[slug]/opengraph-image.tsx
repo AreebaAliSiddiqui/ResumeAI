@@ -1,11 +1,14 @@
 import { headers } from 'next/headers';
 import { ImageResponse } from 'next/og';
 
+import { messages } from '@/i18n/server-messages';
 import { cardText, fetchSharedResume } from '@/lib/shared-resume';
+
+const text = messages.PageRSlugOpengraphImage;
 
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
-export const alt = 'A resume shared with Tailor';
+export const alt = text.alt;
 
 /** Previews are fetched without the password, so a protected resume gets a neutral image. */
 export default async function SharedResumeImage({
@@ -14,11 +17,11 @@ export default async function SharedResumeImage({
   params: Promise<{ slug: string }>;
 }): Promise<Response> {
   const page = await fetchSharedResume((await params).slug, { headers: await headers() }, false);
-  if (page === null) return new Response('Not found', { status: 404 });
+  if (page === null) return new Response(text.notFound, { status: 404 });
   const name = page.locked ? null : cardText(page.resume.name, 60);
   const headline = page.locked ? null : cardText(page.resume.headline, 110);
-  const title = page.locked ? 'Protected resume' : (name ?? 'Shared resume');
-  const subtitle = page.locked ? 'Open the link and enter the password.' : headline;
+  const title = page.locked ? text.protected : (name ?? text.shared);
+  const subtitle = page.locked ? text.enterPassword : headline;
   return new ImageResponse(
     <div
       style={{
@@ -35,7 +38,7 @@ export default async function SharedResumeImage({
       }}
     >
       <div style={{ display: 'flex', fontSize: '30px', letterSpacing: '0.1em', color: '#D8B979' }}>
-        RESUME
+        {text.resume}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <div style={{ display: 'flex', fontSize: '76px', lineHeight: 1.1 }}>{title}</div>
@@ -45,7 +48,7 @@ export default async function SharedResumeImage({
           </div>
         ) : null}
       </div>
-      <div style={{ display: 'flex', fontSize: '26px', color: '#A9C7A9' }}>Shared with Tailor</div>
+      <div style={{ display: 'flex', fontSize: '26px', color: '#A9C7A9' }}>{text.sharedWith}</div>
     </div>,
     // A revoked link must not leave its picture in shared caches.
     { ...size, headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' } },

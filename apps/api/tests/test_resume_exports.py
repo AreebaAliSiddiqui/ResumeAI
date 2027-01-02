@@ -9,12 +9,14 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from resumeai_llm.languages import LANGUAGES
 from sqlalchemy import select
 
 from resumeai_api.models.file import FileRecord
 from resumeai_api.models.job import JobRecord
 from resumeai_api.models.user import User
 from resumeai_api.rendering.design import TEMPLATES, resolve_style
+from resumeai_api.rendering.headings import HEADINGS
 from resumeai_api.rendering.render import render_html, render_json, render_text
 from resumeai_api.rendering.view import build_view, safe_url
 from resumeai_api.schemas.resume import ResumeDocument, ResumeStyle
@@ -97,6 +99,18 @@ def test_view_order_and_empty_content() -> None:
     empty = build_view(ResumeDocument())
     assert empty["sections"] == []
     assert "<main" in render_html(empty, resolve_style(None, ResumeStyle()), embed_fonts=False)
+
+
+def test_headings_follow_the_language_of_the_resume() -> None:
+    assert all(words.keys() == HEADINGS["en"].keys() for words in HEADINGS.values())
+    assert set(HEADINGS) == set(LANGUAGES)
+    content = {"work": [{"id": "w", "name": "Northwind"}], "education": [{"score": "1,3"}]}
+    for locale, titles in [
+        ("de-AT", ["Berufserfahrung", "Ausbildung"]),
+        ("ja", ["Experience", "Education"]),
+    ]:
+        doc = ResumeDocument.model_validate({**content, "meta": {"locale": locale}})
+        assert [section["title"] for section in build_view(doc)["sections"]] == titles
 
 
 def test_safe_url() -> None:

@@ -2,6 +2,9 @@ import * as React from 'react';
 import type { Metadata } from 'next';
 import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { Download, Lock } from 'lucide-react';
 import { BrandLogo, Button, Input } from '@resumeai/ui';
 
@@ -19,10 +22,18 @@ interface SharedPageProps {
 }
 
 const ERRORS: Record<string, string> = {
-  wrong: 'That password is not correct. Please try again.',
-  limited: 'Too many attempts. Please wait 15 minutes, then try again.',
-  pdf: 'The PDF is not ready yet. Please try the download again in a minute.',
-  unavailable: 'Something went wrong. Please try again.',
+  get wrong() {
+    return translate('PageRSlug.thatPasswordIsNotCorrectPlease');
+  },
+  get limited() {
+    return translate('PageRSlug.tooManyAttemptsPleaseWait15');
+  },
+  get pdf() {
+    return translate('PageRSlug.thePdfIsNotReadyYet');
+  },
+  get unavailable() {
+    return translate('PageRSlug.somethingWentWrongPleaseTryAgain');
+  },
 };
 
 // The metadata and the page share one request, so a visit counts once.
@@ -37,10 +48,12 @@ const loadPage = React.cache(async (slug: string): Promise<SharedResumeResult> =
 export async function generateMetadata({ params }: SharedPageProps): Promise<Metadata> {
   const page = await loadPage((await params).slug);
   const name = page.locked ? '' : page.resume.name;
-  const title = name ? `${name} – Resume` : 'Shared resume';
+  const title = name
+    ? translate('PageRSlug.nameResume', { name })
+    : translate('PageRSlug.sharedResume');
   const description = page.locked
-    ? 'This resume is protected with a password.'
-    : page.resume.headline || 'A resume shared with Tailor.';
+    ? translate('PageRSlug.thisResumeIsProtectedWithA')
+    : page.resume.headline || translate('PageRSlug.aResumeSharedWithTailor');
   const indexed = !page.locked && page.resume.allow_indexing;
   return {
     title,
@@ -54,6 +67,7 @@ export async function generateMetadata({ params }: SharedPageProps): Promise<Met
 }
 
 function PasswordForm({ slug, error }: { slug: string; error: string | undefined }) {
+  const t = useTranslations('PageRSlug');
   return (
     <main id="main-content" className="flex flex-1 items-center justify-center px-4 pb-28">
       <form
@@ -63,15 +77,15 @@ function PasswordForm({ slug, error }: { slug: string; error: string | undefined
       >
         <Lock className="h-6 w-6 text-[var(--color-primary)]" aria-hidden="true" />
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight">This resume is protected</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{t('thisResumeIsProtected')}</h1>
           <p className="text-sm text-[var(--color-text-secondary)]">
-            Enter the password you got from the person who shared it.
+            {t('enterThePasswordYouGotFrom')}
           </p>
         </div>
         {error ? <FormMessage tone="error">{error}</FormMessage> : null}
         <div>
           <label htmlFor="share-password" className="mb-1.5 block text-sm font-medium">
-            Password
+            {t('password')}
           </label>
           <Input
             id="share-password"
@@ -83,7 +97,7 @@ function PasswordForm({ slug, error }: { slug: string; error: string | undefined
           />
         </div>
         <Button type="submit" className="w-full">
-          Open resume
+          {t('openResume')}
         </Button>
       </form>
     </main>
@@ -95,6 +109,7 @@ export default async function SharedResumePage({
   params,
   searchParams,
 }: SharedPageProps): Promise<React.ReactElement> {
+  const t = await getTranslations('PageRSlug');
   const { slug } = await params;
   const page = await loadPage(slug);
   const { error: code } = await searchParams;
@@ -104,14 +119,14 @@ export default async function SharedResumePage({
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-bg)]">
       <header className="mx-auto flex h-16 w-full max-w-[816px] items-center justify-between gap-3 px-4">
-        <a href="/" aria-label="Tailor home" className="rounded-[var(--radius-sm)]">
+        <a href="/" aria-label={t('tailorHome')} className="rounded-[var(--radius-sm)]">
           <BrandLogo />
         </a>
         {page.locked ? null : (
           <Button asChild size="sm">
             <a href={`/r/${slug}/resume.pdf`} rel="nofollow">
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download PDF
+              {t('downloadPdf')}
             </a>
           </Button>
         )}

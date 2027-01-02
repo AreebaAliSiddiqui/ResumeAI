@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { ArrowLeft, Check, Sparkles } from 'lucide-react';
 import {
   Badge,
@@ -35,17 +37,23 @@ const LEVELS: Record<
   { label: string; variant: 'success' | 'warning' | 'danger'; className: string }
 > = {
   strong: {
-    label: 'Strong',
+    get label() {
+      return translate('BulletStrength.strong');
+    },
     variant: 'success',
     className: 'bg-[var(--color-success-soft)] text-[var(--color-success)]',
   },
   fair: {
-    label: 'Fair',
+    get label() {
+      return translate('BulletStrength.fair');
+    },
     variant: 'warning',
     className: 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]',
   },
   weak: {
-    label: 'Weak',
+    get label() {
+      return translate('BulletStrength.weak');
+    },
     variant: 'danger',
     className: 'bg-[var(--color-danger-soft)] text-[var(--color-danger)]',
   },
@@ -67,6 +75,7 @@ export function BulletStrengthPill({
   bulletId: string;
   label: string;
 }): React.ReactElement | null {
+  const t = useTranslations('BulletStrength');
   const state = React.useContext(BulletStrengthContext);
   const strength = state?.scores[bulletId];
   if (!state || !strength) return null;
@@ -74,7 +83,11 @@ export function BulletStrengthPill({
   return (
     <button
       type="button"
-      aria-label={`${label} strength: ${String(strength.score)} of 100, ${level.label.toLowerCase()}`}
+      aria-label={t('labelStrengthScoreOf100Label2', {
+        label,
+        score: strength.score,
+        label2: level.label.toLowerCase(),
+      })}
       aria-pressed={state.selectedId === bulletId}
       className={`inline-flex h-6 items-center rounded-[var(--radius-full)] px-2.5 text-xs font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] aria-pressed:ring-2 aria-pressed:ring-current ${level.className}`}
       onClick={() => {
@@ -102,6 +115,7 @@ export interface BulletRewritesState {
 
 /** Kept by the editor, so that a paid result survives a look at the preview. */
 export function useBulletRewrites(): BulletRewritesState {
+  const t = useTranslations('BulletStrength');
   const [entries, setEntries] = React.useState<Record<string, RewriteEntry>>({});
   const run = React.useCallback(
     async (doc: ResumeDocument, bullet: LocatedBullet, jobId: string): Promise<void> => {
@@ -112,10 +126,7 @@ export function useBulletRewrites(): BulletRewritesState {
         done = { result: await rewriteBullet(doc, bullet.id, jobId) };
       } catch (err: unknown) {
         done = {
-          error:
-            err instanceof ResumeApiError
-              ? err.message
-              : 'Could not rewrite this bullet. Try again.',
+          error: err instanceof ResumeApiError ? err.message : t('couldNotRewriteThisBulletTry'),
         };
       }
       setEntries((prev) => ({ ...prev, [bullet.id]: { ...entry, ...done, running: false } }));
@@ -163,13 +174,14 @@ function RewriteCard({
   rewrite: BulletRewrite;
   onApply: () => void;
 }): React.ReactElement {
+  const t = useTranslations('BulletStrength');
   const passed = rewrite.status === 'passed';
   return (
     <li className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <TruthBadge status={rewrite.status} />
         <span className="text-xs text-[var(--color-text-secondary)]">
-          Strength {rewrite.strength.score}
+          {t('strengthScore', { score: rewrite.strength.score })}
         </span>
       </div>
       <p
@@ -184,7 +196,7 @@ function RewriteCard({
           ) : null}
           <Button type="button" size="sm" variant="primary" onClick={onApply}>
             <Check className="h-4 w-4" aria-hidden="true" />
-            Use this rewrite
+            {t('useThisRewrite')}
           </Button>
         </>
       ) : (
@@ -211,6 +223,7 @@ export function BulletStrengthPanel({
   onSelect,
   onApply,
 }: BulletStrengthPanelProps): React.ReactElement {
+  const t = useTranslations('BulletStrength');
   const state = React.useContext(BulletStrengthContext);
   const scores = state?.scores ?? {};
   const { usage, refreshUsage } = useAiUsage();
@@ -253,11 +266,11 @@ export function BulletStrengthPanel({
       className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
     >
       <h2 id="bullet-strength-heading" className="text-base font-semibold text-[var(--color-text)]">
-        Bullet Strength
+        {t('bulletStrength')}
       </h2>
       <div>
         <label htmlFor={jobFieldId} className="mb-1 block text-xs font-medium">
-          Compare with job
+          {t('compareWithJob')}
         </label>
         <Select
           value={jobId || NO_JOB}
@@ -269,7 +282,7 @@ export function BulletStrengthPanel({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NO_JOB}>No job selected</SelectItem>
+            <SelectItem value={NO_JOB}>{t('noJobSelected')}</SelectItem>
             {jobs.map((job) => (
               <SelectItem key={job.id} value={job.id}>
                 {job.company ? `${job.title} · ${job.company}` : job.title}
@@ -279,7 +292,7 @@ export function BulletStrengthPanel({
         </Select>
         {jobId ? null : (
           <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-            Choose a saved job to score relevance too.
+            {t('chooseASavedJobToScore')}
           </p>
         )}
       </div>
@@ -294,12 +307,12 @@ export function BulletStrengthPanel({
             }}
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            All bullets
+            {t('allBullets')}
           </button>
           <div className="space-y-1">
             <h3 className="text-sm font-semibold text-[var(--color-text)]">{bullet.label}</h3>
             <p className="text-sm text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
-              {plainText(bullet.text) || 'This bullet is empty.'}
+              {plainText(bullet.text) || t('thisBulletIsEmpty')}
             </p>
           </div>
           {strength ? (
@@ -328,7 +341,7 @@ export function BulletStrengthPanel({
                   }}
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  {running ? 'Writing and checking…' : 'Suggest rewrites'}
+                  {running ? t('writingAndChecking') : t('suggestRewrites')}
                 </Button>
                 <AiUsageNote usage={usage} />
               </div>
@@ -336,13 +349,11 @@ export function BulletStrengthPanel({
           ) : null}
           <div role="status" className="space-y-3 empty:hidden">
             {appliedText !== null && appliedText === bullet.text ? (
-              <FormMessage tone="success">
-                Rewrite applied. Undo brings the old one back.
-              </FormMessage>
+              <FormMessage tone="success">{t('rewriteAppliedUndoBringsTheOld')}</FormMessage>
             ) : null}
             {entry?.result?.rewrites.length === 0 ? (
               <p className="text-sm text-[var(--color-text-secondary)]">
-                No better wording was found. Adding a real result will help the most.
+                {t('noBetterWordingWasFoundAdding')}
               </p>
             ) : null}
           </div>
@@ -351,10 +362,10 @@ export function BulletStrengthPanel({
             <>
               {/<(?:strong|b|em|i|a)[\s>]/.test(bullet.text) ? (
                 <p className="text-xs text-[var(--color-text-secondary)]">
-                  A rewrite replaces the bold, italics and links in this bullet.
+                  {t('aRewriteReplacesTheBoldItalics')}
                 </p>
               ) : null}
-              <ul aria-label="Suggested rewrites" className="space-y-3">
+              <ul aria-label={t('suggestedRewrites')} className="space-y-3">
                 {entry.result.rewrites.map((rewrite) => (
                   <RewriteCard
                     key={rewrite.text}
@@ -377,7 +388,7 @@ export function BulletStrengthPanel({
       ) : ranked.length > 0 ? (
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-            Weakest first
+            {t('weakestFirst')}
           </h3>
           <ul className="space-y-2">
             {ranked.map((item) => (
@@ -406,8 +417,8 @@ export function BulletStrengthPanel({
       ) : (
         <p className="text-sm text-[var(--color-text-secondary)]">
           {bullets.some((item) => item.text)
-            ? 'Scores appear here in a moment. They need a connection.'
-            : 'Add a bullet to a role, project or volunteering entry to see its score.'}
+            ? t('scoresAppearHereInAMoment')
+            : t('addABulletToARole')}
         </p>
       )}
     </section>

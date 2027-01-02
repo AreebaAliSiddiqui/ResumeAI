@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { AlertTriangle, CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
 import { Badge, Progress } from '@resumeai/ui';
 
@@ -14,21 +16,28 @@ function scoreVariant(score: number): 'success' | 'warning' | 'danger' {
 
 const FIELD_STATUS: Record<AtsField['status'], { label: string; icon: React.ReactElement }> = {
   found: {
-    label: 'Found',
+    get label() {
+      return translate('AtsLens.found');
+    },
     icon: <CheckCircle2 className="h-4 w-4 text-[var(--color-success)]" aria-hidden="true" />,
   },
   unclear: {
-    label: 'Unclear',
+    get label() {
+      return translate('AtsLens.unclear');
+    },
     icon: <HelpCircle className="h-4 w-4 text-[var(--color-warning)]" aria-hidden="true" />,
   },
   missing: {
-    label: 'Missing',
+    get label() {
+      return translate('AtsLens.missing');
+    },
     icon: <XCircle className="h-4 w-4 text-[var(--color-danger)]" aria-hidden="true" />,
   },
 };
 
 /** What a tracking system reads from the exported PDF, to compare with the page beside it. */
 export function AtsLensPanel({ report }: { report: AtsReport }): React.ReactElement {
+  const t = useTranslations('AtsLens');
   const heading = React.useRef<HTMLHeadingElement>(null);
   // The button is in another column, or far above on a small screen.
   React.useEffect(() => {
@@ -47,27 +56,31 @@ export function AtsLensPanel({ report }: { report: AtsReport }): React.ReactElem
           tabIndex={-1}
           className="text-base font-semibold text-[var(--color-text)] outline-none"
         >
-          ATS Lens
+          {t('atsLens')}
         </h2>
         <p className="flex items-baseline gap-2">
           <span data-testid="ats-score" className="text-3xl font-semibold text-[var(--color-text)]">
             {report.score}
           </span>
-          <span className="text-sm text-[var(--color-text-secondary)]">/ 100 ATS-safety score</span>
+          <span className="text-sm text-[var(--color-text-secondary)]">
+            {t('n100AtsSafetyScore')}
+          </span>
         </p>
         <Progress
-          aria-label="ATS-safety score"
+          aria-label={t('atsSafetyScore')}
           value={report.score}
           variant={scoreVariant(report.score)}
         />
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-[var(--color-text)]">Formatting problems</h3>
+        <h3 className="text-sm font-semibold text-[var(--color-text)]">
+          {t('formattingProblems')}
+        </h3>
         {report.flags.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-[var(--color-success)]">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            None found. This PDF should be easy to parse.
+            {t('noneFoundThisPdfShouldBe')}
           </p>
         ) : (
           <ul className="space-y-2">
@@ -89,7 +102,7 @@ export function AtsLensPanel({ report }: { report: AtsReport }): React.ReactElem
                 <p className="text-xs text-[var(--color-text-secondary)]">{flag.message}</p>
                 {flag.pages.length > 0 ? (
                   <p className="text-xs text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
-                    Page {flag.pages.join(', ')}
+                    {t('pagePages', { pages: flag.pages.join(', ') })}
                     {flag.examples.length > 0
                       ? `: ${flag.examples.map((text) => `“${text}”`).join(', ')}`
                       : ''}
@@ -103,22 +116,22 @@ export function AtsLensPanel({ report }: { report: AtsReport }): React.ReactElem
 
       {report.fields.length > 0 ? (
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-[var(--color-text)]">Fields</h3>
-          <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Fields">
+          <h3 className="text-sm font-semibold text-[var(--color-text)]">{t('fields')}</h3>
+          <div className="overflow-x-auto" tabIndex={0} role="group" aria-label={t('fields')}>
             <table className="w-full text-left text-xs">
               <thead className="text-[var(--color-text-secondary)]">
                 <tr>
                   <th scope="col" className="py-1 pr-3 font-medium">
-                    Field
+                    {t('field')}
                   </th>
                   <th scope="col" className="py-1 pr-3 font-medium">
-                    On your resume
+                    {t('onYourResume')}
                   </th>
                   <th scope="col" className="py-1 pr-3 font-medium">
-                    Read from the PDF
+                    {t('readFromThePdf')}
                   </th>
                   <th scope="col" className="py-1 font-medium">
-                    Status
+                    {t('status')}
                   </th>
                 </tr>
               </thead>
@@ -147,9 +160,11 @@ export function AtsLensPanel({ report }: { report: AtsReport }): React.ReactElem
       ) : null}
 
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-[var(--color-text)]">Text in reading order</h3>
+        <h3 className="text-sm font-semibold text-[var(--color-text)]">
+          {t('textInReadingOrder')}
+        </h3>
         <ol
-          aria-label="Text in reading order"
+          aria-label={t('textInReadingOrder')}
           tabIndex={0}
           className="max-h-96 list-decimal space-y-1 overflow-auto rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] py-3 pl-12 pr-3 font-mono text-xs text-[var(--color-text)] [overflow-wrap:anywhere]"
         >
@@ -158,9 +173,7 @@ export function AtsLensPanel({ report }: { report: AtsReport }): React.ReactElem
           ))}
         </ol>
         {report.truncated ? (
-          <p className="text-xs text-[var(--color-text-secondary)]">
-            This PDF is very long, so only the first part was checked.
-          </p>
+          <p className="text-xs text-[var(--color-text-secondary)]">{t('thisPdfIsVeryLongSo')}</p>
         ) : null}
       </div>
     </section>

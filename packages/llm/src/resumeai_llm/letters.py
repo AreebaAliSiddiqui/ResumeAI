@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from resumeai_llm.bullet_rewrite import SEMANTIC_DEADLINE_SECONDS, RewriteStatus
 from resumeai_llm.errors import LlmError
 from resumeai_llm.gateway import CallRecord, GatewayResult, LlmGateway
+from resumeai_llm.languages import LANGUAGES, describe_language, is_english
 from resumeai_llm.tailor_run import run_semantic_check
 from resumeai_llm.truth_guard import SourceEvidence, TruthFlag, validate_proposal
 
@@ -156,7 +157,9 @@ def _check_target_employer(text: str, evidence: LetterEvidence) -> list[TruthFla
     ]
 
 
-def find_rule_flags(body: str, evidence: LetterEvidence, subject: str = "") -> list[TruthFlag]:
+def find_rule_flags(
+    body: str, evidence: LetterEvidence, subject: str = "", language: str = "en"
+) -> list[TruthFlag]:
     """The part of the check that needs no AI."""
     if evidence.job_title.strip():
         # A subject line names the job in many ways, such as "Application: Senior Engineer".
@@ -165,10 +168,13 @@ def find_rule_flags(body: str, evidence: LetterEvidence, subject: str = "") -> l
     # One at a time, or "Application for" and "Hello" would read as one phrase.
     for text in (subject.strip(), body.strip()):
         if text:
-            flags += _check_target_employer(text, evidence)
+            if is_english(language):
+                flags += _check_target_employer(text, evidence)
             flags += (
                 replace(flag, reason=RULE_REASONS.get(flag.kind, flag.reason))
-                for flag in validate_proposal(_hide_target(text, evidence), evidence.rules)
+                for flag in validate_proposal(
+                    _hide_target(text, evidence), evidence.rules, language=language
+                )
             )
     return list(dict.fromkeys(flags))
 
@@ -179,12 +185,13 @@ def check_letter(
     evidence: LetterEvidence,
     *,
     subject: str = "",
+    language: str = "en",
     seconds_left: float = SEMANTIC_DEADLINE_SECONDS,
     known_names: Iterable[str] = (),
     on_call: Callable[[CallRecord], None] | None = None,
 ) -> tuple[RewriteStatus, list[TruthFlag]]:
     """Run the rules, and the semantic check when they find nothing."""
-    if flags := find_rule_flags(body, evidence, subject):
+    if flags := find_rule_flags(body, evidence, subject, language):
         return "blocked", flags
     if seconds_left <= 0:
         return "unverified", []
@@ -215,6 +222,7 @@ def write_letter(
     job_details: str,
     tone: Tone = "professional",
     length: Length = "medium",
+    language: str = "en",
     sender: str = "",
     known_names: Iterable[str] = (),
     deadline_seconds: float = 100.0,
@@ -228,6 +236,7 @@ def write_letter(
 
     for _ in range(MAX_ATTEMPTS):
         inputs = {
+            "language": describe_language(language),
             "tone": TONES[tone],
             "avoid": "\n".join(f"- {f.value}: {f.reason}" for f in result.flags)
             if result
@@ -250,10 +259,12 @@ def write_letter(
             draft: _Draft
             if kind == "cover_letter":
                 draft = _write_cover_letter(
-                    gateway, inputs, length, sender, names, seconds_left, on_call
+                    gateway, inputs, length, language, sender, names, seconds_left, on_call
                 )
             else:
-                draft = _write_message(gateway, inputs, kind, sender, names, seconds_left, on_call)
+                draft = _write_message(
+                    gateway, inputs, kind, language, sender, names, seconds_left, on_call
+                )
         except LlmError:
             if result is None:
                 raise
@@ -264,6 +275,7 @@ def write_letter(
             body,
             evidence,
             subject=subject,
+            language=language,
             seconds_left=deadline - time.monotonic(),
             known_names=names,
             on_call=on_call,
@@ -279,6 +291,7 @@ def _write_cover_letter(
     gateway: LlmGateway,
     inputs: dict[str, str],
     length: Length,
+    language: str,
     sender: str,
     names: list[str],
     seconds: float,
@@ -299,7 +312,8 @@ def _write_cover_letter(
         on_call=on_call,
     )
     paragraphs = [_plain(text) for text in generation.output.paragraphs]
-    body = _wrap(paragraphs, "Dear Hiring Manager,", "Sincerely,", sender)
+    words = LANGUAGES[language]
+    body = _wrap(paragraphs, words.greeting, words.closing, sender)
     return "", body, generation
 
 
@@ -307,6 +321,7 @@ def _write_message(
     gateway: LlmGateway,
     inputs: dict[str, str],
     channel: MessageChannel,
+    language: str,
     sender: str,
     names: list[str],
     seconds: float,
@@ -316,7 +331,8 @@ def _write_message(
         if channel == "linkedin":
             return _plain(body)
         text = "\n\n".join(_plain(line) for line in body.splitlines() if line.strip())
-        return f"Hello,\n\n{text}\n\nBest regards,\n{sender}".strip()
+        words = LANGUAGES[language]
+        return f"{words.email_greeting}\n\n{text}\n\n{words.email_closing}\n{sender}".strip()
 
     limit = CHARACTER_LIMITS[channel]
 

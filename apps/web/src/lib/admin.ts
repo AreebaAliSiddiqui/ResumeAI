@@ -1,13 +1,60 @@
+import { translate } from '@/i18n/translate';
+
 export const ADMIN_SECTIONS = [
-  { slug: 'overview', label: 'Overview' },
-  { slug: 'users', label: 'Users' },
-  { slug: 'providers', label: 'AI providers' },
-  { slug: 'queue', label: 'Job queue' },
-  { slug: 'abuse', label: 'Abuse flags' },
-  { slug: 'features', label: 'Feature flags' },
-  { slug: 'announcement', label: 'Announcement' },
-  { slug: 'feedback', label: 'Feedback' },
-  { slug: 'audit', label: 'Audit log' },
+  {
+    slug: 'overview',
+    get label() {
+      return translate('LibAdmin.overview');
+    },
+  },
+  {
+    slug: 'users',
+    get label() {
+      return translate('LibAdmin.users');
+    },
+  },
+  {
+    slug: 'providers',
+    get label() {
+      return translate('LibAdmin.aiProviders');
+    },
+  },
+  {
+    slug: 'queue',
+    get label() {
+      return translate('LibAdmin.jobQueue');
+    },
+  },
+  {
+    slug: 'abuse',
+    get label() {
+      return translate('LibAdmin.abuseFlags');
+    },
+  },
+  {
+    slug: 'features',
+    get label() {
+      return translate('LibAdmin.featureFlags');
+    },
+  },
+  {
+    slug: 'announcement',
+    get label() {
+      return translate('LibAdmin.announcement');
+    },
+  },
+  {
+    slug: 'feedback',
+    get label() {
+      return translate('LibAdmin.feedback');
+    },
+  },
+  {
+    slug: 'audit',
+    get label() {
+      return translate('LibAdmin.auditLog');
+    },
+  },
 ] as const;
 
 export type AdminSection = (typeof ADMIN_SECTIONS)[number]['slug'];
@@ -30,11 +77,11 @@ export function readableName(name: string): string {
 }
 
 export function formatTime(value: string | null): string {
-  if (!value) return 'Never';
+  if (!value) return translate('LibAdmin.never');
   return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export function formatLatency(ms: number | null): string {
-  if (ms === null) return 'No data';
+  if (ms === null) return translate('LibAdmin.noData');
   return ms < 1000 ? `${String(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 }

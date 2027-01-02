@@ -3,6 +3,7 @@ import * as ToastPrimitive from '@radix-ui/react-toast';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { useUiLabels } from './ui-labels';
 
 export const ToastProvider = ToastPrimitive.Provider;
 
@@ -72,17 +73,20 @@ ToastDescription.displayName = ToastPrimitive.Description.displayName;
 export const ToastClose = React.forwardRef<
   React.ComponentRef<typeof ToastPrimitive.Close>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitive.Close>
->(({ className, ...props }, ref) => (
-  <ToastPrimitive.Close
-    ref={ref}
-    aria-label="Dismiss notification"
-    className={cn(
-      'rounded-[var(--radius-full)] p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)]',
-      className,
-    )}
-    {...props}
-  >
-    <X className="h-3.5 w-3.5" />
-  </ToastPrimitive.Close>
-));
+>(({ className, ...props }, ref) => {
+  const labels = useUiLabels();
+  return (
+    <ToastPrimitive.Close
+      ref={ref}
+      aria-label={labels.dismissNotification}
+      className={cn(
+        'rounded-[var(--radius-full)] p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)]',
+        className,
+      )}
+      {...props}
+    >
+      <X className="h-3.5 w-3.5" />
+    </ToastPrimitive.Close>
+  );
+});
 ToastClose.displayName = ToastPrimitive.Close.displayName;

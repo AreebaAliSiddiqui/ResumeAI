@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
   Button,
   Dialog,
@@ -26,6 +27,7 @@ export function TwoFactorManageModal({
   onOpenChange,
   onDisabled,
 }: TwoFactorManageModalProps) {
+  const t = useTranslations('TwoFactorManageModal');
   const [password, setPassword] = useState('');
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -45,12 +47,12 @@ export function TwoFactorManageModal({
     try {
       const result = await authClient.twoFactor.generateBackupCodes({ password });
       if (result.error) {
-        setError(result.error.message || 'Unable to create new backup codes.');
+        setError(result.error.message || t('unableToCreateNewBackupCodes'));
         return;
       }
       setBackupCodes(result.data.backupCodes);
     } catch {
-      setError('Unable to create new backup codes.');
+      setError(t('unableToCreateNewBackupCodes'));
     } finally {
       setPending(null);
     }
@@ -62,13 +64,13 @@ export function TwoFactorManageModal({
     try {
       const result = await authClient.twoFactor.disable({ password });
       if (result.error) {
-        setError(result.error.message || 'Unable to turn off 2FA.');
+        setError(result.error.message || t('unableToTurnOff2fa'));
         return;
       }
       onDisabled();
       onOpenChange(false);
     } catch {
-      setError('Unable to turn off 2FA.');
+      setError(t('unableToTurnOff2fa'));
     } finally {
       setPending(null);
     }
@@ -78,11 +80,11 @@ export function TwoFactorManageModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[440px]">
         <DialogHeader className="mb-4 pr-8">
-          <DialogTitle>Manage Two-Factor Authentication</DialogTitle>
+          <DialogTitle>{t('manageTwoFactorAuthentication')}</DialogTitle>
           <DialogDescription>
             {backupCodes.length > 0
-              ? 'Your previous backup codes no longer work.'
-              : 'Confirm your password to replace your backup codes or turn off 2FA.'}
+              ? t('yourPreviousBackupCodesNoLonger')
+              : t('confirmYourPasswordToReplaceYour')}
           </DialogDescription>
         </DialogHeader>
 
@@ -95,14 +97,14 @@ export function TwoFactorManageModal({
                 onOpenChange(false);
               }}
             >
-              I&apos;ve saved my codes
+              {t('iveSavedMyCodes')}
             </Button>
           </div>
         ) : (
           <div className="space-y-4">
             <div>
               <label htmlFor="tfa-manage-password" className="mb-1.5 block text-xs font-medium">
-                Current password
+                {t('currentPassword')}
               </label>
               <Input
                 id="tfa-manage-password"
@@ -123,7 +125,7 @@ export function TwoFactorManageModal({
                 disabled={!password || pending !== null}
                 onClick={() => void handleNewCodes()}
               >
-                New backup codes
+                {t('newBackupCodes')}
               </Button>
               <Button
                 variant="destructive"
@@ -132,7 +134,7 @@ export function TwoFactorManageModal({
                 disabled={!password || pending !== null}
                 onClick={() => void handleDisable()}
               >
-                Turn off 2FA
+                {t('turnOff2fa')}
               </Button>
             </div>
           </div>

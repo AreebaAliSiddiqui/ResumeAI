@@ -1,4 +1,6 @@
+import { translate } from '@/i18n/translate';
 import type { PrivacyReport } from './ai';
+import { offlineGeneration, saveOfflineResumes } from './offline-resumes';
 
 export interface BulletItem {
   id: string;
@@ -377,11 +379,14 @@ export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:80
 async function getToken(): Promise<string> {
   const response = await fetch('/api/auth/token');
   if (response.status === 401) {
-    throw new ResumeApiError('Please sign in to manage your resumes.', 401);
+    throw new ResumeApiError(translate('LibResumesApi.pleaseSignInToManageYour'), 401);
   }
   const body = (await response.json().catch(() => null)) as { token?: string } | null;
   if (!response.ok || !body?.token) {
-    throw new ResumeApiError('Could not verify your session. Please try again.', response.status);
+    throw new ResumeApiError(
+      translate('LibResumesApi.couldNotVerifyYourSessionPlease'),
+      response.status,
+    );
   }
   return body.token;
 }
@@ -395,7 +400,9 @@ interface RequestOptions {
 
 async function request(path: string, init: RequestOptions = {}): Promise<Response> {
   const token = await getToken();
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
+  };
   let body: BodyInit | undefined;
   if (init.body !== undefined) {
     if (init.isFormData) {
@@ -418,7 +425,10 @@ async function request(path: string, init: RequestOptions = {}): Promise<Respons
   if (!response.ok) {
     const errBody = (await response.json().catch(() => null)) as { detail?: unknown } | null;
     const detail = typeof errBody?.detail === 'string' ? errBody.detail : null;
-    throw new ResumeApiError(detail ?? 'Request failed. Please try again.', response.status);
+    throw new ResumeApiError(
+      detail ?? translate('LibResumesApi.requestFailedPleaseTryAgain'),
+      response.status,
+    );
   }
   return response;
 }
@@ -431,15 +441,24 @@ export async function requestJson<T>(path: string, init: RequestOptions = {}): P
   return (await response.json()) as T;
 }
 
+/** The page size of the previews in a list of resumes. */
+export const THUMBNAIL_GEOMETRY = { page_width_mm: 210, page_height_mm: 297, margin_mm: 16 };
+
+/** Also keeps a copy on this device, to be read without a connection. */
 export async function listResumes(): Promise<ResumeSummary[]> {
-  return requestJson<ResumeSummary[]>('/resumes');
+  const loadedIn = offlineGeneration();
+  const items = await requestJson<ResumeSummary[]>('/resumes');
+  void saveOfflineResumes(items, loadedIn);
+  return items;
 }
 
 export async function getResume(resumeId: string): Promise<ResumeRecord> {
   return requestJson<ResumeRecord>(`/resumes/${resumeId}`);
 }
 
-export async function createBlankResume(title = 'Untitled Resume'): Promise<ResumeRecord> {
+export async function createBlankResume(
+  title = translate('LibResumesApi.untitledResume'),
+): Promise<ResumeRecord> {
   return requestJson<ResumeRecord>('/resumes', {
     method: 'POST',
     body: {
@@ -634,10 +653,13 @@ export async function exportFile(
   const deadline = Date.now() + EXPORT_TIMEOUT_MS;
   while (job.status !== 'done') {
     if (job.status === 'failed') {
-      throw new ResumeApiError(job.error_message ?? 'The export failed. Please try again.', 500);
+      throw new ResumeApiError(
+        job.error_message ?? translate('LibResumesApi.theExportFailedPleaseTryAgain'),
+        500,
+      );
     }
     if (Date.now() > deadline) {
-      throw new ResumeApiError('The export is taking too long. Please try again later.', 504);
+      throw new ResumeApiError(translate('LibResumesApi.theExportIsTakingTooLong'), 504);
     }
     await new Promise((resolve) => setTimeout(resolve, EXPORT_POLL_MS));
     signal.throwIfAborted();

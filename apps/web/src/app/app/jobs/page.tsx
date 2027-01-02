@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Briefcase, Building2, ExternalLink, Globe, MapPin, Search, Trash2 } from 'lucide-react';
 import {
   Badge,
@@ -67,6 +68,7 @@ function Message({
 const NOTHING_FETCHED = { title: '', company: '', location: '', description: '' };
 
 export default function JobsPage(): React.ReactElement {
+  const t = useTranslations('PageAppJobs');
   const [jobs, setJobs] = React.useState<JobPostingSummary[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [query, setQuery] = React.useState('');
@@ -120,7 +122,7 @@ export default function JobsPage(): React.ReactElement {
       setLoadError(null);
     } catch (err: unknown) {
       if (!isLatest()) return;
-      setLoadError(err instanceof JobApiError ? err.message : 'Unable to load saved jobs.');
+      setLoadError(err instanceof JobApiError ? err.message : t('unableToLoadSavedJobs'));
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -174,9 +176,9 @@ export default function JobsPage(): React.ReactElement {
       setCompany(fill('company'));
       setLocation(fill('location'));
       setDescription(next.description);
-      setFetchNotice('Job text fetched and cleaned. Review the fields below and click Save Job.');
+      setFetchNotice(t('jobTextFetchedAndCleanedReview'));
     } catch (err: unknown) {
-      setFetchError(err instanceof JobApiError ? err.message : 'Could not fetch that job URL.');
+      setFetchError(err instanceof JobApiError ? err.message : t('couldNotFetchThatJobUrl'));
     } finally {
       setFetchingUrl(false);
     }
@@ -223,16 +225,14 @@ export default function JobsPage(): React.ReactElement {
       setFetchedUrl(null);
       fetched.current = NOTHING_FETCHED;
       const count = created.requirements.length;
-      setNotice(
-        `Saved "${created.title}" with ${String(count)} extracted ${count === 1 ? 'requirement' : 'requirements'}.`,
-      );
+      setNotice(t('savedTitleWithCountExtractedCount', { title: created.title, count }));
       focusAfterDialog.current = descriptionRef.current;
       setSelectedJob(created);
       // Clear the search, or the new job could be hidden by it.
       setQuery('');
       void refresh();
     } catch (err: unknown) {
-      setSaveError(err instanceof JobApiError ? err.message : 'Could not save job posting.');
+      setSaveError(err instanceof JobApiError ? err.message : t('couldNotSaveJobPosting'));
     } finally {
       setSaving(false);
       refreshUsage();
@@ -248,7 +248,7 @@ export default function JobsPage(): React.ReactElement {
     } catch (err: unknown) {
       // Already gone, for example deleted in another tab.
       if (!(err instanceof JobApiError && err.status === 404)) {
-        setDeleteError(err instanceof JobApiError ? err.message : 'Could not delete job posting.');
+        setDeleteError(err instanceof JobApiError ? err.message : t('couldNotDeleteJobPosting'));
         setDeleting(false);
         return;
       }
@@ -268,7 +268,7 @@ export default function JobsPage(): React.ReactElement {
       if (requestId === latestDetail.current) setSelectedJob(detail);
     } catch (err: unknown) {
       if (requestId !== latestDetail.current) return;
-      setOpenError(err instanceof JobApiError ? err.message : 'Could not load job details.');
+      setOpenError(err instanceof JobApiError ? err.message : t('couldNotLoadJobDetails'));
     } finally {
       if (requestId === latestDetail.current) setLoadingDetail(false);
     }
@@ -291,19 +291,20 @@ export default function JobsPage(): React.ReactElement {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">Jobs</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
+          {t('jobs')}
+        </h1>
         <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-          Import target job descriptions by pasting text or fetching a public URL, then run Match
-          Radar inside the resume editor.
+          {t('importTargetJobDescriptionsByPasting')}
         </p>
-        <AiUsageNote usage={usage} whenEmpty="Requirement extraction still works without AI." />
+        <AiUsageNote usage={usage} whenEmpty={t('requirementExtractionStillWorksWithoutAi')} />
       </div>
 
       <Tip id="jobs" />
 
       {/* Import Card */}
       <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-        <h2 className="mb-4 text-base font-semibold text-[var(--color-text)]">Import a Job</h2>
+        <h2 className="mb-4 text-base font-semibold text-[var(--color-text)]">{t('importAJob')}</h2>
 
         <form
           onSubmit={(e) => {
@@ -318,19 +319,19 @@ export default function JobsPage(): React.ReactElement {
               }}
             >
               <TabsList>
-                <TabsTrigger value="paste">Paste text</TabsTrigger>
-                <TabsTrigger value="url">Import from URL</TabsTrigger>
+                <TabsTrigger value="paste">{t('pasteText')}</TabsTrigger>
+                <TabsTrigger value="url">{t('importFromUrl')}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="url" className="space-y-3 pt-2">
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <div className="min-w-0 flex-1">
                     <Input
-                      aria-label="Job posting URL"
+                      aria-label={t('jobPostingUrl')}
                       type="url"
                       maxLength={JOB_LIMITS.url}
                       readOnly={fetchingUrl}
-                      placeholder="https://company.com/careers/senior-engineer"
+                      placeholder={t('httpsCompanyComCareersSeniorEngineer')}
                       leadingIcon={<Globe className="h-4 w-4" aria-hidden="true" />}
                       value={urlInput}
                       onChange={(e) => {
@@ -346,21 +347,19 @@ export default function JobsPage(): React.ReactElement {
                       void handleFetchUrl();
                     }}
                   >
-                    {fetchingUrl ? 'Fetching…' : 'Fetch & Clean'}
+                    {fetchingUrl ? t('fetching') : t('fetchClean')}
                   </Button>
                 </div>
                 {fetchError ? <Message kind="error">{fetchError}</Message> : null}
                 {fetchNotice ? <Message kind="success">{fetchNotice}</Message> : null}
                 <p className="text-xs text-[var(--color-text-secondary)]">
-                  Public pages are fetched server-side with SSRF protection and cleaned with
-                  trafilatura. If a site blocks automated access, paste the description below.
+                  {t('publicPagesAreFetchedServerSide')}
                 </p>
               </TabsContent>
 
               <TabsContent value="paste" className="pt-2">
                 <p className="text-xs text-[var(--color-text-secondary)]">
-                  Paste the full job posting below. Requirements are extracted into must-have and
-                  nice-to-have lists automatically.
+                  {t('pasteTheFullJobPostingBelow')}
                 </p>
               </TabsContent>
             </Tabs>
@@ -371,12 +370,12 @@ export default function JobsPage(): React.ReactElement {
                   htmlFor="job-title"
                   className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]"
                 >
-                  Title
+                  {t('title')}
                 </label>
                 <Input
                   id="job-title"
                   maxLength={JOB_LIMITS.shortText}
-                  placeholder="e.g. Senior Backend Engineer"
+                  placeholder={t('eGSeniorBackendEngineer')}
                   value={title}
                   onChange={(e) => {
                     setTitle(e.target.value);
@@ -388,12 +387,12 @@ export default function JobsPage(): React.ReactElement {
                   htmlFor="job-company"
                   className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]"
                 >
-                  Company
+                  {t('company')}
                 </label>
                 <Input
                   id="job-company"
                   maxLength={JOB_LIMITS.shortText}
-                  placeholder="e.g. Contoso"
+                  placeholder={t('eGContoso')}
                   value={company}
                   onChange={(e) => {
                     setCompany(e.target.value);
@@ -405,12 +404,12 @@ export default function JobsPage(): React.ReactElement {
                   htmlFor="job-location"
                   className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]"
                 >
-                  Location
+                  {t('location')}
                 </label>
                 <Input
                   id="job-location"
                   maxLength={JOB_LIMITS.shortText}
-                  placeholder="e.g. Remote / London"
+                  placeholder={t('eGRemoteLondon')}
                   value={location}
                   onChange={(e) => {
                     setLocation(e.target.value);
@@ -424,13 +423,13 @@ export default function JobsPage(): React.ReactElement {
                 htmlFor="job-description"
                 className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]"
               >
-                Job description
+                {t('jobDescription')}
               </label>
               <Textarea
                 id="job-description"
                 ref={descriptionRef}
                 rows={6}
-                placeholder="Paste the job description here (or fetch it from a URL above)…"
+                placeholder={t('pasteTheJobDescriptionHereOr')}
                 value={description}
                 onChange={(e) => {
                   setDescription(e.target.value);
@@ -440,8 +439,10 @@ export default function JobsPage(): React.ReactElement {
 
             {descriptionTooLong ? (
               <Message kind="error">
-                This text is too long ({description.trim().length.toLocaleString()} characters). The
-                limit is {JOB_LIMITS.description.toLocaleString()}.
+                {t('thisTextIsTooLongCount', {
+                  count: description.trim().length.toLocaleString(),
+                  description: JOB_LIMITS.description.toLocaleString(),
+                })}
               </Message>
             ) : null}
             {saveError ? <Message kind="error">{saveError}</Message> : null}
@@ -457,7 +458,7 @@ export default function JobsPage(): React.ReactElement {
                 (!description.trim() && (importTab !== 'url' || !urlInput.trim()))
               }
             >
-              {saving ? 'Saving & Extracting…' : 'Save Job'}
+              {saving ? t('savingExtracting') : t('saveJob')}
             </Button>
           </fieldset>
         </form>
@@ -471,7 +472,7 @@ export default function JobsPage(): React.ReactElement {
             tabIndex={-1}
             className="text-base font-semibold text-[var(--color-text)] focus:outline-none"
           >
-            Saved Jobs
+            {t('savedJobs')}
           </h2>
           {jobs.length > 0 || query || shownQuery ? (
             <div className="relative w-full sm:w-64">
@@ -480,8 +481,8 @@ export default function JobsPage(): React.ReactElement {
                 aria-hidden="true"
               />
               <Input
-                aria-label="Search jobs"
-                placeholder="Search jobs…"
+                aria-label={t('searchJobs')}
+                placeholder={t('searchJobs2')}
                 maxLength={JOB_LIMITS.search}
                 value={query}
                 onChange={(e) => {
@@ -506,22 +507,22 @@ export default function JobsPage(): React.ReactElement {
                 });
               }}
             >
-              Try again
+              {t('tryAgain')}
             </Button>
           </div>
         ) : null}
 
         {loadError && jobs.length === 0 ? null : loading && jobs.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">Loading saved jobs…</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">{t('loadingSavedJobs')}</p>
         ) : jobs.length === 0 && shownQuery ? (
           <p className="py-6 text-center text-sm text-[var(--color-text-secondary)]">
-            No jobs match &ldquo;{shownQuery}&rdquo;.
+            {t('noJobsMatchShownquery', { shownQuery })}
           </p>
         ) : jobs.length === 0 ? (
           <EmptyState
             icon={<Briefcase className="h-8 w-8" aria-hidden="true" />}
-            title="No saved jobs yet"
-            description="Paste a job description or import from a URL to build your target job library."
+            title={t('noSavedJobsYet')}
+            description={t('pasteAJobDescriptionOrImport')}
           />
         ) : (
           <div aria-busy={loading} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -543,7 +544,7 @@ export default function JobsPage(): React.ReactElement {
                       {job.title}
                     </button>
                     <Badge variant="outline" className="shrink-0">
-                      {job.source_type === 'url' ? 'URL' : 'Text'}
+                      {job.source_type === 'url' ? t('url') : t('text')}
                     </Badge>
                   </div>
 
@@ -563,34 +564,38 @@ export default function JobsPage(): React.ReactElement {
                   </div>
 
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    <Badge variant="secondary">{job.must_have_count} must-have</Badge>
-                    <Badge variant="outline">{job.nice_to_have_count} nice-to-have</Badge>
+                    <Badge variant="secondary">
+                      {t('musthavecountMustHave', { mustHaveCount: job.must_have_count })}
+                    </Badge>
+                    <Badge variant="outline">
+                      {t('nicetohavecountNiceToHave', { niceToHaveCount: job.nice_to_have_count })}
+                    </Badge>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-[var(--color-border)] pt-2.5 text-xs text-[var(--color-text-secondary)]">
-                  <span>Saved {formatUpdatedAt(job.updated_at)}</span>
+                  <span>{t('savedUpdatedat', { updatedAt: formatUpdatedAt(job.updated_at) })}</span>
                   <div className="flex items-center gap-1">
                     <Link
                       href={`/app/jobs/${job.id}/letters`}
-                      aria-label={`Letters for ${job.title}`}
+                      aria-label={t('lettersForTitle', { title: job.title })}
                       className="rounded p-1.5 font-medium text-[var(--color-primary)] hover:underline"
                     >
-                      Letters
+                      {t('letters')}
                     </Link>
                     <Link
                       href={`/app/jobs/${job.id}/interview`}
-                      aria-label={`Interview prep for ${job.title}`}
+                      aria-label={t('interviewPrepForTitle', { title: job.title })}
                       className="rounded p-1.5 font-medium text-[var(--color-primary)] hover:underline"
                     >
-                      Interview prep
+                      {t('interviewPrep')}
                     </Link>
                     {job.source_url ? (
                       <a
                         href={job.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={`Open source link for ${job.title}`}
+                        aria-label={t('openSourceLinkForTitle', { title: job.title })}
                         className="rounded p-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]"
                       >
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -600,7 +605,7 @@ export default function JobsPage(): React.ReactElement {
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`Delete ${job.title}`}
+                      aria-label={t('deleteTitle', { title: job.title })}
                       className="text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]"
                       onClick={(e) => {
                         focusAfterDialog.current = e.currentTarget;
@@ -635,7 +640,7 @@ export default function JobsPage(): React.ReactElement {
                 <DialogTitle>{selectedJob.title}</DialogTitle>
                 <DialogDescription>
                   {[selectedJob.company, selectedJob.location].filter(Boolean).join(' · ') ||
-                    'Extracted must-have and nice-to-have requirements.'}
+                    t('extractedMustHaveAndNiceTo')}
                 </DialogDescription>
               </DialogHeader>
               {selectedJob.privacy ? (
@@ -644,7 +649,7 @@ export default function JobsPage(): React.ReactElement {
                     redactions={selectedJob.privacy.redactions}
                     loadReport={() => {
                       if (!selectedJob.privacy) {
-                        return Promise.reject(new Error('Privacy report unavailable.'));
+                        return Promise.reject(new Error(t('privacyReportUnavailable')));
                       }
                       return Promise.resolve(selectedJob.privacy);
                     }}
@@ -653,13 +658,13 @@ export default function JobsPage(): React.ReactElement {
               ) : null}
               <div
                 role="region"
-                aria-label="Requirements"
+                aria-label={t('requirements')}
                 tabIndex={0}
                 className="min-h-0 space-y-4 overflow-y-auto focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >
                 {selectedJob.requirements.length === 0 ? (
                   <p className="text-sm text-[var(--color-text-secondary)]">
-                    No requirements were found in this job description.
+                    {t('noRequirementsWereFoundInThis')}
                   </p>
                 ) : null}
                 {(['must_have', 'nice_to_have'] as const).map((prio) => {
@@ -668,7 +673,7 @@ export default function JobsPage(): React.ReactElement {
                   return (
                     <div key={prio} className="space-y-2">
                       <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-                        {prio === 'must_have' ? 'Must-Have' : 'Nice-to-Have'} ({group.length})
+                        {prio === 'must_have' ? t('mustHave') : t('niceToHave')} ({group.length})
                       </h3>
                       <ul className="space-y-1.5">
                         {group.map((req) => (
@@ -687,14 +692,14 @@ export default function JobsPage(): React.ReactElement {
             </>
           ) : (
             <>
-              <DialogTitle className="sr-only">Job details</DialogTitle>
+              <DialogTitle className="sr-only">{t('jobDetails')}</DialogTitle>
               {openError ? (
                 <div className="pt-8">
                   <Message kind="error">{openError}</Message>
                 </div>
               ) : (
                 <DialogDescription className="py-6 text-center">
-                  Loading job details…
+                  {t('loadingJobDetails')}
                 </DialogDescription>
               )}
             </>
@@ -710,11 +715,9 @@ export default function JobsPage(): React.ReactElement {
       >
         <DialogContent onCloseAutoFocus={restoreFocus}>
           <DialogHeader className="pr-8 [overflow-wrap:anywhere]">
-            <DialogTitle>Delete this job?</DialogTitle>
+            <DialogTitle>{t('deleteThisJob')}</DialogTitle>
             <DialogDescription>
-              &ldquo;{jobToDelete?.title}&rdquo;, its Match Radar results, its letters and its
-              interview questions will be deleted. This cannot be undone. An application for it
-              stays in your tracker.
+              {t('titleItsMatchRadarResultsIts', { title: jobToDelete?.title ?? '' })}
             </DialogDescription>
           </DialogHeader>
           {deleteError ? (
@@ -730,7 +733,7 @@ export default function JobsPage(): React.ReactElement {
                 setJobToDelete(null);
               }}
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               ref={deleteButtonRef}
@@ -740,7 +743,7 @@ export default function JobsPage(): React.ReactElement {
                 void handleDelete();
               }}
             >
-              {deleting ? 'Deleting…' : 'Delete job'}
+              {deleting ? t('deleting') : t('deleteJob')}
             </Button>
           </DialogFooter>
         </DialogContent>

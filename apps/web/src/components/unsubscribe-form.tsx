@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Button } from '@resumeai/ui';
 
 import { FormMessage } from '@/components/form-message';
@@ -10,6 +11,7 @@ import { unsubscribe } from '@/lib/notifications-api';
 
 /** Asks first, because mail scanners open links on their own. */
 export function UnsubscribeForm(): React.ReactElement {
+  const t = useTranslations('UnsubscribeForm');
   const token = useSearchParams().get('token') ?? '';
   const [state, setState] = React.useState<'idle' | 'pending' | 'done'>('idle');
   const [error, setError] = React.useState<string | null>(null);
@@ -30,7 +32,7 @@ export function UnsubscribeForm(): React.ReactElement {
       setError(
         err instanceof Error && !(err instanceof TypeError)
           ? err.message
-          : 'Could not reach the server. Check your connection and try again.',
+          : t('couldNotReachTheServerCheck'),
       );
       setState('idle');
     }
@@ -43,27 +45,23 @@ export function UnsubscribeForm(): React.ReactElement {
         tabIndex={-1}
         className="text-xl font-semibold text-[var(--color-text)] focus:outline-none"
       >
-        {state === 'done' ? 'You are unsubscribed' : 'Stop follow-up reminder emails?'}
+        {state === 'done' ? t('youAreUnsubscribed') : t('stopFollowUpReminderEmails')}
       </h1>
       <p className="text-sm text-[var(--color-text-secondary)]">
-        {state === 'done'
-          ? 'We will not email you follow-up reminders any more. You can turn them on again in your settings.'
-          : 'Reminders in the app and emails about your account are not affected.'}
+        {state === 'done' ? t('weWillNotEmailYouFollow') : t('remindersInTheAppAndEmails')}
       </p>
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
       {state !== 'done' && !token ? (
-        <FormMessage tone="error">
-          This link is incomplete. Open it from the email again, or use your settings.
-        </FormMessage>
+        <FormMessage tone="error">{t('thisLinkIsIncompleteOpenIt')}</FormMessage>
       ) : null}
       <div className="flex flex-wrap justify-center gap-2">
         {state !== 'done' && token ? (
           <Button loading={state === 'pending'} onClick={() => void handleUnsubscribe()}>
-            Unsubscribe
+            {t('unsubscribe')}
           </Button>
         ) : null}
         <Button asChild variant="outline">
-          <Link href="/app/settings?tab=notifications">Notification settings</Link>
+          <Link href="/app/settings?tab=notifications">{t('notificationSettings')}</Link>
         </Button>
       </div>
     </div>

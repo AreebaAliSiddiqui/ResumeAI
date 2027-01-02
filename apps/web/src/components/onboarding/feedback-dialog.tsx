@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 import { usePathname } from 'next/navigation';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { useMutation } from '@tanstack/react-query';
 import {
   Button,
@@ -20,10 +22,30 @@ import { sendFeedback, type FeedbackCategory } from '@/lib/onboarding-api';
 
 const MAX_LENGTH = 4000;
 const CATEGORIES: { value: FeedbackCategory; label: string }[] = [
-  { value: 'bug', label: 'Problem' },
-  { value: 'idea', label: 'Idea' },
-  { value: 'question', label: 'Question' },
-  { value: 'other', label: 'Other' },
+  {
+    value: 'bug',
+    get label() {
+      return translate('OnboardingFeedbackDialog.problem');
+    },
+  },
+  {
+    value: 'idea',
+    get label() {
+      return translate('OnboardingFeedbackDialog.idea');
+    },
+  },
+  {
+    value: 'question',
+    get label() {
+      return translate('OnboardingFeedbackDialog.question');
+    },
+  },
+  {
+    value: 'other',
+    get label() {
+      return translate('OnboardingFeedbackDialog.other');
+    },
+  },
 ];
 
 export function FeedbackDialog({
@@ -33,6 +55,7 @@ export function FeedbackDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }): React.ReactElement {
+  const t = useTranslations('OnboardingFeedbackDialog');
   const pathname = usePathname();
   const [category, setCategory] = React.useState<FeedbackCategory>('bug');
   const [message, setMessage] = React.useState('');
@@ -56,14 +79,12 @@ export function FeedbackDialog({
     >
       <DialogContent>
         <DialogHeader className="pr-8">
-          <DialogTitle>Send feedback</DialogTitle>
-          <DialogDescription>
-            It is sent with your email address and the page you are on, so that we can look into it.
-          </DialogDescription>
+          <DialogTitle>{t('sendFeedback')}</DialogTitle>
+          <DialogDescription>{t('itIsSentWithYourEmail')}</DialogDescription>
         </DialogHeader>
         {send.isSuccess ? (
           <div className="mt-4 space-y-4">
-            <FormMessage tone="success">Thank you. Your feedback was sent.</FormMessage>
+            <FormMessage tone="success">{t('thankYouYourFeedbackWasSent')}</FormMessage>
             <DialogFooter>
               <Button
                 autoFocus
@@ -72,7 +93,7 @@ export function FeedbackDialog({
                   onOpenChange(false);
                 }}
               >
-                Done
+                {t('done')}
               </Button>
             </DialogFooter>
           </div>
@@ -86,7 +107,7 @@ export function FeedbackDialog({
           >
             <fieldset>
               <legend className="text-sm font-medium text-[var(--color-text)]">
-                What is it about?
+                {t('whatIsItAbout')}
               </legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {CATEGORIES.map((item) => (
@@ -118,7 +139,7 @@ export function FeedbackDialog({
                 htmlFor="feedback-message"
                 className="text-sm font-medium text-[var(--color-text)]"
               >
-                Your message
+                {t('yourMessage')}
               </label>
               <Textarea
                 id="feedback-message"
@@ -135,7 +156,7 @@ export function FeedbackDialog({
             {send.isError ? <FormMessage tone="error">{send.error.message}</FormMessage> : null}
             <DialogFooter>
               <Button type="submit" disabled={!text} loading={send.isPending}>
-                Send
+                {t('send')}
               </Button>
             </DialogFooter>
           </form>

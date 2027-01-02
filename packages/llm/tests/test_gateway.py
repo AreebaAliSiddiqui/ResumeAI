@@ -142,7 +142,7 @@ def test_each_provider_sends_no_personal_data_and_restores_the_reply(name: str) 
         assert personal not in fakes.bodies()
         assert personal not in result.sent_text
     assert calls == result.calls
-    assert (calls[0].status, calls[0].prompt_version) == ("ok", "v1")
+    assert (calls[0].status, calls[0].prompt_version) == ("ok", "v2")
     assert (calls[0].input_tokens, calls[0].output_tokens) == (
         (10, 7) if name == "gemini" else (20, 7)
     )

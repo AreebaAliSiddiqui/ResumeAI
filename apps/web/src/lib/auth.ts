@@ -36,6 +36,7 @@ function getAuthSecret(): string {
   // must never fall back to a public secret: anyone could forge session cookies with it.
   const isBuild = process.env.NEXT_PHASE === 'phase-production-build';
   if (process.env.NODE_ENV === 'production' && !isBuild) {
+    // eslint-disable-next-line local/no-hardcoded-ui-text -- for operators
     throw new Error('BETTER_AUTH_SECRET must be set in production.');
   }
   return LOCAL_DEV_SECRET;

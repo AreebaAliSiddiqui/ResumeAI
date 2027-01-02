@@ -2,18 +2,36 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { Menu, X } from 'lucide-react';
 import { BrandLogo } from '@resumeai/ui/brand-logo';
 import { Button } from '@resumeai/ui/button';
 import { ThemeToggle } from './theme-toggle';
 
 const navLinks = [
-  { href: '#features', label: 'Features' },
-  { href: '#how-it-works', label: 'How It Works' },
-  { href: '#faq', label: 'FAQ' },
+  {
+    href: '#features',
+    get label() {
+      return translate('LandingNav.features');
+    },
+  },
+  {
+    href: '#how-it-works',
+    get label() {
+      return translate('LandingNav.howItWorks');
+    },
+  },
+  {
+    href: '#faq',
+    get label() {
+      return translate('LandingNav.faq');
+    },
+  },
 ];
 
 export function LandingNav(): React.ReactElement {
+  const t = useTranslations('LandingNav');
   const [open, setOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -37,7 +55,7 @@ export function LandingNav(): React.ReactElement {
           <BrandLogo />
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-7 md:flex">
+        <nav aria-label={t('primary')} className="hidden items-center gap-7 md:flex">
           {navLinks.map((link) => (
             <a
               key={link.href}
@@ -52,16 +70,16 @@ export function LandingNav(): React.ReactElement {
         <div className="flex items-center gap-2.5">
           <ThemeToggle />
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-            <Link href="/sign-in">Sign In</Link>
+            <Link href="/sign-in">{t('signIn')}</Link>
           </Button>
           <Button asChild size="sm" className="hidden sm:inline-flex">
-            <Link href="/sign-up">Get Started Free</Link>
+            <Link href="/sign-up">{t('getStartedFree')}</Link>
           </Button>
 
           {/* Lightweight accessible mobile drawer (no Radix Dialog bundle on landing page) */}
           <button
             type="button"
-            aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={open ? t('closeNavigationMenu') : t('openNavigationMenu')}
             aria-expanded={open}
             aria-controls="mobile-nav-drawer"
             onClick={() => {
@@ -81,7 +99,7 @@ export function LandingNav(): React.ReactElement {
       {open ? (
         <nav
           id="mobile-nav-drawer"
-          aria-label="Mobile"
+          aria-label={t('mobile')}
           className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-4 shadow-[var(--shadow-md)] md:hidden"
         >
           <div className="flex flex-col gap-2">
@@ -98,10 +116,10 @@ export function LandingNav(): React.ReactElement {
               </a>
             ))}
             <Button asChild variant="outline" className="mt-2 w-full">
-              <Link href="/sign-in">Sign In</Link>
+              <Link href="/sign-in">{t('signIn')}</Link>
             </Button>
             <Button asChild className="w-full">
-              <Link href="/sign-up">Get Started Free</Link>
+              <Link href="/sign-up">{t('getStartedFree')}</Link>
             </Button>
           </div>
         </nav>

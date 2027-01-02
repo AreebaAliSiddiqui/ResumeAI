@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { render } from '@/test/render';
 import { ConnectExtension } from './connect-extension';
 import { ExtensionConnections } from './extension-connections';
 

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@resumeai/ui';
 
 import { TourButton } from '@/components/onboarding/guided-tour';
@@ -8,6 +9,7 @@ import { useOnboarding } from '@/components/onboarding/provider';
 
 /** Replays the tour and brings the tips back. */
 export function HelpActions(): React.ReactElement | null {
+  const t = useTranslations('HelpHelpActions');
   const { state, change } = useOnboarding();
   if (!state) return null;
   return (
@@ -20,7 +22,7 @@ export function HelpActions(): React.ReactElement | null {
             change({ reset_tips: true });
           }}
         >
-          Show tips again
+          {t('showTipsAgain')}
         </Button>
       ) : null}
     </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import {
   Button,
   Dialog,
@@ -28,6 +29,7 @@ export function ConfirmDialog({
   confirmation: Confirmation | null;
   onClose: () => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsConfirmDialog');
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -39,7 +41,7 @@ export function ConfirmDialog({
       await confirmation.run();
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setError(err instanceof Error ? err.message : t('somethingWentWrongPleaseTryAgain'));
     } finally {
       setPending(false);
     }
@@ -73,7 +75,7 @@ export function ConfirmDialog({
               onClose();
             }}
           >
-            Cancel
+            {t('cancel')}
           </Button>
           <Button variant="destructive" loading={pending} onClick={() => void handleConfirm()}>
             {confirmation?.action}

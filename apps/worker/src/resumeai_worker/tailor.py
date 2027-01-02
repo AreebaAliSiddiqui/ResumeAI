@@ -255,6 +255,7 @@ def process_next_tailor_job(
             job_description,
             settings,
             gateway,
+            language=str(payload.get("language") or "auto"),
             known_names=[str(row.get("user_name") or "")],
             on_call=lambda call: _save_llm_call(conn, user_id, job_id, call),
         )

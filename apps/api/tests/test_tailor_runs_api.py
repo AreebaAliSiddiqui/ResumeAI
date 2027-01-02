@@ -310,6 +310,26 @@ def test_injected_failure_mid_save_rolls_back_everything(tmp_path: Path) -> None
         assert run is not None and run.saved_resume_id is None
 
 
+def test_a_resume_tailored_in_another_language_gets_its_headings(tmp_path: Path) -> None:
+    client, sf, _user_a, _user_b = _make_client(tmp_path)
+    resume_id, job_id, _ = _seed_resume_and_job(sf)
+    for decision, locale in (("accepted", "de"), ("rejected", None)):
+        run_id = _seed_completed_run(sf, resume_id, job_id, [_clean_proposal(decision=decision)])
+        with sf() as session:  # type: ignore[operator]
+            run = session.get(TailorRun, run_id)
+            assert run is not None
+            assert run.language == "auto"
+            run.language = "de"
+            session.commit()
+        saved = client.post(f"/v1/tailor/runs/{run_id}/save", json={"revision": 2})
+        assert saved.status_code == 200, saved.text
+        with sf() as session:  # type: ignore[operator]
+            resume = session.get(Resume, uuid.UUID(saved.json()["saved_resume_id"]))
+            assert resume is not None
+            # Nothing was translated in the second one, so its headings stay as they were.
+            assert (resume.content.get("meta") or {}).get("locale") == locale
+
+
 def test_repeated_save_returns_same_resume_and_edit_reruns_checks(tmp_path: Path) -> None:
     client, sf, _user_a, _user_b = _make_client(tmp_path)
     client.app.state.llm_gateway = LlmGateway([_StaticProvider({"flags": []})])  # type: ignore[attr-defined]

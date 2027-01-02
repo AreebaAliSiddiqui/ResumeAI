@@ -71,9 +71,9 @@ EXPORT_QUERIES = {
         "ORDER BY created_at"
     ),
     "tailor_runs": (
-        "SELECT id, resume_id, job_posting_id, tone, length, status, source_resume_version, "
-        "resume_snapshot, proposals, decision_history, revision, saved_resume_id, error_message, "
-        "privacy_report, provider, model, created_at, updated_at "
+        "SELECT id, resume_id, job_posting_id, tone, length, language, status, "
+        "source_resume_version, resume_snapshot, proposals, decision_history, revision, "
+        "saved_resume_id, error_message, privacy_report, provider, model, created_at, updated_at "
         "FROM tailor_runs WHERE user_id = %s ORDER BY created_at"
     ),
     "facts": (
@@ -86,8 +86,9 @@ EXPORT_QUERIES = {
         "FROM interview_questions WHERE user_id = %s ORDER BY created_at"
     ),
     "letters": (
-        "SELECT id, job_posting_id, resume_id, kind, tone, length, subject, body, check_status, "
-        "check_flags, created_at, updated_at FROM letters WHERE user_id = %s ORDER BY created_at"
+        "SELECT id, job_posting_id, resume_id, kind, tone, length, language, "
+        "subject, body, check_status, check_flags, created_at, updated_at "
+        "FROM letters WHERE user_id = %s ORDER BY created_at"
     ),
     "applications": (
         "SELECT id, job_posting_id, job_title, job_company, resume_version_id, resume_title, "

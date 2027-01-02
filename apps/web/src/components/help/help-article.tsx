@@ -2,9 +2,10 @@ import * as React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Button } from '@resumeai/ui';
 
-import { findGuide, HELP_GUIDES } from '@/lib/help';
+import { findGuide, HELP_GROUPS, HELP_GUIDES } from '@/lib/help';
 
 export function guideParams(): { slug: string }[] {
   return HELP_GUIDES.map(({ slug }) => ({ slug }));
@@ -28,6 +29,7 @@ export function HelpArticle({
   slug: string;
   basePath: '/help' | '/app/help';
 }): React.ReactElement {
+  const t = useTranslations('HelpHelpArticle');
   const guide = findGuide(slug);
   if (!guide) notFound();
   const related = HELP_GUIDES.filter((item) => item.group === guide.group && item !== guide);
@@ -36,7 +38,7 @@ export function HelpArticle({
   return (
     <article className="max-w-2xl">
       <Link href={basePath} className={`text-sm ${link}`}>
-        All guides
+        {t('allGuides')}
       </Link>
       <h1 className="mt-4 text-3xl font-bold tracking-tight text-[var(--color-text)]">
         {guide.title}
@@ -52,7 +54,7 @@ export function HelpArticle({
       {guide.notes ? (
         <section aria-labelledby="good-to-know" className="mt-6">
           <h2 id="good-to-know" className="text-lg font-semibold text-[var(--color-text)]">
-            Good to know
+            {t('goodToKnow')}
           </h2>
           <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-[var(--color-text-secondary)]">
             {guide.notes.map((note) => (
@@ -62,10 +64,17 @@ export function HelpArticle({
         </section>
       ) : null}
       <Button asChild className="mt-8">
-        <Link href={guide.href}>Try it now</Link>
+        <Link href={guide.href}>{t('tryItNow')}</Link>
       </Button>
-      <nav aria-label="Related guides" className="mt-10 border-t border-[var(--color-border)] pt-5">
-        <h2 className="text-sm font-semibold text-[var(--color-text)]">More about {guide.group}</h2>
+      <nav
+        aria-label={t('relatedGuides')}
+        className="mt-10 border-t border-[var(--color-border)] pt-5"
+      >
+        <h2 className="text-sm font-semibold text-[var(--color-text)]">
+          {t('moreAboutGroup', {
+            group: HELP_GROUPS.find(({ id }) => id === guide.group)?.label ?? '',
+          })}
+        </h2>
         <ul className="mt-2 space-y-1.5 text-sm">
           {related.map((item) => (
             <li key={item.slug}>

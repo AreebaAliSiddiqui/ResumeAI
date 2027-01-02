@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { UploadCloud, FileText, AlertCircle, Loader2 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { useUiLabels } from './ui-labels';
 
 export interface FileDropzoneProps {
   accept?: string;
@@ -23,6 +24,7 @@ export function FileDropzone({
   onFileSelect,
   className,
 }: FileDropzoneProps): React.ReactElement {
+  const labels = useUiLabels();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const errorId = React.useId();
   const [dragging, setDragging] = React.useState(false);
@@ -103,14 +105,11 @@ export function FileDropzone({
           )}
         </div>
         <p className="max-w-full text-sm font-medium break-words text-[var(--color-text)]">
-          {loading
-            ? 'Uploading document...'
-            : fileName
-              ? fileName
-              : 'Drop your resume here, or click to browse'}
+          {loading ? labels.uploading : fileName ? fileName : labels.dropFile}
         </p>
         <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-          {fileName && !loading ? 'Click to replace. ' : ''}PDF or DOCX up to {maxMb} MB
+          {fileName && !loading ? `${labels.clickToReplace} ` : ''}
+          {labels.fileLimit(maxMb)}
         </p>
       </div>
       {error ? (

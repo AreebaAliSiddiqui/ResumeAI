@@ -237,7 +237,19 @@ runs and imports use the built-in parser.
 - **Help centre:** `/help` is public and `/app/help` is the same inside the workspace. The texts are in
   [`help.ts`](apps/web/src/lib/help.ts). Add a guide there for each new feature.
 
-### 16. Pre-commit hooks
+### 16. Languages, offline mode and accessibility
+
+- **UI text** is in [`en.json`](apps/web/src/messages/en.json), and ESLint reports text that is written
+  into the code. [`docs/i18n.md`](docs/i18n.md) explains how to add text or a language.
+- **Resumes and letters** can be written in English, German, Spanish, French, Italian, Dutch and
+  Portuguese. In other languages than English, Truth Guard checks job titles and employers with the
+  semantic check only.
+- **Installing and offline mode** need a production build. Without a connection, `/offline` opens the
+  resumes saved in the browser, read-only. They are removed on sign-out.
+- **Accessibility:** [`docs/accessibility.md`](docs/accessibility.md) has the audit, the keyboard
+  walkthrough and what is left to check by hand.
+
+### 17. Pre-commit hooks
 
 ```bash
 pre-commit install

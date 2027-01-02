@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/translate';
 import { callTailorApi } from './tailor-api';
 
 export interface AiUsage {
@@ -15,21 +16,13 @@ export interface PrivacyReport {
   sent_text: string;
 }
 
-const KIND_LABELS: Record<string, [one: string, many: string]> = {
-  person: ['name', 'names'],
-  email: ['email address', 'email addresses'],
-  phone: ['phone number', 'phone numbers'],
-  address: ['address or place', 'addresses or places'],
-  url: ['link', 'links'],
-  handle: ['username', 'usernames'],
-};
+const KINDS = ['person', 'email', 'phone', 'address', 'url', 'handle'] as const;
 
 /** Such as "2 names" and "1 email address". */
 export function describeRedactions(redactions: Record<string, number>): string[] {
-  return Object.entries(redactions).map(([kind, count]) => {
-    const [one, many] = KIND_LABELS[kind] ?? ['other detail', 'other details'];
-    return `${String(count)} ${count === 1 ? one : many}`;
-  });
+  return Object.entries(redactions).map(([kind, count]) =>
+    translate(`LibAi.hidden.${KINDS.find((known) => known === kind) ?? 'other'}`, { count }),
+  );
 }
 
 export function countRedactions(redactions: Record<string, number>): number {

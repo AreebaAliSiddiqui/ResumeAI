@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
   badgeVariants,
   Dialog,
@@ -22,6 +23,7 @@ export function PrivacyShield({
   redactions: Record<string, number>;
   loadReport: () => Promise<PrivacyReport>;
 }): React.ReactElement {
+  const t = useTranslations('PrivacyShield');
   const [report, setReport] = useState<PrivacyReport | null>(null);
   const [failed, setFailed] = useState(false);
   const count = countRedactions(redactions);
@@ -40,15 +42,15 @@ export function PrivacyShield({
         className={`${badgeVariants({ variant: 'success' })} cursor-pointer hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]`}
       >
         <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-        Privacy Shield: {count} {count === 1 ? 'detail' : 'details'} hidden
+        {t('privacyShieldCountCountHidden', { count })}
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Privacy Shield</DialogTitle>
+          <DialogTitle>{t('privacyShield')}</DialogTitle>
           <DialogDescription className="pr-6">
             {count > 0
-              ? 'These details were replaced with placeholders before anything was sent to the AI, and put back afterwards.'
-              : 'No personal details were found in this text.'}
+              ? t('theseDetailsWereReplacedWithPlaceholders')
+              : t('noPersonalDetailsWereFoundIn')}
           </DialogDescription>
         </DialogHeader>
         {count > 0 ? (
@@ -61,12 +63,12 @@ export function PrivacyShield({
           </ul>
         ) : null}
         <h3 className="mt-4 text-sm font-medium text-[var(--color-text)]">
-          What the AI received{report ? ` (${report.model})` : ''}
+          {t('whatTheAiReceivedReport', { report: report ? ` (${report.model})` : '' })}
         </h3>
         {report ? (
           <div
             role="region"
-            aria-label="Text sent to the AI"
+            aria-label={t('textSentToTheAi')}
             tabIndex={0}
             className="mt-2 max-h-[50vh] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-sm break-words whitespace-pre-wrap text-[var(--color-text)]"
           >
@@ -74,7 +76,7 @@ export function PrivacyShield({
           </div>
         ) : (
           <p role="status" className="mt-2 text-sm text-[var(--color-text-secondary)]">
-            {failed ? 'The text could not be loaded. Close this and try again.' : 'Loading...'}
+            {failed ? t('theTextCouldNotBeLoaded') : t('loading')}
           </p>
         )}
       </DialogContent>

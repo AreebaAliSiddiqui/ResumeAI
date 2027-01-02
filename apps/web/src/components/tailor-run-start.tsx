@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Button } from '@resumeai/ui';
 
 import {
@@ -13,9 +14,11 @@ import {
   type TailorTone,
 } from '@/lib/tailor-runs-api';
 import { listResumes, type ResumeSummary } from '@/lib/resumes-api';
+import { useLanguageOptions, type TailorLanguage } from '@/lib/languages';
 import { listJobs, type JobPostingSummary } from '@/lib/jobs-api';
 
 export function TailorRunStart() {
+  const t = useTranslations('TailorRunStart');
   const router = useRouter();
   const [resumes, setResumes] = useState<ResumeSummary[]>([]);
   const [jobs, setJobs] = useState<JobPostingSummary[]>([]);
@@ -24,6 +27,8 @@ export function TailorRunStart() {
   const [jobId, setJobId] = useState('');
   const [tone, setTone] = useState<TailorTone>('balanced');
   const [length, setLength] = useState<TailorLength>('same');
+  const [language, setLanguage] = useState<TailorLanguage>('auto');
+  const languages = useLanguageOptions();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +46,7 @@ export function TailorRunStart() {
         if (j[0]) setJobId(j[0].id);
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Could not load resumes or jobs.');
+          setError(err instanceof Error ? err.message : t('couldNotLoadResumesOrJobs'));
         }
       } finally {
         if (active) setLoading(false);
@@ -64,24 +69,24 @@ export function TailorRunStart() {
         job_posting_id: jobId,
         tone,
         length,
+        language,
       });
       router.push(`/app/tailor/runs/${encodeURIComponent(created.id)}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start tailor run.');
+      setError(err instanceof Error ? err.message : t('couldNotStartTailorRun'));
       setSubmitting(false);
     }
   }
 
   return (
     <section
-      aria-label="Start tailor run"
+      aria-label={t('startTailorRun')}
       className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6"
     >
       <div>
-        <h1 className="text-xl font-semibold text-[var(--color-text)]">Tailor runs</h1>
+        <h1 className="text-xl font-semibold text-[var(--color-text)]">{t('tailorRuns')}</h1>
         <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-          Pick a resume and a saved job posting to generate bullet-by-bullet proposals verified by
-          Truth Guard.
+          {t('pickAResumeAndASaved')}
         </p>
       </div>
 
@@ -101,7 +106,7 @@ export function TailorRunStart() {
         className="flex flex-col gap-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
       >
         <label className="flex flex-col gap-1 text-sm text-[var(--color-text)]">
-          Resume
+          {t('resume')}
           <select
             value={resumeId}
             onChange={(e) => {
@@ -119,7 +124,7 @@ export function TailorRunStart() {
         </label>
 
         <label className="flex flex-col gap-1 text-sm text-[var(--color-text)]">
-          Job posting
+          {t('jobPosting')}
           <select
             value={jobId}
             onChange={(e) => {
@@ -138,7 +143,7 @@ export function TailorRunStart() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm text-[var(--color-text)]">
-            Tone
+            {t('tone')}
             <select
               value={tone}
               onChange={(e) => {
@@ -146,14 +151,14 @@ export function TailorRunStart() {
               }}
               className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]"
             >
-              <option value="concise">Concise</option>
-              <option value="balanced">Balanced</option>
-              <option value="confident">Confident</option>
+              <option value="concise">{t('concise')}</option>
+              <option value="balanced">{t('balanced')}</option>
+              <option value="confident">{t('confident')}</option>
             </select>
           </label>
 
           <label className="flex flex-col gap-1 text-sm text-[var(--color-text)]">
-            Length
+            {t('length')}
             <select
               value={length}
               onChange={(e) => {
@@ -161,23 +166,47 @@ export function TailorRunStart() {
               }}
               className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]"
             >
-              <option value="shorter">Shorter</option>
-              <option value="same">Same</option>
-              <option value="longer">Longer</option>
+              <option value="shorter">{t('shorter')}</option>
+              <option value="same">{t('same')}</option>
+              <option value="longer">{t('longer')}</option>
             </select>
           </label>
         </div>
 
+        <div className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-sm text-[var(--color-text)]">
+            {t('language')}
+            <select
+              value={language}
+              onChange={(e) => {
+                setLanguage(e.target.value as TailorLanguage);
+              }}
+              aria-describedby="tailor-run-language"
+              className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]"
+            >
+              <option value="auto">{t('sameAsResume')}</option>
+              {languages.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p id="tailor-run-language" className="text-xs text-[var(--color-text-secondary)]">
+            {t('languageHint')}
+          </p>
+        </div>
+
         <div>
           <Button type="submit" disabled={loading || submitting || !resumeId || !jobId}>
-            {submitting ? 'Starting…' : 'Start tailor run'}
+            {submitting ? t('starting') : t('startTailorRun')}
           </Button>
         </div>
       </form>
 
       {runs.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold text-[var(--color-text)]">Recent runs</h2>
+          <h2 className="text-base font-semibold text-[var(--color-text)]">{t('recentRuns')}</h2>
           <ul className="flex flex-col gap-2">
             {runs.map((tr) => (
               <li
@@ -185,13 +214,16 @@ export function TailorRunStart() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm"
               >
                 <span className="text-[var(--color-text)]">
-                  {tr.tone} · {tr.length} · {tr.status}
+                  {t('runSummary', {
+                    resume: resumes.find((r) => r.id === tr.resume_id)?.title ?? t('deletedResume'),
+                    status: tr.status,
+                  })}
                 </span>
                 <Link
                   href={`/app/tailor/runs/${encodeURIComponent(tr.id)}`}
                   className="font-medium underline text-[var(--color-text)]"
                 >
-                  Open review
+                  {t('openReview')}
                 </Link>
               </li>
             ))}

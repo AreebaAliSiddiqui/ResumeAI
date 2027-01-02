@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { ArrowLeft, Check, Copy, Download, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import {
   Badge,
@@ -48,32 +50,82 @@ import {
   type LetterLength,
   type LetterTone,
 } from '@/lib/letters-api';
+import { useLanguageOptions, type OutputLanguage } from '@/lib/languages';
 import { ResumeApiError, type ResumePreview } from '@/lib/resumes-api';
 
 const KINDS: { value: LetterKind; tab: string; noun: string; about: string }[] = [
   {
     value: 'cover_letter',
-    tab: 'Cover letter',
-    noun: 'cover letter',
-    about: 'Uses the template and style of the resume you choose.',
+    get tab() {
+      return translate('JobLetters.coverLetter');
+    },
+    get noun() {
+      return translate('JobLetters.coverLetter2');
+    },
+    get about() {
+      return translate('JobLetters.usesTheTemplateAndStyleOf');
+    },
   },
   {
     value: 'linkedin',
     tab: 'LinkedIn',
-    noun: 'LinkedIn note',
-    about: 'A note for a connection request. Some LinkedIn accounts allow fewer characters.',
+    get noun() {
+      return translate('JobLetters.linkedinNote');
+    },
+    get about() {
+      return translate('JobLetters.aNoteForAConnectionRequest');
+    },
   },
-  { value: 'email', tab: 'Email', noun: 'email', about: 'A short email to the recruiter.' },
+  {
+    value: 'email',
+    get tab() {
+      return translate('JobLetters.email');
+    },
+    noun: 'email',
+    get about() {
+      return translate('JobLetters.aShortEmailToTheRecruiter');
+    },
+  },
 ];
 const TONES: { value: LetterTone; label: string }[] = [
-  { value: 'professional', label: 'Professional' },
-  { value: 'friendly', label: 'Friendly' },
-  { value: 'confident', label: 'Confident' },
+  {
+    value: 'professional',
+    get label() {
+      return translate('JobLetters.professional');
+    },
+  },
+  {
+    value: 'friendly',
+    get label() {
+      return translate('JobLetters.friendly');
+    },
+  },
+  {
+    value: 'confident',
+    get label() {
+      return translate('JobLetters.confident');
+    },
+  },
 ];
 const LENGTHS: { value: LetterLength; label: string }[] = [
-  { value: 'short', label: 'Short (about 120 words)' },
-  { value: 'medium', label: 'Medium (about 220 words)' },
-  { value: 'long', label: 'Long (about 330 words)' },
+  {
+    value: 'short',
+    get label() {
+      return translate('JobLetters.shortAbout120Words');
+    },
+  },
+  {
+    value: 'medium',
+    get label() {
+      return translate('JobLetters.mediumAbout220Words');
+    },
+  },
+  {
+    value: 'long',
+    get label() {
+      return translate('JobLetters.longAbout330Words');
+    },
+  },
 ];
 
 type Busy = 'write' | 'check' | 'delete' | 'pdf' | 'docx';
@@ -125,19 +177,22 @@ function CharacterCount({
   text: string;
   limit: number;
 }): React.ReactElement {
+  const t = useTranslations('JobLetters');
   const over = text.length - limit;
   return (
     <p
       id={id}
       className={`text-xs ${over > 0 ? 'font-medium text-[var(--color-danger)]' : 'text-[var(--color-text-secondary)]'}`}
     >
-      {text.length} of {limit} characters
-      {over > 0 ? `. Remove ${String(over)} to continue.` : ''}
+      {over > 0
+        ? t('characterCountOver', { count: text.length, limit, over })
+        : t('characterCount', { count: text.length, limit })}
     </p>
   );
 }
 
 function LetterPreview({ letter }: { letter: Letter }): React.ReactElement {
+  const t = useTranslations('JobLetters');
   const [preview, setPreview] = React.useState<ResumePreview | null>(null);
   const [failed, setFailed] = React.useState(false);
   const [pages, setPages] = React.useState(1);
@@ -155,26 +210,28 @@ function LetterPreview({ letter }: { letter: Letter }): React.ReactElement {
 
   const [html] = Object.values(preview?.pages ?? {});
   return (
-    <section aria-label="Preview" className="space-y-2">
+    <section aria-label={t('preview')} className="space-y-2">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">Preview of the saved letter</h2>
+        <h2 className="text-base font-semibold">{t('previewOfTheSavedLetter')}</h2>
         {preview ? (
-          <Badge variant="outline">{pages === 1 ? '1 page' : `About ${String(pages)} pages`}</Badge>
+          <Badge variant="outline">
+            {pages === 1 ? t('n1Page') : t('aboutPagesPages', { pages })}
+          </Badge>
         ) : null}
       </div>
       {failed ? (
-        <FormMessage tone="error">The preview could not be loaded.</FormMessage>
+        <FormMessage tone="error">{t('thePreviewCouldNotBeLoaded')}</FormMessage>
       ) : preview && html ? (
         <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] shadow-[var(--shadow-md)]">
           <ResumePageFrame
-            title="Cover letter preview"
+            title={t('coverLetterPreview')}
             html={html}
             geometry={preview}
             onPageCount={setPages}
           />
         </div>
       ) : (
-        <p className="text-sm text-[var(--color-text-secondary)]">Loading preview…</p>
+        <p className="text-sm text-[var(--color-text-secondary)]">{t('loadingPreview')}</p>
       )}
     </section>
   );
@@ -199,10 +256,13 @@ function LetterPanel({
   onUsed: () => void;
   onDirty: (dirty: boolean) => void;
 }): React.ReactElement {
+  const t = useTranslations('JobLetters');
   const firstResume = data.resumes[0]?.id ?? '';
   const [resumeId, setResumeId] = React.useState(letter?.resume_id ?? firstResume);
   const [tone, setTone] = React.useState<LetterTone>(letter?.tone ?? 'professional');
   const [length, setLength] = React.useState<LetterLength>(letter?.length ?? 'medium');
+  const [language, setLanguage] = React.useState<OutputLanguage>(letter?.language ?? 'en');
+  const languages = useLanguageOptions();
   const [subject, setSubject] = React.useState(letter?.subject ?? '');
   const [body, setBody] = React.useState(letter?.body ?? '');
   const [busy, setBusy] = React.useState<Busy | null>(null);
@@ -261,6 +321,7 @@ function LetterPanel({
         resume_id: resumeId,
         tone,
         length,
+        language,
       });
       // The first letter adds the heading, which has to be there to take the focus.
       flushSync(() => {
@@ -271,7 +332,7 @@ function LetterPanel({
       });
       resultRef.current?.focus();
     } catch (err: unknown) {
-      setError(messageOf(err, 'Could not write this. Please try again.'));
+      setError(messageOf(err, t('couldNotWriteThisPleaseTry')));
     } finally {
       setBusy(null);
       onUsed();
@@ -292,7 +353,7 @@ function LetterPanel({
       }
       onChanged(await checkLetter(letter.id));
     } catch (err: unknown) {
-      setError(messageOf(err, 'Could not check this. Please try again.'));
+      setError(messageOf(err, t('couldNotCheckThisPleaseTry')));
     } finally {
       setBusy(null);
       onUsed();
@@ -306,7 +367,7 @@ function LetterPanel({
       await deleteLetter(letter.id);
     } catch (err: unknown) {
       if (!(err instanceof ResumeApiError && err.status === 404)) {
-        setError(messageOf(err, 'Could not delete this. Please try again.'));
+        setError(messageOf(err, t('couldNotDeleteThisPleaseTry')));
         setBusy(null);
         setConfirming(null);
         return;
@@ -327,12 +388,12 @@ function LetterPanel({
     begin(format);
     try {
       const file = await exportLetter(letter.id, format, controller.signal);
-      if (!file.download_url) throw new ResumeApiError('The file is unavailable.', 503);
+      if (!file.download_url) throw new ResumeApiError(t('theFileIsUnavailable'), 503);
       startDownload(file.download_url, file.filename);
-      setNotice(`${file.filename} is ready.`);
+      setNotice(t('filenameIsReady', { filename: file.filename }));
     } catch (err: unknown) {
       if (controller.signal.aborted) return;
-      setError(messageOf(err, 'Could not export this letter. Please try again.'));
+      setError(messageOf(err, t('couldNotExportThisLetterPlease')));
     } finally {
       if (!controller.signal.aborted) setBusy(null);
     }
@@ -345,7 +406,7 @@ function LetterPanel({
       await navigator.clipboard.writeText(letter[part]);
       setCopied(part);
     } catch {
-      setError('Your browser did not allow copying. Select the text and copy it yourself.');
+      setError(t('yourBrowserDidNotAllowCopying'));
     }
   }
 
@@ -364,29 +425,31 @@ function LetterPanel({
       ) : (
         <Copy className="h-4 w-4" aria-hidden="true" />
       )}
-      {copied === part ? 'Copied' : label}
+      {copied === part ? t('copied') : label}
     </Button>
   );
 
   return (
     <div className="space-y-6">
       <section
-        aria-label="Options"
+        aria-label={t('options')}
         className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
       >
         <p className="text-sm text-[var(--color-text-secondary)]">{kind.about}</p>
-        <div className={`grid gap-4 ${isCover ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+        <div className={`grid gap-4 ${isCover ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
           <Choice
-            label="Based on resume"
+            label={t('basedOnResume')}
             value={resumeId}
             options={data.resumes.map((resume) => ({
               value: resume.id,
-              label: resume.tailored ? `${resume.title} (tailored for this job)` : resume.title,
+              label: resume.tailored
+                ? t('titleTailoredForThisJob', { title: resume.title })
+                : resume.title,
             }))}
             onChange={setResumeId}
           />
           <Choice
-            label="Tone"
+            label={t('tone')}
             value={tone}
             options={TONES}
             onChange={(value) => {
@@ -395,7 +458,7 @@ function LetterPanel({
           />
           {isCover ? (
             <Choice
-              label="Length"
+              label={t('length')}
               value={length}
               options={LENGTHS}
               onChange={(value) => {
@@ -403,6 +466,14 @@ function LetterPanel({
               }}
             />
           ) : null}
+          <Choice
+            label={t('language')}
+            value={language}
+            options={languages}
+            onChange={(value) => {
+              setLanguage(value as OutputLanguage);
+            }}
+          />
         </div>
         <Button
           ref={writeRef}
@@ -420,16 +491,16 @@ function LetterPanel({
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
           {busy === 'write'
-            ? 'Writing and checking…'
+            ? t('writingAndChecking')
             : letter
-              ? 'Write again'
-              : `Write ${kind.noun}`}
+              ? t('writeAgain')
+              : t('writeNoun', { noun: kind.noun })}
         </Button>
       </section>
 
       {letter ? (
         <section
-          aria-label={`Your ${kind.noun}`}
+          aria-label={t('yourNoun', { noun: kind.noun })}
           className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -438,46 +509,44 @@ function LetterPanel({
               tabIndex={-1}
               className="text-base font-semibold focus:outline-none"
             >
-              Your {kind.noun}
+              {t('yourNoun', { noun: kind.noun })}
             </h2>
             <div role="status">
               {dirty ? (
-                <Badge variant="warning">Edited, not checked</Badge>
+                <Badge variant="warning">{t('editedNotChecked')}</Badge>
               ) : (
                 <TruthBadge status={letter.status} />
               )}
             </div>
           </div>
           {letter.resume_id === null ? (
-            <FormMessage tone="error">
-              The resume behind this was deleted. Choose another one above and write it again.
-            </FormMessage>
+            <FormMessage tone="error">{t('theResumeBehindThisWasDeleted')}</FormMessage>
           ) : !dirty && letter.status === 'blocked' ? (
             <div className="space-y-1.5">
               <p className="text-sm">
-                Your resume does not support these parts. Change them here, or add what is true to
-                your{' '}
-                <Link
-                  href={`/app/resumes/${letter.resume_id}`}
-                  className="text-[var(--color-primary)] underline"
-                >
-                  resume
-                </Link>
-                , then check again.
+                {t.rich('yourResumeDoesNotSupportThese', {
+                  link: (chunks) => (
+                    <Link
+                      href={`/app/resumes/${letter.resume_id ?? ''}`}
+                      className="text-[var(--color-primary)] underline"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                })}
               </p>
               <TruthReasons status="blocked" flags={letter.flags} />
             </div>
           ) : !passed ? (
             <p className="text-xs text-[var(--color-text-secondary)]">
-              {isCover ? 'You can export this' : 'You can copy this'} once Truth Guard has checked
-              it against your resume.
+              {t('iscoverOnceTruthGuardHasChecked', { isCover: String(isCover) })}
             </p>
           ) : null}
 
           {kind.value === 'email' ? (
             <div className="space-y-1">
               <label htmlFor={`${ids}-subject`} className="block text-xs font-medium">
-                Subject
+                {t('subject')}
               </label>
               <Input
                 id={`${ids}-subject`}
@@ -501,7 +570,7 @@ function LetterPanel({
             <RichTextInline
               multiline
               className="[&_.ProseMirror_p+p]:mt-3"
-              ariaLabel="Cover letter"
+              ariaLabel={t('coverLetter')}
               value={body}
               onChange={(next) => {
                 edit(() => {
@@ -512,7 +581,7 @@ function LetterPanel({
           ) : (
             <div className="space-y-1">
               <label htmlFor={`${ids}-body`} className="block text-xs font-medium">
-                Message
+                {t('message')}
               </label>
               <Textarea
                 id={`${ids}-body`}
@@ -547,13 +616,13 @@ function LetterPanel({
                   }}
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  {busy === format ? 'Preparing…' : format.toUpperCase()}
+                  {busy === format ? t('preparing') : format.toUpperCase()}
                 </Button>
               ))
             ) : (
               <>
-                {copyButton('body', 'Copy message')}
-                {kind.value === 'email' ? copyButton('subject', 'Copy subject') : null}
+                {copyButton('body', t('copyMessage'))}
+                {kind.value === 'email' ? copyButton('subject', t('copySubject')) : null}
               </>
             )}
             {passed || letter.resume_id === null ? null : (
@@ -567,7 +636,7 @@ function LetterPanel({
                 }}
               >
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                {busy === 'check' ? 'Checking…' : dirty ? 'Save and check' : 'Check again'}
+                {busy === 'check' ? t('checking') : dirty ? t('saveAndCheck') : t('checkAgain')}
               </Button>
             )}
             <Button
@@ -575,7 +644,7 @@ function LetterPanel({
               size="sm"
               variant="ghost"
               className="ml-auto"
-              aria-label={`Delete ${kind.noun}`}
+              aria-label={t('deleteNoun', { noun: kind.noun })}
               aria-disabled={busy !== null}
               onClick={(event) => {
                 if (busy) return;
@@ -614,12 +683,12 @@ function LetterPanel({
         >
           <DialogHeader className="pr-8">
             <DialogTitle>
-              {confirming === 'delete' ? `Delete this ${kind.noun}?` : `Replace this ${kind.noun}?`}
+              {confirming === 'delete'
+                ? t('deleteThisNoun', { noun: kind.noun })
+                : t('replaceThisNoun', { noun: kind.noun })}
             </DialogTitle>
             <DialogDescription>
-              {confirming === 'delete'
-                ? 'This cannot be undone.'
-                : 'A new one is written, and your current text and edits are lost. This uses one AI run.'}
+              {confirming === 'delete' ? t('thisCannotBeUndone') : t('aNewOneIsWrittenAnd')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -629,7 +698,7 @@ function LetterPanel({
                 if (!busy) setConfirming(null);
               }}
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               variant={confirming === 'delete' ? 'destructive' : 'primary'}
@@ -645,9 +714,9 @@ function LetterPanel({
             >
               {confirming === 'delete'
                 ? busy === 'delete'
-                  ? 'Deleting…'
-                  : 'Delete'
-                : 'Write again'}
+                  ? t('deleting')
+                  : t('delete')
+                : t('writeAgain')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -657,6 +726,7 @@ function LetterPanel({
 }
 
 export function JobLetters({ jobId }: { jobId: string }): React.ReactElement {
+  const t = useTranslations('JobLetters');
   const [data, setData] = React.useState<Letters | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [dirtyKinds, setDirtyKinds] = React.useState<LetterKind[]>([]);
@@ -669,7 +739,7 @@ export function JobLetters({ jobId }: { jobId: string }): React.ReactElement {
       // A second load, such as in development, must not replace text that is being edited.
       setData((prev) => prev ?? loaded);
     } catch (err: unknown) {
-      setLoadError(messageOf(err, 'Could not load your letters.'));
+      setLoadError(messageOf(err, t('couldNotLoadYourLetters')));
     }
   }, [jobId]);
 
@@ -724,16 +794,16 @@ export function JobLetters({ jobId }: { jobId: string }): React.ReactElement {
         <Link
           href="/app/jobs"
           onClick={(event) => {
-            if (hasEdits && !window.confirm('Leave without saving your edits?')) {
+            if (hasEdits && !window.confirm(t('leaveWithoutSavingYourEdits'))) {
               event.preventDefault();
             }
           }}
           className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to Jobs
+          {t('backToJobs')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Cover Letter &amp; Messages</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('coverLetterMessages')}</h1>
         {data ? (
           <p className="mt-1 text-sm text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
             {data.job_company ? `${data.job_title} · ${data.job_company}` : data.job_title}
@@ -751,27 +821,28 @@ export function JobLetters({ jobId }: { jobId: string }): React.ReactElement {
               void load();
             }}
           >
-            Try again
+            {t('tryAgain')}
           </Button>
         </div>
       ) : !data ? (
-        <p className="text-sm text-[var(--color-text-secondary)]">Loading your letters…</p>
+        <p className="text-sm text-[var(--color-text-secondary)]">{t('loadingYourLetters')}</p>
       ) : (
         <>
           <div className="space-y-1">
             <p className="text-sm text-[var(--color-text-secondary)]">
-              Everything is written only from your resume. Truth Guard has to pass it before you can
-              use it.
+              {t('everythingIsWrittenOnlyFromYour')}
             </p>
             <AiUsageNote usage={usage} />
           </div>
           {data.resumes.length === 0 ? (
             <FormMessage tone="error">
-              You have no resume yet.{' '}
-              <Link href="/app/resumes" className="underline">
-                Add one
-              </Link>{' '}
-              to write from.
+              {t.rich('youHaveNoResumeYetAdd', {
+                link: (chunks) => (
+                  <Link href="/app/resumes" className="underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </FormMessage>
           ) : null}
           <Tabs defaultValue="cover_letter">

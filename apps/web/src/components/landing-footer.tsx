@@ -1,9 +1,11 @@
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Mail } from 'lucide-react';
 import { BrandLogo } from '@resumeai/ui/brand-logo';
 
 export function LandingFooter(): React.ReactElement {
+  const t = useTranslations('LandingFooter');
   return (
     <footer className="bg-[var(--color-forest)] text-[var(--color-forest-text)]">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
@@ -12,38 +14,38 @@ export function LandingFooter(): React.ReactElement {
             <BrandLogo tone="light" />
           </Link>
           <p className="mt-2.5 text-sm text-[var(--color-forest-text-muted)]">
-            Work Smarter. Work Better.
+            {t('workSmarterWorkBetter')}
           </p>
         </div>
 
         <nav
-          aria-label="Footer"
+          aria-label={t('footer')}
           className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[var(--color-forest-text-muted)]"
         >
           <a href="#features" className="transition-colors hover:text-[var(--color-forest-text)]">
-            Features
+            {t('features')}
           </a>
           <Link href="/help" className="transition-colors hover:text-[var(--color-forest-text)]">
-            Help
+            {t('help')}
           </Link>
           <Link href="/privacy" className="transition-colors hover:text-[var(--color-forest-text)]">
-            Privacy
+            {t('privacy')}
           </Link>
           <Link href="/terms" className="transition-colors hover:text-[var(--color-forest-text)]">
-            Terms
+            {t('terms')}
           </Link>
           <a
             href="mailto:support@tailor.example.com"
             className="transition-colors hover:text-[var(--color-forest-text)]"
           >
-            Contact
+            {t('contact')}
           </a>
         </nav>
 
         <div className="flex items-center gap-3">
           <a
             href="https://github.com/AreebaAliSiddiqui/ResumeAI"
-            aria-label="Tailor on GitHub"
+            aria-label={t('tailorOnGithub')}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-[var(--color-forest-text-muted)] transition-colors hover:border-white/50 hover:text-white"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
@@ -52,7 +54,7 @@ export function LandingFooter(): React.ReactElement {
           </a>
           <a
             href="#features"
-            aria-label="Tailor on X"
+            aria-label={t('tailorOnX')}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-[var(--color-forest-text-muted)] transition-colors hover:border-white/50 hover:text-white"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
@@ -61,7 +63,7 @@ export function LandingFooter(): React.ReactElement {
           </a>
           <a
             href="mailto:support@tailor.example.com"
-            aria-label="Email Tailor"
+            aria-label={t('emailTailor')}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-[var(--color-forest-text-muted)] transition-colors hover:border-white/50 hover:text-white"
           >
             <Mail className="h-4 w-4" aria-hidden="true" />

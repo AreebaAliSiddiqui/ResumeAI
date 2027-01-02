@@ -123,6 +123,23 @@ def test_success_saves_proposals_flags_and_marks_completed(monkeypatch: Any) -> 
     assert b1_prop["semantic_status"] == "passed"
 
 
+def test_german_proposals_are_checked_as_german() -> None:
+    proposals = [
+        {
+            "target_id": "basics.summary",
+            "proposed_text": "Entwicklerin mit Python.",
+            "rationale": "",
+        },
+        {"target_id": "b1", "proposed_text": "Wartezeit um 50 Prozent gesenkt.", "rationale": ""},
+    ]
+    provider = _SequenceProvider([json.dumps({"proposals": proposals}), *['{"flags": []}'] * 2])
+    row = {**_sample_row(), "language": "de"}
+    saved, *_ = execute_tailor_run(row, LlmGateway([provider]))
+    by_id = {proposal["target_id"]: proposal["flags"] for proposal in saved}
+    assert by_id["basics.summary"] == []
+    assert [flag["kind"] for flag in by_id["b1"]] == ["number"]  # type: ignore[attr-defined]
+
+
 def test_bad_or_unknown_target_ids_rejected_and_refunded(monkeypatch: Any) -> None:
     row = _sample_row()
     bad_reply = json.dumps(

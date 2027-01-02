@@ -35,6 +35,9 @@ class TailorRun(UUIDTimestampMixin, UserOwnedMixin, Base):
     length: Mapped[str] = mapped_column(
         String(32), nullable=False, default="same", server_default="same"
     )
+    language: Mapped[str] = mapped_column(
+        String(8), nullable=False, default="auto", server_default="auto"
+    )
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="queued", server_default="queued", index=True
     )

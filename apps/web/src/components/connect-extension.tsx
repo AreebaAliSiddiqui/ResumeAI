@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Button } from '@resumeai/ui';
 import * as React from 'react';
 
@@ -18,6 +19,7 @@ export function ConnectExtension({
   challenge,
   email,
 }: ConnectExtensionProps): React.ReactElement {
+  const t = useTranslations('ConnectExtension');
   const [status, setStatus] = React.useState<'idle' | 'connecting' | 'connected'>('idle');
   const [error, setError] = React.useState<string | null>(null);
 
@@ -30,7 +32,7 @@ export function ConnectExtension({
       window.location.replace(`#${new URLSearchParams({ state, code }).toString()}`);
       setStatus('connected');
     } catch (err: unknown) {
-      setError(err instanceof ResumeApiError ? err.message : 'Could not connect. Try again.');
+      setError(err instanceof ResumeApiError ? err.message : t('couldNotConnectTryAgain'));
       setStatus('idle');
     }
   }
@@ -39,26 +41,24 @@ export function ConnectExtension({
     <div className="space-y-6 text-center">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-          Connect Firefox
+          {t('connectFirefox')}
         </h1>
         <p className="mt-1.5 text-sm text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
-          Let the Tailor extension in this browser save jobs to{' '}
-          <span className="font-medium text-[var(--color-text)]">{email}</span>.
+          {t.rich('letTheTailorExtensionInThis', {
+            span: (chunks) => (
+              <span className="font-medium text-[var(--color-text)]">{chunks}</span>
+            ),
+            email,
+          })}
         </p>
       </div>
-      <p className="text-sm text-[var(--color-text-secondary)]">
-        It can only add jobs. It cannot read your resumes or saved jobs. The connection ends after 7
-        days, and you can end it sooner in Settings, under Active Sessions.
-      </p>
+      <p className="text-sm text-[var(--color-text-secondary)]">{t('itCanOnlyAddJobsIt')}</p>
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
       {status === 'connected' ? (
-        <FormMessage tone="success">
-          Connected. Your job is being saved and opens here. If nothing happens, click the Tailor
-          icon in the toolbar to see why.
-        </FormMessage>
+        <FormMessage tone="success">{t('connectedYourJobIsBeingSaved')}</FormMessage>
       ) : (
         <Button className="w-full" loading={status === 'connecting'} onClick={() => void connect()}>
-          Connect Firefox
+          {t('connectFirefox')}
         </Button>
       )}
     </div>

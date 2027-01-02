@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
   Button,
   Dialog,
@@ -25,6 +26,7 @@ export function DeleteAccountModal({
   onOpenChange,
   onConfirmDelete,
 }: DeleteAccountModalProps) {
+  const t = useTranslations('DeleteAccountModal');
   const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -39,7 +41,7 @@ export function DeleteAccountModal({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (confirmation !== 'DELETE') {
-      setError('Type DELETE to confirm account deletion.');
+      setError(t('typeDeleteToConfirmAccountDeletion'));
       return;
     }
     setError(null);
@@ -48,9 +50,7 @@ export function DeleteAccountModal({
       await onConfirmDelete();
       onOpenChange(false);
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : 'Failed to delete account. Please try again.',
-      );
+      setError(cause instanceof Error ? cause.message : t('failedToDeleteAccountPleaseTry'));
     } finally {
       setDeleting(false);
     }
@@ -63,16 +63,16 @@ export function DeleteAccountModal({
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-warning-soft)] text-[var(--color-warning)]">
             <AlertTriangle className="h-6 w-6" />
           </div>
-          <DialogTitle>Delete Account</DialogTitle>
-          <DialogDescription>
-            This action is irreversible. All your data will be permanently deleted.
-          </DialogDescription>
+          <DialogTitle>{t('deleteAccount')}</DialogTitle>
+          <DialogDescription>{t('thisActionIsIrreversibleAllYour')}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>
             <label htmlFor="delete-confirm-input" className="mb-1.5 block text-xs font-medium">
-              Type <span className="font-mono font-semibold">DELETE</span> to confirm:
+              {t.rich('typeDeleteToConfirm', {
+                span: (chunks) => <span className="font-mono font-semibold">{chunks}</span>,
+              })}
             </label>
             <Input
               id="delete-confirm-input"
@@ -95,7 +95,7 @@ export function DeleteAccountModal({
             disabled={deleting || confirmation !== 'DELETE'}
             className="w-full justify-center"
           >
-            {deleting ? 'Deleting Account...' : 'Delete Account'}
+            {deleting ? t('deletingAccount') : t('deleteAccount')}
           </Button>
         </form>
       </DialogContent>

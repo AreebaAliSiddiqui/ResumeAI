@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { ArrowDown, ArrowUp, ArrowUpDown, Trash2 } from 'lucide-react';
 import { Badge, Button } from '@resumeai/ui';
 
@@ -16,12 +18,42 @@ import type { ApplicationStatus, ApplicationSummary } from '@/lib/applications-a
 import { StatusSelect } from './status-select';
 
 const COLUMNS: { key: SortKey; label: string }[] = [
-  { key: 'job', label: 'Job' },
-  { key: 'status', label: 'Status' },
-  { key: 'applied', label: 'Applied' },
-  { key: 'follow_up', label: 'Follow-up' },
-  { key: 'salary', label: 'Salary' },
-  { key: 'updated', label: 'Updated' },
+  {
+    key: 'job',
+    get label() {
+      return translate('ApplicationsList.job');
+    },
+  },
+  {
+    key: 'status',
+    get label() {
+      return translate('ApplicationsList.status');
+    },
+  },
+  {
+    key: 'applied',
+    get label() {
+      return translate('ApplicationsList.applied');
+    },
+  },
+  {
+    key: 'follow_up',
+    get label() {
+      return translate('ApplicationsList.followUp');
+    },
+  },
+  {
+    key: 'salary',
+    get label() {
+      return translate('ApplicationsList.salary');
+    },
+  },
+  {
+    key: 'updated',
+    get label() {
+      return translate('ApplicationsList.updated');
+    },
+  },
 ];
 /** Dates and salaries are most useful from the newest and the highest. */
 const DESCENDING_FIRST: SortKey[] = ['applied', 'salary', 'updated'];
@@ -45,10 +77,11 @@ export function ApplicationList({
   onMove: (item: ApplicationSummary, status: ApplicationStatus) => void;
   onDelete: (item: ApplicationSummary) => void;
 }): React.ReactElement {
+  const t = useTranslations('ApplicationsList');
   return (
     <div
       role="region"
-      aria-label="Applications table"
+      aria-label={t('applicationsTable')}
       tabIndex={0}
       className="relative overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
     >
@@ -82,7 +115,7 @@ export function ApplicationList({
               );
             })}
             <th scope="col" className="px-4 py-2">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t('actions')}</span>
             </th>
           </tr>
         </thead>
@@ -112,7 +145,7 @@ export function ApplicationList({
               <td className="px-4 py-3">
                 <StatusSelect
                   value={item.status}
-                  label={`Status of ${item.job_title}`}
+                  label={t('statusOfJobtitle', { jobTitle: item.job_title })}
                   disabled={busyIds.has(item.id)}
                   className="h-9 w-32"
                   onChange={(status) => {
@@ -127,7 +160,9 @@ export function ApplicationList({
                 {item.follow_up_on === null ? (
                   '–'
                 ) : isFollowUpDue(item, today) ? (
-                  <Badge variant="warning">Due: {formatDay(item.follow_up_on)}</Badge>
+                  <Badge variant="warning">
+                    {t('dueFollowupon', { followUpOn: formatDay(item.follow_up_on) })}
+                  </Badge>
                 ) : (
                   formatDay(item.follow_up_on)
                 )}
@@ -140,7 +175,7 @@ export function ApplicationList({
                 <Button
                   size="icon"
                   variant="ghost"
-                  aria-label={`Delete ${item.job_title}`}
+                  aria-label={t('deleteJobtitle', { jobTitle: item.job_title })}
                   disabled={busyIds.has(item.id)}
                   onClick={() => {
                     onDelete(item);

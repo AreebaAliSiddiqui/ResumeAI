@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/translate';
 import { API_BASE, requestJson } from './resumes-api';
 
 export interface AppNotification {
@@ -58,7 +59,7 @@ export async function unsubscribe(token: string): Promise<void> {
   if (response.ok) return;
   throw new Error(
     response.status === 400 || response.status === 422
-      ? 'This unsubscribe link is not valid. Turn the emails off in your settings instead.'
-      : 'Could not unsubscribe you. Please try again.',
+      ? translate('LibNotificationsApi.thisUnsubscribeLinkIsNotValid')
+      : translate('LibNotificationsApi.couldNotUnsubscribeYouPleaseTry'),
   );
 }

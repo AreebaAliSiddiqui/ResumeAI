@@ -1,5 +1,7 @@
 'use client';
 
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { Badge, Button, Input, Tabs, TabsContent, TabsList, TabsTrigger } from '@resumeai/ui';
 import {
   CheckCircle2,
@@ -24,6 +26,7 @@ import { TwoFactorManageModal } from '@/components/two-factor-manage-modal';
 import { TwoFactorSetupModal } from '@/components/two-factor-setup-modal';
 import { getInitial } from '@/components/user-menu';
 import { authClient } from '@/lib/auth-client';
+import { clearOfflineResumes } from '@/lib/offline-resumes';
 import { describeDevice, describeIpAddress } from '@/lib/device';
 
 const SETTINGS_TABS = [
@@ -54,7 +57,7 @@ async function requestAccountApi(path: string, init: RequestInit): Promise<void>
   const response = await fetch(`/api/account${path}`, init);
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? 'Something went wrong. Please try again.');
+    throw new Error(body?.message ?? translate('PageAppSettings.somethingWentWrongPleaseTryAgain'));
   }
 }
 
@@ -63,6 +66,7 @@ function StatusMessage({ message }: { message: Message | null }) {
 }
 
 function AccountSettingsContent() {
+  const t = useTranslations('PageAppSettings');
   const requestedTab = useSearchParams().get('tab') ?? '';
   const activeTab = SETTINGS_TABS.includes(requestedTab) ? requestedTab : 'profile';
   const { data: sessionData, refetch } = authClient.useSession();
@@ -95,7 +99,7 @@ function AccountSettingsContent() {
   const loadSessions = useCallback(async () => {
     const res = await authClient.listSessions();
     if (res.error) {
-      setSessionsError(res.error.message || 'Unable to load your sessions.');
+      setSessionsError(res.error.message || t('unableToLoadYourSessions'));
       return;
     }
     setSessionsError(null);
@@ -131,7 +135,7 @@ function AccountSettingsContent() {
     e.preventDefault();
     const name = fullName.trim();
     if (!name) {
-      setProfileMessage({ tone: 'error', text: 'Enter your name.' });
+      setProfileMessage({ tone: 'error', text: t('enterYourName') });
       return;
     }
     setProfileMessage(null);
@@ -140,8 +144,8 @@ function AccountSettingsContent() {
     setPending(null);
     setProfileMessage(
       res.error
-        ? { tone: 'error', text: res.error.message || 'Failed to update profile.' }
-        : { tone: 'success', text: 'Profile updated.' },
+        ? { tone: 'error', text: res.error.message || t('failedToUpdateProfile') }
+        : { tone: 'success', text: t('profileUpdated') },
     );
   }
 
@@ -158,7 +162,7 @@ function AccountSettingsContent() {
     if (res.error) {
       setPasswordMessage({
         tone: 'error',
-        text: res.error.message || 'Unable to change password.',
+        text: res.error.message || t('unableToChangePassword'),
       });
       return;
     }
@@ -166,7 +170,7 @@ function AccountSettingsContent() {
     setNewPassword('');
     setPasswordMessage({
       tone: 'success',
-      text: 'Password updated. Your other devices and the Firefox extension were signed out.',
+      text: t('passwordUpdatedYourOtherDevicesAnd'),
     });
     void refetch();
   }
@@ -177,7 +181,7 @@ function AccountSettingsContent() {
     const res = await authClient.revokeSession({ token: target.token });
     setPending(null);
     if (res.error) {
-      setSessionsError(res.error.message || 'Unable to revoke that session.');
+      setSessionsError(res.error.message || t('unableToRevokeThatSession'));
       return;
     }
     await loadSessions();
@@ -190,12 +194,12 @@ function AccountSettingsContent() {
       await requestAccountApi('/export', { method: 'POST' });
       setExportMessage({
         tone: 'success',
-        text: 'Export started. We will email you a download link when it is ready.',
+        text: t('exportStartedWeWillEmailYou'),
       });
     } catch (error) {
       setExportMessage({
         tone: 'error',
-        text: error instanceof Error ? error.message : 'Unable to request an export.',
+        text: error instanceof Error ? error.message : t('unableToRequestAnExport'),
       });
     } finally {
       setPending(null);
@@ -209,6 +213,7 @@ function AccountSettingsContent() {
       body: JSON.stringify({ confirmation: 'DELETE' }),
     });
     // The account is gone; this only clears the browser's cookies.
+    await clearOfflineResumes();
     await authClient.signOut().catch(() => undefined);
     window.location.assign('/');
   }
@@ -229,10 +234,10 @@ function AccountSettingsContent() {
       <div className="mx-auto max-w-5xl space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-            Account Settings
+            {t('accountSettings')}
           </h1>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-            Manage your account, security, and preferences.
+            {t('manageYourAccountSecurityAndPreferences')}
           </p>
         </div>
 
@@ -245,13 +250,13 @@ function AccountSettingsContent() {
           className="w-full"
         >
           <TabsList className="flex h-auto flex-wrap justify-start gap-1">
-            <TabsTrigger value="profile">Profile</TabsTrigger>
-            <TabsTrigger value="linked">Linked Sign-Ins</TabsTrigger>
-            <TabsTrigger value="password">Change Password</TabsTrigger>
-            <TabsTrigger value="2fa">2FA</TabsTrigger>
-            <TabsTrigger value="sessions">Active Sessions</TabsTrigger>
-            <TabsTrigger value="notifications">Notifications</TabsTrigger>
-            <TabsTrigger value="export">Export My Data</TabsTrigger>
+            <TabsTrigger value="profile">{t('profile')}</TabsTrigger>
+            <TabsTrigger value="linked">{t('linkedSignIns')}</TabsTrigger>
+            <TabsTrigger value="password">{t('changePassword')}</TabsTrigger>
+            <TabsTrigger value="2fa">{t('n2fa')}</TabsTrigger>
+            <TabsTrigger value="sessions">{t('activeSessions')}</TabsTrigger>
+            <TabsTrigger value="notifications">{t('notifications')}</TabsTrigger>
+            <TabsTrigger value="export">{t('exportMyData')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile" className="mt-6 space-y-6">
@@ -270,7 +275,9 @@ function AccountSettingsContent() {
 
               <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
                 <div>
-                  <p className="text-sm font-semibold text-[var(--color-text)]">2FA Status</p>
+                  <p className="text-sm font-semibold text-[var(--color-text)]">
+                    {t('n2faStatus')}
+                  </p>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]">
                     {twoFactorEnabled ? (
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--color-success)]" />
@@ -278,8 +285,8 @@ function AccountSettingsContent() {
                       <CircleOff className="h-4 w-4 shrink-0" />
                     )}
                     {twoFactorEnabled
-                      ? 'Two-factor authentication is enabled'
-                      : 'Two-factor authentication is off'}
+                      ? t('twoFactorAuthenticationIsEnabled')
+                      : t('twoFactorAuthenticationIsOff')}
                   </p>
                 </div>
                 <Button
@@ -292,7 +299,7 @@ function AccountSettingsContent() {
                     openTwoFactor();
                   }}
                 >
-                  {twoFactorEnabled ? 'Manage' : 'Enable 2FA'}
+                  {twoFactorEnabled ? t('manage') : t('enable2fa')}
                 </Button>
               </div>
             </div>
@@ -301,11 +308,11 @@ function AccountSettingsContent() {
               onSubmit={(e) => void handleSaveProfile(e)}
               className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6"
             >
-              <h2 className="text-base font-semibold">Profile Details</h2>
+              <h2 className="text-base font-semibold">{t('profileDetails')}</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="settings-name" className="mb-1.5 block text-xs font-medium">
-                    Full Name
+                    {t('fullName')}
                   </label>
                   <Input
                     id="settings-name"
@@ -313,7 +320,7 @@ function AccountSettingsContent() {
                     onChange={(e) => {
                       setFullName(e.target.value);
                     }}
-                    placeholder="Your name"
+                    placeholder={t('yourName')}
                     autoComplete="name"
                     maxLength={255}
                     required
@@ -321,14 +328,14 @@ function AccountSettingsContent() {
                 </div>
                 <div>
                   <label htmlFor="settings-email" className="mb-1.5 block text-xs font-medium">
-                    Email
+                    {t('email')}
                   </label>
                   <Input id="settings-email" value={displayEmail} disabled />
                 </div>
               </div>
               <StatusMessage message={profileMessage} />
               <Button type="submit" size="sm" loading={pending === 'profile'}>
-                Save Profile
+                {t('saveProfile')}
               </Button>
             </form>
 
@@ -336,10 +343,10 @@ function AccountSettingsContent() {
               <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <h2 className="text-base font-semibold text-[var(--color-danger)]">
-                    Danger Zone
+                    {t('dangerZone')}
                   </h2>
                   <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                    Permanently remove your account, sessions, and all uploaded files.
+                    {t('permanentlyRemoveYourAccountSessionsAnd')}
                   </p>
                 </div>
                 <Button
@@ -352,7 +359,7 @@ function AccountSettingsContent() {
                   className="shrink-0 gap-1.5"
                 >
                   <Trash2 className="h-4 w-4" />
-                  Delete Account
+                  {t('deleteAccount')}
                 </Button>
               </div>
             </div>
@@ -362,11 +369,10 @@ function AccountSettingsContent() {
             <div className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
               <div className="flex items-center gap-2">
                 <Link2 className="h-4 w-4 text-[var(--color-primary)]" />
-                <h2 className="text-base font-semibold">Linked Sign-Ins</h2>
+                <h2 className="text-base font-semibold">{t('linkedSignIns')}</h2>
               </div>
               <p className="text-sm text-[var(--color-text-secondary)]">
-                Connect Google or GitHub to sign in faster. Matching verified emails are linked
-                automatically.
+                {t('connectGoogleOrGithubToSign')}
               </p>
               <LinkedSignIns accounts={accounts} onChange={loadAccounts} />
             </div>
@@ -379,23 +385,25 @@ function AccountSettingsContent() {
             >
               <div className="flex items-center gap-2">
                 <KeyRound className="h-4 w-4 text-[var(--color-primary)]" />
-                <h2 className="text-base font-semibold">Change Password</h2>
+                <h2 className="text-base font-semibold">{t('changePassword')}</h2>
               </div>
               {hasPassword ? null : (
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  You sign in without a password.{' '}
-                  <Link
-                    href="/forgot-password"
-                    className="font-medium text-[var(--color-primary)] underline"
-                  >
-                    Email yourself a link to set one
-                  </Link>
-                  .
+                  {t.rich('youSignInWithoutAPassword', {
+                    link: (chunks) => (
+                      <Link
+                        href="/forgot-password"
+                        className="font-medium text-[var(--color-primary)] underline"
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
                 </p>
               )}
               <div>
                 <label htmlFor="current-pw" className="mb-1.5 block text-xs font-medium">
-                  Current Password
+                  {t('currentPassword')}
                 </label>
                 <Input
                   id="current-pw"
@@ -411,13 +419,13 @@ function AccountSettingsContent() {
               </div>
               <div>
                 <label htmlFor="new-pw" className="mb-1.5 block text-xs font-medium">
-                  New Password
+                  {t('newPassword')}
                 </label>
                 <Input
                   id="new-pw"
                   type="password"
                   autoComplete="new-password"
-                  placeholder="At least 8 characters"
+                  placeholder={t('atLeast8Characters')}
                   required
                   disabled={!hasPassword}
                   minLength={8}
@@ -434,7 +442,7 @@ function AccountSettingsContent() {
                 loading={pending === 'password'}
                 disabled={!hasPassword}
               >
-                Update Password
+                {t('updatePassword')}
               </Button>
             </form>
           </TabsContent>
@@ -445,19 +453,19 @@ function AccountSettingsContent() {
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--color-primary)]" />
                   <div>
-                    <h2 className="text-base font-semibold">Two-Factor Authentication</h2>
+                    <h2 className="text-base font-semibold">{t('twoFactorAuthentication')}</h2>
                     <p className="text-xs text-[var(--color-text-secondary)]">
-                      Protect your account with a TOTP authenticator app and backup codes.
+                      {t('protectYourAccountWithATotp')}
                     </p>
                   </div>
                 </div>
                 <Badge variant={twoFactorEnabled ? 'success' : 'default'}>
-                  {twoFactorEnabled ? 'Enabled' : 'Disabled'}
+                  {twoFactorEnabled ? t('enabled') : t('disabled')}
                 </Badge>
               </div>
               {hasPassword ? null : (
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  2FA protects password sign-in. Set a password first, from the Change Password tab.
+                  {t('n2faProtectsPasswordSignInSet')}
                 </p>
               )}
               <Button
@@ -468,7 +476,7 @@ function AccountSettingsContent() {
                   openTwoFactor();
                 }}
               >
-                {twoFactorEnabled ? 'Manage 2FA' : 'Set up 2FA'}
+                {twoFactorEnabled ? t('manage2fa') : t('setUp2fa')}
               </Button>
             </div>
           </TabsContent>
@@ -477,24 +485,26 @@ function AccountSettingsContent() {
             <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
               <div className="mb-4 flex items-center gap-2">
                 <Monitor className="h-4 w-4 text-[var(--color-primary)]" />
-                <h2 className="text-base font-semibold">Active Sessions</h2>
+                <h2 className="text-base font-semibold">{t('activeSessions')}</h2>
               </div>
               {sessionsError ? <FormMessage tone="error">{sessionsError}</FormMessage> : null}
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-[var(--color-border)] text-xs text-[var(--color-text-secondary)]">
-                      <th className="py-2 pr-4 font-medium">Device</th>
-                      <th className="hidden py-2 pr-4 font-medium sm:table-cell">IP Address</th>
-                      <th className="py-2 pr-4 font-medium">Last Active</th>
-                      <th className="py-2 text-right font-medium">Action</th>
+                      <th className="py-2 pr-4 font-medium">{t('device')}</th>
+                      <th className="hidden py-2 pr-4 font-medium sm:table-cell">
+                        {t('ipAddress')}
+                      </th>
+                      <th className="py-2 pr-4 font-medium">{t('lastActive')}</th>
+                      <th className="py-2 text-right font-medium">{t('action')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {sessions === null || sessions.length === 0 ? (
                       <tr>
                         <td colSpan={4} className="py-4 text-xs text-[var(--color-text-secondary)]">
-                          {sessions === null ? 'Loading sessions...' : 'No active sessions found.'}
+                          {sessions === null ? t('loadingSessions') : t('noActiveSessionsFound')}
                         </td>
                       </tr>
                     ) : (
@@ -516,7 +526,7 @@ function AccountSettingsContent() {
                               loading={pending === s.id}
                               onClick={() => void handleRevokeSession(s)}
                             >
-                              {s.current ? 'Current' : 'Revoke'}
+                              {s.current ? t('current') : t('revoke')}
                             </Button>
                           </td>
                         </tr>
@@ -537,11 +547,10 @@ function AccountSettingsContent() {
             <div className="space-y-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
               <div className="flex items-center gap-2">
                 <Download className="h-4 w-4 text-[var(--color-primary)]" />
-                <h2 className="text-base font-semibold">Export My Data</h2>
+                <h2 className="text-base font-semibold">{t('exportMyData')}</h2>
               </div>
               <p className="text-sm text-[var(--color-text-secondary)]">
-                Get a ZIP archive of your profile, uploaded files, sessions, and account activity.
-                We email a download link that works for 24 hours.
+                {t('getAZipArchiveOfYour')}
               </p>
               <StatusMessage message={exportMessage} />
               <Button
@@ -550,7 +559,7 @@ function AccountSettingsContent() {
                 loading={pending === 'export'}
                 onClick={() => void handleExportData()}
               >
-                Request Data Export ZIP
+                {t('requestDataExportZip')}
               </Button>
             </div>
           </TabsContent>

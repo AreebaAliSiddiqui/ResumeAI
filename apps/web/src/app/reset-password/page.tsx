@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Button, Input } from '@resumeai/ui';
 import { ArrowRight, Eye, EyeOff, Lock } from 'lucide-react';
 import Link from 'next/link';
@@ -12,6 +13,7 @@ import { startNavigationProgress } from '@/components/navigation-progress';
 import { authClient } from '@/lib/auth-client';
 
 function ResetPasswordContent() {
+  const t = useTranslations('PageResetPassword');
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token') || '';
@@ -26,7 +28,7 @@ function ResetPasswordContent() {
     e.preventDefault();
     setError(null);
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError(t('passwordsDoNotMatch'));
       return;
     }
     setSubmitting(true);
@@ -36,13 +38,13 @@ function ResetPasswordContent() {
         token,
       });
       if (result.error) {
-        setError(result.error.message || 'Unable to reset password.');
+        setError(result.error.message || t('unableToResetPassword'));
         return;
       }
       startNavigationProgress();
       router.push('/sign-in?reset=1');
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError(t('somethingWentWrongPleaseTryAgain'));
     } finally {
       setSubmitting(false);
     }
@@ -53,19 +55,17 @@ function ResetPasswordContent() {
       <AuthLayout>
         <div className="space-y-5 text-center">
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-            Reset link expired
+            {t('resetLinkExpired')}
           </h1>
-          <FormMessage tone="error">
-            This password reset link has expired or was already used.
-          </FormMessage>
+          <FormMessage tone="error">{t('thisPasswordResetLinkHasExpired')}</FormMessage>
           <Button asChild className="w-full">
-            <Link href="/forgot-password">Request a new link</Link>
+            <Link href="/forgot-password">{t('requestANewLink')}</Link>
           </Button>
           <Link
             href="/sign-in"
             className="inline-block text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
           >
-            Back to Sign In
+            {t('backToSignIn')}
           </Link>
         </div>
       </AuthLayout>
@@ -80,17 +80,17 @@ function ResetPasswordContent() {
             <Lock className="h-5 w-5" />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-            Create new password
+            {t('createNewPassword')}
           </h1>
           <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">
-            Enter a new password to continue.
+            {t('enterANewPasswordToContinue')}
           </p>
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>
             <label htmlFor="reset-password" className="mb-1.5 block text-xs font-medium">
-              New password
+              {t('newPassword')}
             </label>
             <div className="relative">
               <Input
@@ -99,7 +99,7 @@ function ResetPasswordContent() {
                 required
                 minLength={8}
                 autoComplete="new-password"
-                placeholder="At least 8 characters"
+                placeholder={t('atLeast8Characters')}
                 value={newPassword}
                 onChange={(e) => {
                   setNewPassword(e.target.value);
@@ -111,7 +111,7 @@ function ResetPasswordContent() {
                 onClick={() => {
                   setShowNew((prev) => !prev);
                 }}
-                aria-label={showNew ? 'Hide password' : 'Show password'}
+                aria-label={showNew ? t('hidePassword') : t('showPassword')}
                 className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
               >
                 {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -121,7 +121,7 @@ function ResetPasswordContent() {
 
           <div>
             <label htmlFor="reset-confirm-password" className="mb-1.5 block text-xs font-medium">
-              Confirm password
+              {t('confirmPassword')}
             </label>
             <div className="relative">
               <Input
@@ -130,7 +130,7 @@ function ResetPasswordContent() {
                 required
                 minLength={8}
                 autoComplete="new-password"
-                placeholder="Re-enter new password"
+                placeholder={t('reEnterNewPassword')}
                 value={confirmPassword}
                 onChange={(e) => {
                   setConfirmPassword(e.target.value);
@@ -142,7 +142,7 @@ function ResetPasswordContent() {
                 onClick={() => {
                   setShowConfirm((prev) => !prev);
                 }}
-                aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                aria-label={showConfirm ? t('hidePassword') : t('showPassword')}
                 className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
               >
                 {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -153,7 +153,7 @@ function ResetPasswordContent() {
           {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
           <Button type="submit" disabled={submitting} className="w-full justify-center gap-2">
-            <span>{submitting ? 'Updating...' : 'Reset Password'}</span>
+            <span>{submitting ? t('updating') : t('resetPassword')}</span>
             <ArrowRight className="h-4 w-4" />
           </Button>
         </form>
@@ -163,7 +163,7 @@ function ResetPasswordContent() {
             href="/sign-in"
             className="text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
           >
-            Back to Sign In
+            {t('backToSignIn')}
           </Link>
         </div>
       </div>

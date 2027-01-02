@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
 import { Text } from '@react-email/components';
 
 import { paragraphStyle, TailorEmailShell } from './tailor-email-shell';
@@ -10,14 +11,13 @@ interface MagicLinkEmailProps {
 export function MagicLinkEmail({ magicUrl }: MagicLinkEmailProps) {
   return (
     <TailorEmailShell
-      preview="Your Tailor one-click sign-in link"
-      heading="Sign in to Tailor"
-      ctaLabel="Open Magic Link"
+      preview={translate('EmailsMagicLinkEmail.yourTailorOneClickSignIn')}
+      heading={translate('EmailsMagicLinkEmail.signInToTailor')}
+      ctaLabel={translate('EmailsMagicLinkEmail.openMagicLink')}
       ctaUrl={magicUrl}
     >
       <Text style={paragraphStyle}>
-        Use the button below to sign in to your Tailor account without a password. This link can
-        only be used once and expires in 10 minutes.
+        {translate('EmailsMagicLinkEmail.useTheButtonBelowToSign')}
       </Text>
     </TailorEmailShell>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Button, Input } from '@resumeai/ui';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
@@ -15,6 +16,7 @@ import { authClient } from '@/lib/auth-client';
 import { safeReturnPath, withReturnPath } from '@/lib/return-path';
 
 function SignUpContent() {
+  const t = useTranslations('PageSignUp');
   const router = useRouter();
   const returnPath = safeReturnPath(useSearchParams().get('next'));
   const [name, setName] = useState('');
@@ -40,7 +42,7 @@ function SignUpContent() {
         turnstileToken ? { headers: { 'x-turnstile-token': turnstileToken } } : undefined,
       );
       if (result.error) {
-        setError(result.error.message || 'Unable to create account.');
+        setError(result.error.message || t('unableToCreateAccount'));
         return;
       }
       startNavigationProgress();
@@ -48,7 +50,7 @@ function SignUpContent() {
         withReturnPath(`/verify-email?email=${encodeURIComponent(email.trim())}`, returnPath),
       );
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError(t('somethingWentWrongPleaseTryAgain'));
     } finally {
       setSubmitting(false);
       setAttempt((prev) => prev + 1);
@@ -60,24 +62,24 @@ function SignUpContent() {
       <div className="space-y-6">
         <div className="text-center">
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-            Sign Up
+            {t('signUp')}
           </h1>
           <p className="mt-1.5 text-sm text-[var(--color-text-secondary)]">
-            Create your account. Start tailoring your documents today.
+            {t('createYourAccountStartTailoringYour')}
           </p>
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>
             <label htmlFor="signup-name" className="mb-1.5 block text-xs font-medium">
-              Full Name
+              {t('fullName')}
             </label>
             <Input
               id="signup-name"
               type="text"
               required
               autoComplete="name"
-              placeholder="John Doe"
+              placeholder={t('johnDoe')}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -87,14 +89,14 @@ function SignUpContent() {
 
           <div>
             <label htmlFor="signup-email" className="mb-1.5 block text-xs font-medium">
-              Email address
+              {t('emailAddress')}
             </label>
             <Input
               id="signup-email"
               type="email"
               required
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder={t('youExampleCom')}
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
@@ -104,7 +106,7 @@ function SignUpContent() {
 
           <div>
             <label htmlFor="signup-password" className="mb-1.5 block text-xs font-medium">
-              Password
+              {t('password')}
             </label>
             <div className="relative">
               <Input
@@ -113,7 +115,7 @@ function SignUpContent() {
                 required
                 minLength={8}
                 autoComplete="new-password"
-                placeholder="At least 8 characters"
+                placeholder={t('atLeast8Characters')}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -125,7 +127,7 @@ function SignUpContent() {
                 onClick={() => {
                   setShowPassword((prev) => !prev);
                 }}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('hidePassword') : t('showPassword')}
                 className="absolute inset-y-0 right-2.5 flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -138,7 +140,7 @@ function SignUpContent() {
           {error ? <FormMessage tone="error">{error}</FormMessage> : null}
 
           <Button type="submit" disabled={submitting} className="w-full justify-center gap-2">
-            <span>{submitting ? 'Creating Account...' : 'Create Account'}</span>
+            <span>{submitting ? t('creatingAccount') : t('createAccount')}</span>
             <ArrowRight className="h-4 w-4" />
           </Button>
         </form>
@@ -146,12 +148,12 @@ function SignUpContent() {
         <OAuthButtons callbackURL={returnPath} />
 
         <p className="text-center text-xs text-[var(--color-text-secondary)]">
-          Already have an account?{' '}
+          {t('alreadyHaveAnAccount')}{' '}
           <Link
             href={withReturnPath('/sign-in', returnPath)}
             className="font-medium text-[var(--color-primary)] hover:underline"
           >
-            Sign in
+            {t('signIn')}
           </Link>
         </p>
       </div>

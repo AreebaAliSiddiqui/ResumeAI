@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { translate } from '@/i18n/translate';
+import { useTranslations } from 'next-intl';
 import { ArrowUpToLine } from 'lucide-react';
 import { Badge, Button } from '@resumeai/ui';
 
@@ -8,10 +10,30 @@ const STATUS: Record<
   LineStatus,
   { label: string; variant: 'success' | 'danger' | 'warning' | 'default' }
 > = {
-  added: { label: 'Added', variant: 'success' },
-  removed: { label: 'Removed', variant: 'danger' },
-  changed: { label: 'Changed', variant: 'warning' },
-  unchanged: { label: 'Unchanged', variant: 'default' },
+  added: {
+    get label() {
+      return translate('VersionsDiffView.added');
+    },
+    variant: 'success',
+  },
+  removed: {
+    get label() {
+      return translate('VersionsDiffView.removed');
+    },
+    variant: 'danger',
+  },
+  changed: {
+    get label() {
+      return translate('VersionsDiffView.changed');
+    },
+    variant: 'warning',
+  },
+  unchanged: {
+    get label() {
+      return translate('VersionsDiffView.unchanged');
+    },
+    variant: 'default',
+  },
 };
 
 export function DiffText({ line }: { line: Pick<DiffLine, 'segments'> }): React.ReactElement {
@@ -51,14 +73,15 @@ function PromotionAction({
   line: DiffLine;
   onPromote: (line: DiffLine) => void;
 }): React.ReactElement | null {
+  const t = useTranslations('VersionsDiffView');
   if (!line.promotion || line.status === 'removed') return null;
   if (line.promotion.state === 'same') {
-    return <p className="text-xs text-[var(--color-text-secondary)]">Already in the master</p>;
+    return <p className="text-xs text-[var(--color-text-secondary)]">{t('alreadyInTheMaster')}</p>;
   }
   if (line.promotion.state === 'no_entry') {
     return (
       <p className="text-xs text-[var(--color-text-secondary)]">
-        The master has no matching entry for this bullet
+        {t('theMasterHasNoMatchingEntry')}
       </p>
     );
   }
@@ -66,13 +89,13 @@ function PromotionAction({
     <Button
       size="sm"
       variant="outline"
-      aria-label={`Promote to master: ${line.after ?? ''}`}
+      aria-label={t('promoteToMasterAfter', { after: line.after ?? '' })}
       onClick={() => {
         onPromote(line);
       }}
     >
       <ArrowUpToLine className="h-4 w-4" aria-hidden="true" />
-      Promote to master
+      {t('promoteToMaster')}
     </Button>
   );
 }
@@ -86,6 +109,7 @@ function EntryView({
   showUnchanged: boolean;
   onPromote: (line: DiffLine) => void;
 }): React.ReactElement | null {
+  const t = useTranslations('VersionsDiffView');
   const lines = showUnchanged
     ? entry.lines
     : entry.lines.filter((line) => line.status !== 'unchanged');
@@ -97,7 +121,7 @@ function EntryView({
       ) : null}
       {entry.reordered ? (
         <p className="text-xs text-[var(--color-text-secondary)]">
-          The order of the bullets changed.
+          {t('theOrderOfTheBulletsChanged')}
         </p>
       ) : null}
       <ul className="space-y-3">
@@ -108,9 +132,9 @@ function EntryView({
           >
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-secondary)]">
               <Badge variant={STATUS[line.status].variant}>{STATUS[line.status].label}</Badge>
-              <span>{line.label || 'Bullet'}</span>
+              <span>{line.label || t('bullet')}</span>
               {line.status === 'changed' && line.before === line.after ? (
-                <span>Only the formatting changed</span>
+                <span>{t('onlyTheFormattingChanged')}</span>
               ) : null}
             </div>
             <DiffText line={line} />
@@ -131,6 +155,7 @@ export function DiffView({
   showUnchanged: boolean;
   onPromote: (line: DiffLine) => void;
 }): React.ReactElement {
+  const t = useTranslations('VersionsDiffView');
   const shown = showUnchanged ? sections : sections.filter((section) => section.change_count > 0);
   return (
     <div className="space-y-4">
@@ -145,7 +170,7 @@ export function DiffView({
           </h2>
           {section.reordered ? (
             <p className="text-xs text-[var(--color-text-secondary)]">
-              The order of the entries changed.
+              {t('theOrderOfTheEntriesChanged')}
             </p>
           ) : null}
           {section.entries.map((entry, index) => (

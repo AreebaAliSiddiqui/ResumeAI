@@ -1,0 +1,86 @@
+"""The words that rendering adds to a resume, in every language a resume can be written in."""
+
+HEADINGS: dict[str, dict[str, str]] = {
+    "en": {
+        "basics": "Summary",
+        "work": "Experience",
+        "education": "Education",
+        "skills": "Skills",
+        "projects": "Projects",
+        "certificates": "Certifications",
+        "languages": "Languages",
+        "volunteer": "Volunteering",
+        "grade": "Grade",
+    },
+    "de": {
+        "basics": "Profil",
+        "work": "Berufserfahrung",
+        "education": "Ausbildung",
+        "skills": "Kenntnisse",
+        "projects": "Projekte",
+        "certificates": "Zertifikate",
+        "languages": "Sprachen",
+        "volunteer": "Ehrenamt",
+        "grade": "Note",
+    },
+    "es": {
+        "basics": "Perfil",
+        "work": "Experiencia",
+        "education": "Formación",
+        "skills": "Competencias",
+        "projects": "Proyectos",
+        "certificates": "Certificaciones",
+        "languages": "Idiomas",
+        "volunteer": "Voluntariado",
+        "grade": "Nota",
+    },
+    "fr": {
+        "basics": "Profil",
+        "work": "Expérience professionnelle",
+        "education": "Formation",
+        "skills": "Compétences",
+        "projects": "Projets",
+        "certificates": "Certifications",
+        "languages": "Langues",
+        "volunteer": "Bénévolat",
+        "grade": "Note",
+    },
+    "it": {
+        "basics": "Profilo",
+        "work": "Esperienza professionale",
+        "education": "Istruzione",
+        "skills": "Competenze",
+        "projects": "Progetti",
+        "certificates": "Certificazioni",
+        "languages": "Lingue",
+        "volunteer": "Volontariato",
+        "grade": "Voto",
+    },
+    "nl": {
+        "basics": "Profiel",
+        "work": "Werkervaring",
+        "education": "Opleiding",
+        "skills": "Vaardigheden",
+        "projects": "Projecten",
+        "certificates": "Certificaten",
+        "languages": "Talen",
+        "volunteer": "Vrijwilligerswerk",
+        "grade": "Cijfer",
+    },
+    "pt": {
+        "basics": "Perfil",
+        "work": "Experiência profissional",
+        "education": "Formação",
+        "skills": "Competências",
+        "projects": "Projetos",
+        "certificates": "Certificações",
+        "languages": "Idiomas",
+        "volunteer": "Voluntariado",
+        "grade": "Nota",
+    },
+}
+
+
+def find_headings(locale: str) -> dict[str, str]:
+    """Headings for a locale such as "de" or "de-AT". English for a language we do not have."""
+    return HEADINGS.get(locale[:2].lower(), HEADINGS["en"])

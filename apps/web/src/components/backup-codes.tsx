@@ -1,10 +1,12 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Button } from '@resumeai/ui';
 import { Check, Copy, Download } from 'lucide-react';
 import { useState } from 'react';
 
 export function BackupCodes({ codes }: { codes: string[] }) {
+  const t = useTranslations('BackupCodes');
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -28,11 +30,10 @@ export function BackupCodes({ codes }: { codes: string[] }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-[var(--color-text-secondary)]">
-        Save these backup codes somewhere safe. Each one signs you in once if you lose your
-        authenticator app. They will not be shown again.
+        {t('saveTheseBackupCodesSomewhereSafe')}
       </p>
       <ul
-        aria-label="Backup codes"
+        aria-label={t('backupCodes')}
         className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-center font-mono text-sm"
       >
         {codes.map((code) => (
@@ -42,11 +43,11 @@ export function BackupCodes({ codes }: { codes: string[] }) {
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" size="sm" onClick={() => void handleCopy()}>
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('copied') : t('copy')}
         </Button>
         <Button variant="outline" size="sm" onClick={handleDownload}>
           <Download className="h-4 w-4" />
-          Download
+          {t('download')}
         </Button>
       </div>
     </div>

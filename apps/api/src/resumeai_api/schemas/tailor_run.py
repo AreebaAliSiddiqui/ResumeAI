@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from resumeai_llm.languages import TailorLanguage
 
 TailorTone = Literal["concise", "balanced", "confident"]
 TailorLength = Literal["shorter", "same", "longer"]
@@ -69,6 +70,9 @@ class CreateTailorRunRequest(BaseModel):
     job_posting_id: uuid.UUID
     tone: TailorTone = "balanced"
     length: TailorLength = "same"
+    language: TailorLanguage = Field(
+        default="auto", description="Keeps the language of the resume by default."
+    )
 
 
 class ProposalDecisionRequest(BaseModel):
@@ -110,6 +114,7 @@ class TailorRunResponse(BaseModel):
     job_posting_id: uuid.UUID
     tone: TailorTone
     length: TailorLength
+    language: TailorLanguage
     status: TailorRunStatus
     source_resume_version: int
     revision: int

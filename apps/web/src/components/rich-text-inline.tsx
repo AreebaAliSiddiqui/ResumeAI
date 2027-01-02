@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import LinkExtension from '@tiptap/extension-link';
 import StarterKit from '@tiptap/starter-kit';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -29,11 +30,12 @@ export function RichTextInline({
   value,
   onChange,
   ariaLabel,
-  placeholder = 'Write here…',
+  placeholder,
   className = '',
   multiline = false,
   toolbarEnd,
 }: RichTextInlineProps): React.ReactElement {
+  const t = useTranslations('RichTextInline');
   const [linkOpen, setLinkOpen] = React.useState(false);
   const [linkUrl, setLinkUrl] = React.useState('');
   const latestOnChange = React.useRef(onChange);
@@ -73,7 +75,7 @@ export function RichTextInline({
       handleKeyDown: (view, event) => !multiline && !view.composing && event.key === 'Enter',
       attributes: {
         'aria-label': ariaLabel,
-        'data-placeholder': placeholder,
+        'data-placeholder': placeholder ?? t('writeHere'),
         class:
           'min-h-[2.25rem] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]',
       },
@@ -115,7 +117,7 @@ export function RichTextInline({
       <div className="flex flex-wrap items-center gap-1">
         <button
           type="button"
-          aria-label={`Bold ${ariaLabel}`}
+          aria-label={t('boldArialabel', { ariaLabel })}
           aria-pressed={editor?.isActive('bold') ?? false}
           onClick={() => editor?.chain().focus().toggleBold().run()}
           className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--color-border)] text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] aria-pressed:border-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)]/10 aria-pressed:text-[var(--color-primary)]"
@@ -124,7 +126,7 @@ export function RichTextInline({
         </button>
         <button
           type="button"
-          aria-label={`Italic ${ariaLabel}`}
+          aria-label={t('italicArialabel', { ariaLabel })}
           aria-pressed={editor?.isActive('italic') ?? false}
           onClick={() => editor?.chain().focus().toggleItalic().run()}
           className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--color-border)] text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] aria-pressed:border-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)]/10 aria-pressed:text-[var(--color-primary)]"
@@ -133,7 +135,7 @@ export function RichTextInline({
         </button>
         <button
           type="button"
-          aria-label={`Link ${ariaLabel}`}
+          aria-label={t('linkArialabel', { ariaLabel })}
           aria-pressed={editor?.isActive('link') ?? false}
           onClick={openLinkEditor}
           className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--color-border)] text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] aria-pressed:border-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)]/10 aria-pressed:text-[var(--color-primary)]"
@@ -143,7 +145,7 @@ export function RichTextInline({
         {editor?.isActive('link') ? (
           <button
             type="button"
-            aria-label={`Remove link ${ariaLabel}`}
+            aria-label={t('removeLinkArialabel', { ariaLabel })}
             onClick={() => editor.chain().focus().unsetLink().run()}
             className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--color-border)] text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)]"
           >
@@ -156,8 +158,8 @@ export function RichTextInline({
       {linkOpen ? (
         <form onSubmit={applyLink} className="flex items-center gap-1.5">
           <Input
-            aria-label="Link URL"
-            placeholder="https://example.com"
+            aria-label={t('linkUrl')}
+            placeholder={t('httpsExampleCom')}
             value={linkUrl}
             onChange={(e) => {
               setLinkUrl(e.target.value);
@@ -165,7 +167,7 @@ export function RichTextInline({
             className="h-7 text-xs"
           />
           <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">
-            Apply
+            {t('apply')}
           </Button>
         </form>
       ) : null}

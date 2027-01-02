@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import * as React from 'react';
 import { expect, it } from 'vitest';
 
+import { render } from '@/test/render';
 import { KeywordsInput } from './resume-review';
 
 function Harness({ onKeywords }: { onKeywords: (k: string[]) => void }): React.ReactElement {
