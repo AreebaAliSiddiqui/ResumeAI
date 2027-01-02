@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { Badge, Button } from '@resumeai/ui';
 
+import { GettingStarted } from '@/components/onboarding/getting-started';
+
 export const metadata: Metadata = {
   title: 'Dashboard',
   description: 'Tailor workspace preview with sample document metrics.',
@@ -50,6 +52,8 @@ export default function AppDashboardPage(): React.ReactElement {
           <Link href="/app/tailor">Quick Tailor</Link>
         </Button>
       </div>
+
+      <GettingStarted />
 
       {/* Stat cards */}
       <section

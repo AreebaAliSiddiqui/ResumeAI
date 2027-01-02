@@ -1,6 +1,7 @@
 """SQLAlchemy ORM models for ResumeAI."""
 
 from resumeai_api.models.account import Account
+from resumeai_api.models.admin import AbuseFlag, Announcement, Feedback, OnboardingState
 from resumeai_api.models.ai_usage import AiUsageDay, LlmCall
 from resumeai_api.models.application import Application, Contact, Note
 from resumeai_api.models.audit_event import AuditEvent
@@ -32,8 +33,10 @@ from resumeai_api.models.user import User
 from resumeai_api.models.verification import Verification
 
 __all__ = [
+    "AbuseFlag",
     "Account",
     "AiUsageDay",
+    "Announcement",
     "Application",
     "AuditEvent",
     "AuthSession",
@@ -41,6 +44,7 @@ __all__ = [
     "ExtensionToken",
     "Fact",
     "FeatureFlag",
+    "Feedback",
     "FileRecord",
     "InterviewQuestion",
     "JobPosting",
@@ -53,6 +57,7 @@ __all__ = [
     "Note",
     "Notification",
     "NotificationPreferences",
+    "OnboardingState",
     "ReminderDelivery",
     "Resume",
     "ResumeChunkEmbedding",

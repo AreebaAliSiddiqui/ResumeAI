@@ -216,7 +216,28 @@ runs and imports use the built-in parser.
   early when the user disconnects it, in the extension or under **Settings > Active Sessions**, or
   changes or resets the password.
 
-### 15. Pre-commit hooks
+### 15. Admin console, onboarding and help centre
+
+- **Admin console** (`/app/admin`) shows usage, users, the health and latency of AI providers, the job
+  queue, abuse flags, feature flags, the announcement banner, feedback and the audit log. Without the
+  `admin` role, every page and every `/v1/admin` route answers with 403.
+- **The first admin** is made in the database. That admin can add others under Users:
+
+  ```sql
+  UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
+  ```
+
+- **Audit log:** every change in the console is saved in `audit_events`, in the same transaction.
+  Viewing is not logged. The entries stay when the admin's account is deleted, without their identity.
+- **Abuse flags** are raised by the worker every 15 minutes, for accounts that reached the daily AI
+  limit on 5 of the last 7 days or started 200 jobs within 24 hours. `AI_DAILY_RUN_LIMIT` must be the
+  same for the API and the worker. A flag blocks nothing.
+- **Tour and tips:** new accounts see the tour once. It can be skipped, continued later and replayed
+  from the help centre. Accounts from before this feature start with it skipped.
+- **Help centre:** `/help` is public and `/app/help` is the same inside the workspace. The texts are in
+  [`help.ts`](apps/web/src/lib/help.ts). Add a guide there for each new feature.
+
+### 16. Pre-commit hooks
 
 ```bash
 pre-commit install

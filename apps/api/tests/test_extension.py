@@ -20,6 +20,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import inspect, update
 
 from resumeai_api.core.auth import JwksVerifier, get_current_user, get_jwks_verifier
+from resumeai_api.core.rate_limit import InMemoryRateLimitStore
 from resumeai_api.db.base import Base
 from resumeai_api.db.session import create_db_engine
 from resumeai_api.models import ExtensionToken, JobPosting
@@ -159,12 +160,13 @@ OPEN_ROUTES = {
     "POST /v1/public/shares/{slug}/unlock",
     "GET /v1/render/fonts/{filename}",
     "GET /v1/templates",
+    "GET /v1/announcement",
     "POST /v1/extension/token",
 }
 TOKEN_ROUTES = {"POST /v1/extension/jobs", "DELETE /v1/extension/token"}
 
 
-def test_token_is_rejected_on_every_other_route(ext: _App) -> None:
+def test_token_is_rejected_on_every_other_route(ext: _App, monkeypatch: pytest.MonkeyPatch) -> None:
     headers = ext.connect()
     del ext.app.dependency_overrides[get_current_user]
 
@@ -173,6 +175,8 @@ def test_token_is_rejected_on_every_other_route(ext: _App) -> None:
             return dict(jwt.decode(token, "k" * 32, algorithms=["HS256"]))
 
     ext.app.dependency_overrides[get_jwks_verifier] = lambda: _Verifier()
+    # There are more routes than one address may call in a minute.
+    monkeypatch.setattr(InMemoryRateLimitStore, "increment", lambda *_: (1, 60))
     accepted = set()
     for path, methods in ext.app.openapi()["paths"].items():
         for method in map(str.upper, methods):

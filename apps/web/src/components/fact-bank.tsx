@@ -15,6 +15,7 @@ import {
 } from '@resumeai/ui';
 
 import { FormMessage } from '@/components/form-message';
+import { Tip } from '@/components/onboarding/tip';
 import {
   createFact,
   deleteFact,
@@ -230,6 +231,8 @@ export function FactBank(): React.ReactElement {
           what is written here.
         </p>
       </div>
+
+      <Tip id="facts" />
 
       {missing ? (
         <p

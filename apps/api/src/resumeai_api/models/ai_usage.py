@@ -3,7 +3,7 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import Date, Integer, String, UniqueConstraint, Uuid
+from sqlalchemy import Date, Index, Integer, String, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from resumeai_api.db.base import Base, UserOwnedMixin, UUIDTimestampMixin
@@ -23,6 +23,7 @@ class LlmCall(UUIDTimestampMixin, UserOwnedMixin, Base):
     """One request to an LLM provider. Prompts and replies are never stored here."""
 
     __tablename__ = "llm_calls"
+    __table_args__ = (Index("ix_llm_calls_created_at", "created_at"),)
 
     job_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     task: Mapped[str] = mapped_column(String(100), nullable=False)

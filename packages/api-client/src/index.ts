@@ -6,3 +6,4 @@ export type {
   ReadinessStatus,
 } from './client';
 export { ApiClient } from './client';
+export type { components } from './schema';

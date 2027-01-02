@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, null, or_, select, update
 from sqlalchemy.orm import Session
 
 from resumeai_api.models.audit_event import AuditEvent
@@ -20,6 +20,7 @@ from resumeai_api.repositories.entities import (
     AuthSessionRepository,
     JobRepository,
 )
+from resumeai_api.services.admin import ADMIN_ACTION_PREFIX
 
 EXPORT_JOB_TYPE = "account_export"
 
@@ -179,6 +180,15 @@ def delete_user_account(
                     Verification.value.contains(f'"{user_id}"', autoescape=True),
                 )
             )
+        )
+        # What an admin changed stays in the audit log, but without saying who it was.
+        session.execute(
+            update(AuditEvent)
+            .where(
+                AuditEvent.user_id == user_id,
+                AuditEvent.action.startswith(ADMIN_ACTION_PREFIX, autoescape=True),
+            )
+            .values(user_id=null())
         )
         session.delete(db_user)
         session.commit()

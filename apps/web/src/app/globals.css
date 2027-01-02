@@ -156,3 +156,8 @@ html {
     opacity: 1 !important;
   }
 }
+
+/* The sidebar link that the guided tour is about. */
+[data-tour-active] {
+  box-shadow: 0 0 0 2px var(--color-gold);
+}

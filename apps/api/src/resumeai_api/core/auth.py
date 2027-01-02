@@ -114,6 +114,15 @@ def get_current_user(
         return user
 
 
+def get_admin_user(user: Annotated[User, Depends(get_current_user)]) -> User:
+    """Only let admins through. The role is read from the database on every request."""
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="This needs the admin role."
+        )
+    return user
+
+
 def get_extension_user(request: Request) -> User:
     """Load the owner of an extension token. Only the endpoint that saves jobs accepts one."""
     with request.app.state.session_factory() as session:
