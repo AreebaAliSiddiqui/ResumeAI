@@ -65,6 +65,7 @@ test('dashboard shows the data of the account, and the drawer opens on a phone',
       { id: 'a2', status: 'saved', created_at: '2020-01-01T12:00:00Z' },
     ],
   };
+  await page.route('**/api/auth/token', (route) => route.fulfill({ json: { token: 'mock' } }));
   for (const [name, json] of Object.entries(lists)) {
     await page.route(`**/v1/${name}`, (route) => route.fulfill({ json }));
   }
