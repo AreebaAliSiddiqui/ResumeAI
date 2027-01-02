@@ -1,3 +1,4 @@
+import { API_BASE } from '@/lib/api-base';
 import { translate } from '@/i18n/translate';
 
 export interface TailorOutput {
@@ -31,7 +32,6 @@ export class TailorApiError extends Error {
   }
 }
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 const networkError = (): string => translate('LibTailorApi.couldNotReachTheServerCheck');
 const signedOut = (): string => translate('LibTailorApi.pleaseSignInToUseQuick');
 

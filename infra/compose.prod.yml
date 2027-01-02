@@ -44,6 +44,8 @@ services:
       dockerfile: infra/docker/api.Dockerfile
     environment:
       ENVIRONMENT: production
+      # Uvicorn starts this many processes. Each one needs a CPU core and its own memory.
+      WEB_CONCURRENCY: ${API_PROCESSES:-2}
       DATABASE_URL: ${DATABASE_URL}
       REDIS_URL: redis://valkey:6379/0
       AUTH_SECRET: ${AUTH_SECRET}
@@ -164,6 +166,8 @@ services:
       - '443:443'
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
+      ANALYTICS_DOMAIN: ${ANALYTICS_DOMAIN:-analytics.resumeai.app}
+      STATUS_DOMAIN: ${STATUS_DOMAIN:-status.localhost}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -182,6 +186,9 @@ services:
 
   uptime-kuma:
     image: louislam/uptime-kuma:1.23.16
+    # For the dashboard, over an SSH tunnel.
+    ports:
+      - '127.0.0.1:3001:3001'
     volumes:
       - uptime_kuma_data:/app/data
     healthcheck:

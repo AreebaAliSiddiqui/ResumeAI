@@ -16,6 +16,7 @@
     "build": "pnpm --filter @resumeai/web build",
     "storybook": "pnpm --filter @resumeai/ui storybook",
     "build-storybook": "pnpm --filter @resumeai/ui build-storybook",
+    "licenses": "node tools/audit/licenses.mjs",
     "generate:api-client": "pnpm --filter @resumeai/api-client generate"
   },
   "devDependencies": {
@@ -29,6 +30,14 @@
     "prettier": "^3.5.3",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.26.1",
-    "vitest": "^3.0.8"
+    "vitest": "^4.1.12"
+  },
+  "pnpm": {
+    "overrides": {
+      "next>postcss": "^8.5.23",
+      "sharp": "^0.35.5",
+      "@react-email/render": "^2.3.3",
+      "htmlparser2>domutils": "^4.1.2"
+    }
   }
 }

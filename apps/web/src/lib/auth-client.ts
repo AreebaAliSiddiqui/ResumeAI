@@ -8,7 +8,7 @@ export function isAdmin(user: object | undefined): boolean {
   return user !== undefined && 'role' in user && user.role === 'admin';
 }
 
+// Without a baseURL it calls the address of the page, as one image serves every environment.
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_APP_URL || '',
   plugins: [emailOTPClient(), magicLinkClient(), twoFactorClient()],
 });

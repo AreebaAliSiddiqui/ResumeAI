@@ -249,7 +249,14 @@ runs and imports use the built-in parser.
 - **Accessibility:** [`docs/accessibility.md`](docs/accessibility.md) has the audit, the keyboard
   walkthrough and what is left to check by hand.
 
-### 17. Pre-commit hooks
+### 17. Operations
+
+- **Runbooks** are in [`docs/runbooks/`](docs/README.md#runbooks): deploying and restoring, incidents, data
+  retention, the status page and secrets.
+- **Before a launch,** go through the [launch checklist](docs/runbooks/launch-checklist.md).
+- **Migrations** are not part of the deployment. Run them by hand, as the checklist says.
+
+### 18. Pre-commit hooks
 
 ```bash
 pre-commit install

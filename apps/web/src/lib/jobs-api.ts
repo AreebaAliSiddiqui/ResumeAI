@@ -1,5 +1,6 @@
 'use client';
 
+import { API_BASE } from '@/lib/api-base';
 import { translate } from '@/i18n/translate';
 import type { PrivacyReport } from '@/lib/ai';
 
@@ -114,8 +115,6 @@ export class JobApiError extends Error {
     this.status = status;
   }
 }
-
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
 async function getBearerToken(): Promise<string> {
   const res = await fetch('/api/auth/token', { credentials: 'include' });

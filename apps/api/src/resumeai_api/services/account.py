@@ -10,6 +10,7 @@ from sqlalchemy import delete, null, or_, select, update
 from sqlalchemy.orm import Session
 
 from resumeai_api.models.audit_event import AuditEvent
+from resumeai_api.models.deleted_account import DeletedAccount
 from resumeai_api.models.job import JobRecord
 from resumeai_api.models.session import AuthSession
 from resumeai_api.models.user import User
@@ -190,5 +191,7 @@ def delete_user_account(
             )
             .values(user_id=null())
         )
+        # The worker removes files that are still being written.
+        session.merge(DeletedAccount(id=user_id))
         session.delete(db_user)
         session.commit()

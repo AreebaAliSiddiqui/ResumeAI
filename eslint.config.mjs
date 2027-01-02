@@ -15,6 +15,10 @@ export default tseslint.config(
       '**/playwright-report/**',
       '**/test-results/**',
       'lighthouserc.cjs',
+      // Next writes this file on every build.
+      'apps/web/next-env.d.ts',
+      // Runs inside k6, which has modules of its own.
+      'infra/load/**',
       'playwright.config.ts',
       'e2e/**',
       'legacy/**',
@@ -40,6 +44,7 @@ export default tseslint.config(
             'apps/web/postcss.config.mjs',
             'apps/extension/scripts/*.mjs',
             'tools/eslint/*.mjs',
+            'tools/audit/*.mjs',
           ],
         },
         tsconfigRootDir: import.meta.dirname,

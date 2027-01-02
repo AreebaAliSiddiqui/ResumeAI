@@ -1,0 +1,12 @@
+[Unit]
+Description=Install the newest version of Tailor
+Wants=network-online.target
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+# A copy, as the update replaces the files of the repository while it runs.
+ExecStartPre=/usr/bin/install -m 700 /opt/resumeai/infra/scripts/auto-update.sh /opt/resumeai/.auto-update.sh
+ExecStart=/opt/resumeai/.auto-update.sh
+TimeoutStartSec=20min

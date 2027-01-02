@@ -1,0 +1,64 @@
+# Runs the production stack on one computer, without any real service, for load tests, security scans
+# and recovery drills. docs/runbooks/launch-tests.md has the commands.
+#   docker compose -f infra/compose.prod.yml -f infra/compose.rehearsal.yml up -d --build caddy worker
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: rehearsal
+      POSTGRES_DB: resumeai
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'resumeai']
+      interval: 3s
+      retries: 20
+
+  storage:
+    image: adobe/s3mock:4.7.0
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: rehearsal
+
+  migrate:
+    image: resumeai-rehearsal-api
+    command: ['alembic', 'upgrade', 'head']
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:rehearsal@db:5432/resumeai
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: resumeai-rehearsal-web
+    environment:
+      DATABASE_URL: postgresql://postgres:rehearsal@db:5432/resumeai
+      # Cloudflare's test key, which accepts every token.
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+
+  api:
+    image: resumeai-rehearsal-api
+    environment: &services
+      DATABASE_URL: postgresql+psycopg://postgres:rehearsal@db:5432/resumeai
+      # Caddy's own certificate is not trusted inside the containers.
+      BETTER_AUTH_JWKS_URL: http://web:3000/api/auth/jwks
+      R2_ENDPOINT_URL: http://storage:9090
+      R2_BUCKET_NAME: rehearsal
+      R2_REGION: us-east-1
+      R2_ACCESS_KEY_ID: rehearsal
+      R2_SECRET_ACCESS_KEY: rehearsal
+      # The load comes from one address.
+      RATE_LIMIT_REQUESTS_PER_MINUTE: ${RATE_LIMIT_REQUESTS_PER_MINUTE:-120}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage:
+        condition: service_started
+
+  worker:
+    image: resumeai-rehearsal-worker
+    environment:
+      <<: *services
+      APP_URL: https://tailor.example.com
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage:
+        condition: service_started

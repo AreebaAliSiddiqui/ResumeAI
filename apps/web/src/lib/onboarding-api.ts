@@ -65,6 +65,10 @@ export function sendFeedback(feedback: {
 /** Works without signing in. */
 export async function getAnnouncement(): Promise<Announcement | null> {
   const response = await fetch(`${API_BASE}/v1/announcement`, { credentials: 'omit' });
-  if (!response.ok) throw new Error(translate('LibOnboardingApi.couldNotLoadTheAnnouncement'));
+  if (!response.ok) {
+    // An unread reply would keep its connection open.
+    void response.body?.cancel();
+    throw new Error(translate('LibOnboardingApi.couldNotLoadTheAnnouncement'));
+  }
   return (await response.json()) as Announcement | null;
 }

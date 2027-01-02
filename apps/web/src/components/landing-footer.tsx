@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { Mail } from 'lucide-react';
 import { BrandLogo } from '@resumeai/ui/brand-logo';
 
+import { SUPPORT_EMAIL } from '@/lib/support';
+
 export function LandingFooter(): React.ReactElement {
   const t = useTranslations('LandingFooter');
   return (
@@ -35,7 +37,7 @@ export function LandingFooter(): React.ReactElement {
             {t('terms')}
           </Link>
           <a
-            href="mailto:support@tailor.example.com"
+            href={`mailto:${SUPPORT_EMAIL}`}
             className="transition-colors hover:text-[var(--color-forest-text)]"
           >
             {t('contact')}
@@ -62,7 +64,7 @@ export function LandingFooter(): React.ReactElement {
             </svg>
           </a>
           <a
-            href="mailto:support@tailor.example.com"
+            href={`mailto:${SUPPORT_EMAIL}`}
             aria-label={t('emailTailor')}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-[var(--color-forest-text-muted)] transition-colors hover:border-white/50 hover:text-white"
           >

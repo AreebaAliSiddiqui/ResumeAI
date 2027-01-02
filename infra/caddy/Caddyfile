@@ -7,7 +7,7 @@
     Referrer-Policy "strict-origin-when-cross-origin"
     X-Frame-Options "DENY"
     Permissions-Policy "camera=(), microphone=(), geolocation=()"
-    Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://{$ANALYTICS_DOMAIN:analytics.resumeai.app}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.r2.cloudflarestorage.com https://*.storage.supabase.co https://*.supabase.co https://*.sentry.io https://{$ANALYTICS_DOMAIN:analytics.resumeai.app}; frame-src https://challenges.cloudflare.com; frame-ancestors 'none';"
+    Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://{$ANALYTICS_DOMAIN:analytics.resumeai.app}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.r2.cloudflarestorage.com https://*.storage.supabase.co https://*.supabase.co https://*.sentry.io https://{$ANALYTICS_DOMAIN:analytics.resumeai.app}; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none';"
     -Server
   }
 
@@ -34,5 +34,30 @@
 
   handle {
     reverse_proxy web:3000
+  }
+}
+
+# The public status page. Only the page and its data are open. The dashboard of Uptime Kuma is reached
+# through SSH: docs/runbooks/status-page.md.
+{$STATUS_DOMAIN:status.localhost} {
+  encode zstd gzip
+
+  header {
+    Strict-Transport-Security "max-age=63072000"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    X-Frame-Options "DENY"
+    -Server
+  }
+
+  redir / /status/tailor
+
+  @public path /status/tailor /api/status-page/tailor /api/status-page/tailor/* /api/status-page/heartbeat/tailor /assets/* /upload/* /icon.svg /favicon.ico /manifest.json
+  handle @public {
+    reverse_proxy uptime-kuma:3001
+  }
+
+  handle {
+    respond 404
   }
 }

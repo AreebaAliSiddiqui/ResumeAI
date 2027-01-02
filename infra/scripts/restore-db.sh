@@ -12,7 +12,7 @@ mkdir -p "${RESTORE_DIR}"
 trap 'rm -rf "${RESTORE_DIR}"' EXIT
 
 echo "[restore] Restoring snapshot ${SNAPSHOT_ID} from Backblaze B2..."
-restic restore "${SNAPSHOT_ID}" --target "${RESTORE_DIR}"
+restic restore "${SNAPSHOT_ID}" --tag "resumeai" --target "${RESTORE_DIR}"
 
 DUMP_FILE="$(find "${RESTORE_DIR}" -name '*.dump' | head -n 1)"
 if [[ -z "${DUMP_FILE}" ]]; then

@@ -6,7 +6,7 @@ import { TermsContent } from '@/components/legal/terms-content';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('PageAppTerms');
   return {
-    title: t('termsOfServiceDraft'),
+    title: t('termsOfService'),
     alternates: { canonical: '/terms' },
   };
 }

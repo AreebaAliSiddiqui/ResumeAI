@@ -1,3 +1,4 @@
+import { API_BASE } from '@/lib/api-base';
 import { translate } from '@/i18n/translate';
 import type { TailorLanguage } from '@/lib/languages';
 import { TailorApiError } from '@/lib/tailor-api';
@@ -77,8 +78,6 @@ export interface SaveTailorRunResponse {
 
 export type DecisionAction =
   'accept' | 'reject' | 'edit' | 'confirm_flags' | 'accept_all' | 'reject_all' | 'undo';
-
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
 async function requestJson<T>(
   path: string,

@@ -39,8 +39,8 @@ test('shows progress while a page loads and marks the current section', async ({
   await page.goto('/app');
   const nav = page.getByRole('navigation', { name: 'Workspace navigation' });
   await expect(nav.locator('[aria-current="page"]')).toHaveText('Dashboard');
-  await nav.getByRole('link', { name: 'Documents' }).click();
-  await expect(nav.locator('[aria-current="page"]')).toHaveText('Documents');
+  await nav.getByRole('link', { name: 'Resumes' }).click();
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('Resumes');
   await expect(page.locator('.nav-progress')).toHaveCount(0);
 
   // Hold the next page back so that the bar is on screen long enough to see.

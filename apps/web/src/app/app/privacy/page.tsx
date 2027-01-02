@@ -6,7 +6,7 @@ import { PrivacyContent } from '@/components/legal/privacy-content';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('PageAppPrivacy');
   return {
-    title: t('privacyPolicyDraft'),
+    title: t('privacyPolicy'),
     alternates: { canonical: '/privacy' },
   };
 }
