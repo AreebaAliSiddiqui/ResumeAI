@@ -1684,8 +1684,7 @@
     "thisLinkIsNotAvailable": "This link is not available."
   },
   "PageRSlugUnlockRoute": {
-    "notFound": "Not found",
-    "secure": "Secure"
+    "notFound": "Not found"
   },
   "PageResetPassword": {
     "passwordsDoNotMatch": "Passwords do not match.",
@@ -1894,7 +1893,6 @@
     "comfortable": "Comfortable",
     "spacious": "Spacious",
     "pageSize": "Page size",
-    "letter": "Letter",
     "usLetter": "US Letter",
     "export": "Export",
     "yourResumeRunsToAboutPagecount": "Your resume runs to about {pageCount} pages. Try compact spacing or shorter content to fit fewer.",

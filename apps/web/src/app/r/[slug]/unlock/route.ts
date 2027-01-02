@@ -42,7 +42,8 @@ export async function POST(
       `Max-Age=${String(expires_in)}`,
       'HttpOnly',
       'SameSite=Lax',
-      ...(isHttps ? [translate('PageRSlugUnlockRoute.secure')] : []),
+      // A cookie attribute, not a text to translate.
+      ...(isHttps ? ['Secure'] : []),
     ];
     return openPage(slug, undefined, attributes.join('; '));
   }

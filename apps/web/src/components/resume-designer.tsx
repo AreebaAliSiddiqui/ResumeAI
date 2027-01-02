@@ -462,7 +462,8 @@ export function ResumeDesigner({ resumeId }: { resumeId: string }): React.ReactE
               value={style.pageSize}
               options={[
                 { value: 'A4', label: 'A4' },
-                { value: translate('letter'), label: translate('usLetter') },
+                // The name of the size in the API.
+                { value: 'Letter', label: translate('usLetter') },
               ]}
               onChange={(value) => {
                 change({ pageSize: value as ResumeStyle['pageSize'] });
