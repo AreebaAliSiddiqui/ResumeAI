@@ -291,6 +291,13 @@ jobs:
           path: apps/extension/artifacts/
           if-no-files-found: error
 
+  auto-update:
+    name: Server update script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash infra/scripts/auto-update.test.sh
+
   audit:
     name: Dependencies (vulnerabilities, licences)
     runs-on: ubuntu-latest

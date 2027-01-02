@@ -18,6 +18,22 @@
 3. A post-deploy smoke test polls `${URL}/readyz` (10 retries, 3s delay).
 4. If `/readyz` fails, the deploy script automatically restores `.current_image_tag` and exits non-zero.
 
+### A server that updates itself
+
+Instead of steps 2 to 4, a server can look for a new `master` every 5 minutes. GitHub then needs no SSH key, and SSH does not have to be open to everyone. **Everything that is merged to `master` goes live.**
+
+`infra/scripts/auto-update.sh` waits for the images, saves the database in `/opt/resumeai/backups`, migrates, starts the new version and opens `/readyz` and `/sign-in`. If something fails, it starts the previous version again and leaves the failed one alone until the next merge. It does not undo migrations.
+
+```bash
+sudo cp /opt/resumeai/infra/systemd/resumeai-update.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now resumeai-update.timer    # Switch on
+sudo systemctl disable --now resumeai-update.timer   # Switch off
+journalctl -u resumeai-update -n 50                  # What it did
+```
+
+The backups are on the same server, so they do not replace the nightly ones.
+
 ## 4. Object Storage (Supabase)
 
 Staging and production use Supabase Storage through its S3-compatible API. The settings are named `R2_*` because the code works with any S3-compatible storage.
