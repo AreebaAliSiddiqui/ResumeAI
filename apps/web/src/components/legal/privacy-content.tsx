@@ -1,22 +1,87 @@
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Database, Lock, ShieldCheck } from 'lucide-react';
-import { Badge } from '@resumeai/ui';
 import { ShieldLockIllustration } from '@/components/illustrations';
+import { LegalSections, SupportLink, type LegalSection } from './legal-sections';
 
 export function PrivacyContent(): React.ReactElement {
   const t = useTranslations('LegalPrivacyContent');
+  const tags = { mail: () => <SupportLink /> };
+  const sections: LegalSection[] = [
+    {
+      title: t('whatWeCollect'),
+      points: [t('accountData'), t('contentData'), t('technicalData'), t('feedbackData')],
+    },
+    {
+      title: t('howWeUse'),
+      paragraphs: [t('useText')],
+    },
+    {
+      title: t('aiProcessing'),
+      paragraphs: [t('aiText'), t('aiTraining')],
+    },
+    {
+      title: t('whoHelps'),
+      paragraphs: [t('servicesText')],
+      points: [
+        t('svcAws'),
+        t('svcNeon'),
+        t('svcSupabase'),
+        t('svcBrevo'),
+        t('svcCloudflare'),
+        t('svcLogin'),
+        t('svcAi'),
+      ],
+    },
+    {
+      title: t('transfers'),
+      paragraphs: [t('transfersText')],
+    },
+    {
+      title: t('retention'),
+      points: [
+        t('keepUploads'),
+        t('keepExports'),
+        t('keepTailor'),
+        t('keepTrash'),
+        t('keepAccount'),
+        t('keepBackups'),
+      ],
+    },
+    {
+      title: t('sharing'),
+      paragraphs: [t('sharingText')],
+    },
+    {
+      title: t('cookies'),
+      paragraphs: [t('cookiesText')],
+    },
+    {
+      title: t('rights'),
+      paragraphs: [t('rightsText')],
+    },
+    {
+      title: t('security'),
+      paragraphs: [t('securityText')],
+    },
+    {
+      title: t('children'),
+      paragraphs: [t('childrenText')],
+    },
+    {
+      title: t('changes'),
+      paragraphs: [t.rich('changesText', tags)],
+    },
+  ];
   return (
     <>
       <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-[1fr_240px]">
         <div>
-          <Badge variant="warning">{t('draftPendingOwnerReview')}</Badge>
-          <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-[var(--color-text)]">
+          <h1 className="text-4xl font-extrabold tracking-tight text-[var(--color-text)]">
             {t('privacyPolicy')}
           </h1>
-          <p className="mt-3 text-base text-[var(--color-text-secondary)]">
-            {t('yourPrivacyMattersToUsThis')}
-          </p>
+          <p className="mt-3 text-base text-[var(--color-text-secondary)]">{t('intro')}</p>
+          <p className="mt-2 text-sm text-[var(--color-text-secondary)]">{t('lastUpdated')}</p>
         </div>
         <div className="mx-auto w-52 md:w-full">
           <ShieldLockIllustration className="h-auto w-full" />
@@ -27,18 +92,18 @@ export function PrivacyContent(): React.ReactElement {
         {[
           {
             icon: Database,
-            title: t('whatWeCollect'),
-            body: t('uploadedResumesTargetJobDescriptionsAnd'),
+            title: t('cardCollect'),
+            body: t('cardCollectText'),
           },
           {
             icon: Lock,
-            title: t('howWeUseIt'),
-            body: t('solelyToGenerateTailoredResumeOutput'),
+            title: t('cardUse'),
+            body: t('cardUseText'),
           },
           {
             icon: ShieldCheck,
-            title: t('yourRights'),
-            body: t('accessExportOrDeleteYourStored'),
+            title: t('cardRights'),
+            body: t('cardRightsText'),
           },
         ].map((card) => {
           const Icon = card.icon;
@@ -61,33 +126,7 @@ export function PrivacyContent(): React.ReactElement {
         })}
       </div>
 
-      <article className="mt-10 space-y-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-sm leading-relaxed text-[var(--color-text-secondary)] sm:p-8">
-        <section>
-          <h2 className="text-lg font-semibold text-[var(--color-text)]">
-            {t('n1ThirdPartyAiProcessing')}
-          </h2>
-          <p className="mt-2">{t('whenYouRunQuickTailorExtracted')}</p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold text-[var(--color-text)]">
-            {t('n2InfrastructureStorage')}
-          </h2>
-          <p className="mt-2">{t('theProductionBackendIsConfiguredTo')}</p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold text-[var(--color-text)]">
-            {t('n3ItemsToConfirmBeforeLaunch')}
-          </h2>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5">
-            <li>{t('confirmOfficialContactEmailAddressLegal')}</li>
-            <li>{t('confirmFinalAiSubProcessorList')}</li>
-            <li>{t('confirmRetentionPeriodForRawUploaded')}</li>
-            <li>{t('confirmAnalyticsObservabilitySubProcessorsSentry')}</li>
-          </ul>
-        </section>
-      </article>
+      <LegalSections sections={sections} />
     </>
   );
 }

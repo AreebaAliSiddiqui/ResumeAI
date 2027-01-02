@@ -12,8 +12,8 @@ import { ThemeToggle } from '@/components/theme-toggle';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('PageTerms');
   return {
-    title: t('termsOfServiceDraft'),
-    description: t('draftTermsOfServiceForTailor'),
+    title: t('termsOfService'),
+    description: t('description'),
   };
 }
 
