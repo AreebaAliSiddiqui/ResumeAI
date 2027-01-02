@@ -51,9 +51,13 @@ before the launch. ZAP cannot open `https://localhost` directly and then reports
 No high findings, and no injection or cross-site scripting. Still open:
 
 - **Medium:** the `Content-Security-Policy` in `infra/caddy/Caddyfile` allows `unsafe-inline` for scripts and
-  styles and images from any `https:` address, and has no `form-action` and `base-uri`.
-- **Low:** 8 API requests with invalid input answered with a server error, such as
-  `PATCH /v1/applications/{id}` and `POST /v1/jobs/{id}/letters`. Cross-origin headers are missing.
+  styles. Next.js and the resume previews need it. For scripts, a nonce for each request would replace it, and
+  every page would then be rendered on request.
+- **Low:** cross-origin headers are missing.
+
+Fixed after the scan, and not scanned again yet: the policy limits images, forms, `<base>` and plugins, and a
+value that PostgreSQL refuses, such as text with a null character, is answered with 422 instead of a server
+error.
 
 ## Recovery
 
